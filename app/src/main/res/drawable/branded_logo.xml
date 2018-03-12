@@ -19,16 +19,16 @@
 	<item>
 		<shape android:shape="rectangle">
 			<gradient
-					android:endColor="@color/load_screen_gradient_dark"
-					android:gradientRadius="900"
-					android:startColor="@color/load_screen_gradient_light"
+					android:endColor="@color/md_blue_700"
+					android:gradientRadius="800"
+					android:startColor="@color/md_blue_500"
 					android:type="radial"/>
 		</shape>
 	</item>
 	<item>
 		<bitmap
 				android:gravity="center"
-				android:src="@drawable/logo_record_rec"
+				android:src="@drawable/audio_recorder_loadscreen"
 				android:tileMode="disabled"/>
 	</item>
 </layer-list>
