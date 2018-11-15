@@ -35,7 +35,7 @@ public interface MainContract {
 
 		void showPlayStop();
 
-		void showSoundFile(SoundFile soundFile);
+		void showWaveForm(int[] waveForm);
 
 		void showDuration(String duration);
 
@@ -50,7 +50,7 @@ public interface MainContract {
 
 		void deleteAll();
 
-		void loadLastRecord(Context context);
+		void loadLastRecord();
 
 		void updateRecordingDir(Context context);
 	}
