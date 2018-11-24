@@ -31,6 +31,7 @@
 			android:layout_width="64dp"
 			android:layout_height="64dp"
 			android:layout_gravity="center_vertical"
+			android:contentDescription="@string/btn_play"
 			android:layout_margin="@dimen/spacing_small"
 			android:src="@drawable/ic_play_circle"
 			android:scaleType="centerCrop"/>
