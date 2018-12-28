@@ -16,5 +16,10 @@
 
 package com.dimowner.audiorecorder.exception;
 
-public class CantCreateFileException extends Exception {
+public class CantCreateFileException extends AppException {
+
+	@Override
+	public int getType() {
+		return AppException.CANT_CREATE_FILE;
+	}
 }
