@@ -23,11 +23,14 @@ public interface LostRecordsContract {
 
 	interface View extends Contract.View {
 		void showLostRecords(List<RecordItem> items);
+		void showRecordInfo(String name, String format, long duration, long size, String location);
 		void onDeletedRecord(int id);
-		void clearList();
+		void showEmpty();
+		void hideEmpty();
 	}
 
 	interface UserActionsListener extends Contract.UserActionsListener<LostRecordsContract.View> {
+		void onRecordInfo(String name, long duration, String location);
 		void deleteRecord(RecordItem record);
 		void deleteRecords(List<RecordItem> list);
 	}

@@ -9,6 +9,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import com.dimowner.audiorecorder.R;
+import com.dimowner.audiorecorder.util.TimeUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +71,8 @@ public class LostRecordsAdapter extends RecyclerView.Adapter<LostRecordsAdapter.
 		if (pos != RecyclerView.NO_POSITION) {
 			holder.name.setText(data.get(pos).getName());
 			holder.location.setText(data.get(pos).getPath());
-			holder.btnDelete.setOnClickListener(new View.OnClickListener() {
+			holder.duration.setText(TimeUtils.formatTimeIntervalMinSec(data.get(pos).getDuration()/1000));
+			holder.view.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
 					if (onItemClickListener != null) {
@@ -93,6 +95,7 @@ public class LostRecordsAdapter extends RecyclerView.Adapter<LostRecordsAdapter.
 	class ItemViewHolder extends RecyclerView.ViewHolder {
 		TextView name;
 		TextView location;
+		TextView duration;
 		ImageButton btnDelete;
 		View view;
 
@@ -100,6 +103,7 @@ public class LostRecordsAdapter extends RecyclerView.Adapter<LostRecordsAdapter.
 			super(itemView);
 			view = itemView;
 			name = itemView.findViewById(R.id.list_item_name);
+			duration = itemView.findViewById(R.id.list_item_duration);
 			location = itemView.findViewById(R.id.list_item_location);
 			btnDelete = itemView.findViewById(R.id.list_item_delete);
 		}
