@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
   ~  Copyright 2018 Dmitriy Ponomarenko
   ~
   ~  Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,73 +14,77 @@
   ~  limitations under the License.
   -->
 
-<LinearLayout
-		xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 		xmlns:tools="http://schemas.android.com/tools"
 		android:id="@+id/container"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:clickable="true"
-		android:focusable="true"
-		android:orientation="horizontal"
-		android:background="?android:attr/selectableItemBackground">
+		android:layout_gravity="center_vertical"
+		android:orientation="vertical">
+
+	<View
+			android:layout_width="match_parent"
+			android:layout_height="@dimen/divider"
+			android:background="@color/divider" />
+
+	<TextView
+			android:id="@+id/list_item_name"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/spacing_normal"
+			android:layout_marginTop="@dimen/spacing_small"
+			android:layout_marginEnd="@dimen/spacing_normal"
+			android:ellipsize="end"
+			android:maxLines="2"
+			android:textColor="@color/text_primary_light"
+			android:textSize="@dimen/text_large"
+			android:textStyle="bold"
+			tools:text="Record-31.m4a" />
+
+	<TextView
+			android:id="@+id/list_item_location"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="start"
+			android:layout_marginStart="@dimen/spacing_normal"
+			android:layout_marginEnd="@dimen/spacing_normal"
+			android:maxLines="1"
+			android:paddingStart="@dimen/spacing_zero"
+			android:paddingEnd="@dimen/spacing_small"
+			android:textColor="@color/text_primary_light2"
+			android:textSize="@dimen/text_medium"
+			tools:text="22:33" />
 
 	<LinearLayout
-			android:layout_width="0dp"
+			android:id="@+id/list_item_action_panel"
+			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:layout_weight="1"
-			android:orientation="vertical"
-			android:layout_marginStart="@dimen/spacing_normal"
-			android:layout_marginEnd="@dimen/spacing_tiny"
-			android:layout_marginBottom="@dimen/spacing_small"
-			android:layout_marginTop="@dimen/spacing_small"
-			android:layout_gravity="center_vertical">
+			android:layout_gravity="center_vertical"
+			android:orientation="horizontal">
 
-		<TextView
-				android:id="@+id/list_item_name"
-				android:layout_width="wrap_content"
+		<Button
+				android:id="@+id/list_item_restore"
+				android:layout_width="0dp"
 				android:layout_height="wrap_content"
-				android:textSize="@dimen/text_large"
-				android:textColor="@color/text_primary_light"
-				android:textStyle="bold"
-				android:ellipsize="end"
-				android:maxLines="2"
-				tools:text="Record-31.m4a" />
-
-		<TextView
-				android:id="@+id/list_item_location"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:textSize="@dimen/text_medium"
-				android:textColor="@color/text_primary_light2"
-				tools:text="22:33"
-				android:layout_gravity="start"
+				android:layout_weight="1"
+				android:background="?android:selectableItemBackground"
+				android:gravity="center"
+				android:paddingStart="@dimen/spacing_small"
 				android:paddingEnd="@dimen/spacing_small"
-				android:paddingStart="@dimen/spacing_zero"
-				android:maxLines="1"/>
+				android:text="@string/restore"
+				android:textColor="@color/text_primary_light" />
+
+		<Button
+				android:id="@+id/list_item_delete"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:background="?android:selectableItemBackground"
+				android:gravity="center"
+				android:paddingStart="@dimen/spacing_small"
+				android:paddingEnd="@dimen/spacing_small"
+				android:text="@string/delete"
+				android:textColor="@color/text_primary_light" />
 
 	</LinearLayout>
-
-	<ImageButton
-			android:id="@+id/list_item_restore"
-			android:layout_width="wrap_content"
-			android:layout_height="match_parent"
-			android:background="?android:selectableItemBackgroundBorderless"
-			android:contentDescription="@null"
-			android:paddingEnd="@dimen/spacing_normal"
-			android:paddingStart="@dimen/spacing_normal"
-			android:layout_gravity="center_vertical|end"
-			android:src="@drawable/ic_restore_from_trash"/>
-
-	<ImageButton
-			android:id="@+id/list_item_delete"
-			android:layout_width="wrap_content"
-			android:layout_height="match_parent"
-			android:background="?android:selectableItemBackgroundBorderless"
-			android:contentDescription="@null"
-			android:paddingEnd="@dimen/spacing_normal"
-			android:paddingStart="@dimen/spacing_normal"
-			android:layout_gravity="center_vertical|end"
-			android:src="@drawable/ic_delete_forever"/>
-
 </LinearLayout>
