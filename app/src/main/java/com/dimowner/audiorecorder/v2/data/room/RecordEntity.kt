@@ -30,7 +30,7 @@ data class RecordEntity(
     @ColumnInfo(name = "created") val created: Long,
     @ColumnInfo(name = "added") val added: Long,
     @ColumnInfo(name = "removed") val removed: Long,
-    @ColumnInfo(name = "path") var path: String,
+    @ColumnInfo(name = "path") val path: String,
     @ColumnInfo(name = "format") val format: String,
     @ColumnInfo(name = "size") val size: Long,
     @ColumnInfo(name = "sampleRate") val sampleRate: Int,
