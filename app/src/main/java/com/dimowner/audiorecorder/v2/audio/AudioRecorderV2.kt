@@ -20,6 +20,7 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@SuppressWarnings("TooManyFunctions")
 @Singleton
 class AudioRecorderV2 @Inject constructor(
     @param:ApplicationContext private val applicationContext: Context,
