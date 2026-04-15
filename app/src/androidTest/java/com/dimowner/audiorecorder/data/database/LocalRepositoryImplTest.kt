@@ -126,6 +126,8 @@ class LocalRepositoryImplTest {
         assertTrue(inserted!!.id > 0)
         assertEquals("test_record", inserted.name)
         assertEquals(file.absolutePath, inserted.path)
+        assertEquals(5000_000, inserted.duration)
+        assertEquals(Long.MAX_VALUE, inserted.removed)
     }
 
     @Test
@@ -140,6 +142,8 @@ class LocalRepositoryImplTest {
         assertEquals(inserted.id, retrieved!!.id)
         assertEquals("test_record", retrieved.name)
         assertEquals(file.absolutePath, retrieved.path)
+        assertEquals(5000_000, retrieved.duration)
+        assertEquals(Long.MAX_VALUE, retrieved.removed)
     }
 
     @Test
@@ -414,6 +418,8 @@ class LocalRepositoryImplTest {
         val trashRecord = repository.getTrashRecord(inserted.id)
         assertNotNull(trashRecord)
         assertEquals("delete_me", trashRecord.name)
+        //Verify the record was removed in 1 minute range
+        assertEquals(System.currentTimeMillis()/60_000, (trashRecord?.removed ?: 0)/60_000L)
     }
 
     // ── Delete record forever ───────────────────────────────────────────────────
@@ -476,13 +482,17 @@ class LocalRepositoryImplTest {
     fun removeFromBookmarks_clearsBookmarkFlag() {
         val file = createTempFile("bookmark_remove.m4a")
         val inserted = repository.insertRecord(createRecord(bookmark = true, path = file.absolutePath))!!
-        repository.addToBookmarks(inserted.id)
+        val result1 = repository.addToBookmarks(inserted.id)
 
-        val result = repository.removeFromBookmarks(inserted.id)
+        assertTrue(result1)
+        val retrieved1 = repository.getRecord(inserted.id)
+        assertTrue(retrieved1!!.isBookmarked)
 
-        assertTrue(result)
-        val retrieved = repository.getRecord(inserted.id)
-        assertFalse(retrieved!!.isBookmarked)
+        val result2 = repository.removeFromBookmarks(inserted.id)
+
+        assertTrue(result2)
+        val retrieved2 = repository.getRecord(inserted.id)
+        assertFalse(retrieved2!!.isBookmarked)
     }
 
     @Test
@@ -589,6 +599,9 @@ class LocalRepositoryImplTest {
         val removed = repository.removeFromTrash(trashId)
         assertTrue(removed)
 
+        val trashRecords2 = repository.trashRecords
+        assertTrue(trashRecords2.isEmpty())
+
         assertEquals(0, repository.trashRecordsCount)
     }
 
@@ -612,10 +625,13 @@ class LocalRepositoryImplTest {
         repository.deleteRecord(r1.id)
         repository.deleteRecord(r2.id)
 
-        assertTrue(repository.trashRecordsCount >= 2)
+        assertTrue(repository.trashRecordsCount == 2)
 
         val result = repository.emptyTrash()
         assertTrue(result)
+
+        val trashRecords = repository.trashRecords
+        assertTrue(trashRecords.isEmpty())
         assertEquals(0, repository.trashRecordsCount)
     }
 
