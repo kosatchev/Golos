@@ -54,9 +54,20 @@
         <activity
             android:name=".app.main.MainActivity"
             android:launchMode="singleTask"
-            android:exported="true"
+            android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:screenOrientation="portrait">
+
+        </activity>
+        <activity
+            android:name=".app.records.RecordsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".v2.app.HomeActivity"
+            android:launchMode="singleTask"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -67,15 +78,6 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
-        <activity
-            android:name=".app.records.RecordsActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:screenOrientation="portrait" />
-
-        <activity
-            android:name=".v2.app.HomeActivity"
-            android:launchMode="singleTask"
-            android:exported="false" />
         <activity
             android:name=".app.settings.SettingsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
