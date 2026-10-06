@@ -268,12 +268,6 @@ internal fun SettingsScreen(
                         "${formatAvailableRecordingTime(uiState.availableSpaceMills, LocalResources.current)} (${Formatter.formatShortFileSize(context, uiState.availableSpaceBytes)})"
                     )
                 )
-                if (uiState.isLegacyAppUser) {
-                    Spacer(modifier = Modifier.size(8.dp))
-                    LegacyAppSwitchPanel(
-                        onSwitch = { onAction(SettingsScreenAction.SetAppV2(false)) }
-                    )
-                }
                 AppInfoView(uiState.appName, uiState.appVersion) {
                     //Click 10 times to show 'Switch to Legacy App' button
                     if (!uiState.isLegacyAppUser) {

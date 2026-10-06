@@ -30,14 +30,6 @@ android {
         viewBinding = true
     }
 
-    signingConfigs {
-        create("dev") {
-            storeFile = file("key/debug/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
 
     buildTypes {
         getByName("release") {
@@ -63,11 +55,9 @@ android {
         create("debugConfig") {
             dimension = "default"
             applicationId = "com.dimowner.audiorecorder.debug"
-            signingConfig = signingConfigs.getByName("dev")
         }
         create("releaseConfig") {
             dimension = "default"
-            signingConfig = signingConfigs.getByName("dev")
             applicationId = "com.dimowner.audiorecorder"
         }
     }
@@ -98,7 +88,7 @@ android {
             // Required for Robolectric to access Android resources
             isIncludeAndroidResources = true
             all {
-                it.ignoreFailures = true
+                it.ignoreFailures = false
             }
         }
     }
