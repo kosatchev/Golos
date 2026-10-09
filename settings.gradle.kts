@@ -16,6 +16,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AudioRecorder"
+rootProject.name = "Golos"
 include(":app")
  

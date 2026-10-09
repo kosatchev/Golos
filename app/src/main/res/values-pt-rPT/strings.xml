@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gravador de Áudio</string>
+    <string name="app_name">Golos</string>
 
     <string name="records">Gravações</string>
     <string name="settings">Definições</string>

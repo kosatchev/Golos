@@ -1,4 +1,4 @@
-# Audio Recorder
+# Golos
 
 A voice recorder for Android, built with Kotlin and Jetpack Compose.
 
@@ -15,4 +15,4 @@ Set `ANDROID_HOME` to your SDK installation.
 
 ## License
 
-Copyright 2019 Dmytro Ponomarenko. Licensed under [Apache 2.0](LICENCE).
+Golos is based on [Audio Recorder](https://github.com/Dimowner/AudioRecorder) by Dmytro Ponomarenko. Licensed under [Apache 2.0](LICENCE).
