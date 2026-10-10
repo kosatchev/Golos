@@ -1,0 +1,4 @@
+# Retain distributed license inputs byte-for-byte, including original line endings.
+/licenses/** -text whitespace=-trailing-space,-blank-at-eof
+/app/src/main/assets/licenses/** -text whitespace=-trailing-space,-blank-at-eof
+/app/src/main/assets/models/NATIVE_LICENSES.txt -text whitespace=-trailing-space,-blank-at-eof

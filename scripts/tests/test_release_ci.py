@@ -1,0 +1,358 @@
+import base64
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+import unittest
+import zipfile
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location('release_ci', Path(__file__).resolve().parents[1] / 'release_ci.py')
+ci = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ci)
+
+
+class ReleaseCiTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name) / 'repo'
+        self.root.mkdir()
+        (self.root / 'app').mkdir()
+        self.der = b'public test certificate bytes'
+        self.cert = hashlib.sha256(self.der).hexdigest()
+        override = patch.object(ci, 'EXPECTED_CERT', self.cert)
+        override.start()
+        self.addCleanup(override.stop)
+        self.version = '1.2.3-rc.1'
+        self.tag = 'v' + self.version
+        build = 'versionName = "' + self.version + '"\nversionCode = 123\n'
+        (self.root / ('app/build.gradle' if ci.PROJECT == 'reader404' else 'app/build.gradle.kts')).write_text(build)
+        if ci.PROJECT == 'reader404':
+            (self.root / 'tools').mkdir()
+            (self.root / 'tools/release_config.py').write_text(
+                f"VERSION = {self.version!r}\nVERSION_CODE = 123\nAPPLICATION_ID = 'app.reader404'\nEXPECTED_SIGNER_SHA256 = {self.cert!r}\n")
+        self.runner = Path(self.temporary.name) / 'runner'
+        self.runner.mkdir()
+        self.env = {name: 'test-password-value' for name in ci.secret_names()}
+        self.env[ci.secret_names()[2]] = 'test-alias'
+        self.env[ci.secret_names()[0]] = base64.b64encode(b'not a real private keystore').decode()
+        self.env.update(RUNNER_TEMP=str(self.runner), JAVA_HOME='/fake/jdk', GOLOS_RELEASE_CERT_SHA256=self.cert)
+        self.commit = 'a' * 40
+
+    def test_rejects_wrong_version_before_git(self):
+        with patch.object(ci, 'git') as git, self.assertRaisesRegex(ValueError, 'tag'):
+            ci.validate_tag('v9.9', self.root)
+        git.assert_not_called()
+
+    def test_manual_run_accepts_new_tag(self):
+        missing = subprocess.CalledProcessError(1, ['git'])
+        with patch.object(ci, 'git', side_effect=[self.commit, missing]):
+            self.assertEqual(self.commit, ci.validate_tag(self.tag, self.root, allow_new=True)['source_commit'])
+        with patch.object(ci, 'git', side_effect=[self.commit, missing]), self.assertRaisesRegex(ValueError, 'does not exist'):
+            ci.validate_tag(self.tag, self.root)
+
+    def test_existing_tag_must_match_checkout(self):
+        with patch.object(ci, 'git', side_effect=[self.commit, 'b' * 40]), self.assertRaisesRegex(ValueError, 'Checkout'):
+            ci.validate_tag(self.tag, self.root)
+
+    def test_accepts_matching_tag_and_version(self):
+        with patch.object(ci, 'git', return_value=self.commit) as git:
+            result = ci.validate_tag(self.tag, self.root)
+        self.assertEqual(self.commit, result['source_commit'])
+        self.assertEqual(('rev-parse', '--verify', 'refs/tags/' + self.tag + '^{commit}'), git.call_args.args[1:])
+
+    def test_missing_credentials_report_names_only(self):
+        with self.assertRaises(ValueError) as failure:
+            ci.preflight({}, self.root)
+        self.assertIn(ci.secret_names()[0], str(failure.exception))
+        self.assertNotIn('test-password-value', str(failure.exception))
+
+    def configure_baseline(self):
+        build = self.root / 'app/build.gradle.kts'
+        build.write_text(build.read_text() + '\nbaseline = file("lint-baseline.xml")\n')
+        baseline = self.root / 'app/lint-baseline.xml'
+        baseline.write_text('<issues format="6" />\n')
+        return baseline
+
+    def test_baseline_requires_selected_source_configuration(self):
+        (self.root / 'app/lint-baseline.xml').write_text('untracked caller file')
+        with patch.object(ci, 'git') as git:
+            self.assertIsNone(ci.lint_baseline(self.root))
+        git.assert_not_called()
+
+    def test_versioned_baseline_matches_selected_source(self):
+        baseline = self.configure_baseline()
+        with patch.object(ci, 'git', return_value='a' * 40) as git:
+            self.assertEqual(baseline, ci.lint_baseline(self.root))
+        self.assertEqual(('rev-parse', 'HEAD:app/lint-baseline.xml'), git.call_args_list[0].args[1:])
+
+    def test_missing_selected_source_baseline_fails_closed(self):
+        baseline = self.configure_baseline()
+        baseline.unlink()
+        with self.assertRaisesRegex(ValueError, 'baseline is missing'):
+            ci.lint_baseline(self.root)
+
+    def test_modified_baseline_fails_closed(self):
+        self.configure_baseline()
+        with patch.object(ci, 'git', side_effect=['a' * 40, 'b' * 40]):
+            with self.assertRaisesRegex(ValueError, 'differs from the selected source'):
+                ci.lint_baseline(self.root)
+
+    def export_certificate(self, command, **kwargs):
+        self.assertNotIn('test-password-value', command)
+        self.assertIn('-storepass:env', command)
+        Path(command[command.index('-file') + 1]).write_bytes(self.der)
+        return subprocess.CompletedProcess(command, 0)
+
+    def test_signing_material_is_private_and_removed(self):
+        with patch.object(ci.subprocess, 'run', side_effect=self.export_certificate):
+            directory, key = ci.prepare_signing(self.env, self.root)
+        self.assertEqual(0o700, directory.stat().st_mode & 0o777)
+        self.assertEqual(0o600, key.stat().st_mode & 0o777)
+        self.assertEqual(b'not a real private keystore', key.read_bytes())
+        ci.cleanup(directory, self.env)
+        self.assertFalse(directory.exists())
+
+    def test_wrong_certificate_cleans_up_on_failure(self):
+        def wrong(command, **kwargs):
+            Path(command[command.index('-file') + 1]).write_bytes(b'wrong certificate')
+            return subprocess.CompletedProcess(command, 0)
+        with patch.object(ci.subprocess, 'run', side_effect=wrong), self.assertRaisesRegex(ValueError, 'certificate mismatch'):
+            ci.prepare_signing(self.env, self.root)
+        self.assertEqual([], list(self.runner.iterdir()))
+
+    def test_malformed_base64_cleans_up(self):
+        self.env[ci.secret_names()[2]] = 'test-alias'
+        self.env[ci.secret_names()[0]] = '!!not-base64!!'
+        with self.assertRaises(ValueError):
+            ci.prepare_signing(self.env, self.root)
+        self.assertEqual([], list(self.runner.iterdir()))
+
+    def test_cleanup_rejects_unowned_directory(self):
+        other = self.runner / 'unrelated'
+        other.mkdir()
+        with self.assertRaisesRegex(ValueError, 'unowned'):
+            ci.cleanup(other, self.env)
+        self.assertTrue(other.is_dir())
+
+    def test_known_private_and_agent_paths_rejected(self):
+        for path in ['signing/release.p12', '.signing/404Reader.p12', 'other/key.jks', 'docs/AGENTS.md', '.claude/settings.json', '.aws/credentials', 'tools/__pycache__/test.pyc', 'local.properties']:
+            self.assertTrue(ci.private_source_path(path), path)
+        self.assertFalse(ci.private_source_path('third_party/library/LICENSE'))
+        self.assertFalse(ci.private_source_path('app/src/main/cpp/native.c'))
+
+    @staticmethod
+    def elf(alignment):
+        data = bytearray(120)
+        data[:6] = b'\x7fELF\x02\x01'
+        struct.pack_into('<Q', data, 32, 64)
+        struct.pack_into('<HH', data, 54, 56, 1)
+        struct.pack_into('<I', data, 64, 1)
+        struct.pack_into('<Q', data, 112, alignment)
+        return io.BytesIO(data)
+
+    def test_native_16k_alignment(self):
+        ci.check_elf(self.elf(16384))
+        with self.assertRaisesRegex(ValueError, '16 KiB'):
+            ci.check_elf(self.elf(4096))
+
+    def publish_fixture(self, existing, remote=None, missing=False):
+        output = ci.release_directory(self.root)
+        output.mkdir(parents=True)
+        info = dict(ci.identity(self.root), tag=self.tag, source_commit=self.commit, controller_commit=self.commit)
+        (output / 'build.json').write_text(json.dumps(info))
+        (output / 'application.apk').write_bytes(b'release artifact fixture')
+        (output / 'SHA256SUMS').write_text(''.join(ci.checksum(p) + '  ' + p.name + '\n' for p in sorted(output.iterdir())))
+        self.enterContext(patch.object(ci, 'validate_tag', return_value=info))
+        self.enterContext(patch.object(ci, 'release_notes', return_value='Release notes'))
+        self.enterContext(patch.object(ci, 'git', return_value=self.commit))
+        self.enterContext(patch.dict(os.environ, GH_REPO='owner/project'))
+        self.enterContext(patch.object(ci.subprocess, 'check_output', return_value=json.dumps({'object': {'type': 'commit', 'sha': remote or self.commit}})))
+        def response(command, **kwargs):
+            if command[:2] == ['gh', 'api']:
+                if missing:
+                    return subprocess.CompletedProcess(command, 1, '', 'HTTP 404')
+                return subprocess.CompletedProcess(command, 0, json.dumps({'object': {'type': 'commit', 'sha': remote or self.commit}}), '')
+            return existing
+        self.enterContext(patch.object(ci.subprocess, 'run', side_effect=response))
+        calls = self.enterContext(patch.object(ci, 'run'))
+        return output, calls
+
+    def test_manual_publication_creates_tag_at_built_commit(self):
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 1, '', 'release not found'), missing=True)
+        ci.publish(self.tag, self.root, allow_new=True)
+        command = ci.subprocess.check_output.call_args.args[0]
+        self.assertIn('POST', command)
+        self.assertIn('ref=refs/tags/' + self.tag, command)
+        self.assertIn('sha=' + self.commit, command)
+        self.assertEqual(3, calls.call_count)
+
+    def test_push_run_does_not_recreate_deleted_remote_tag(self):
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 1, '', 'release not found'), missing=True)
+        with self.assertRaisesRegex(ValueError, 'unavailable'):
+            ci.publish(self.tag, self.root)
+        calls.assert_not_called()
+
+    def test_published_release_cannot_be_overwritten(self):
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 0, json.dumps({'isDraft': False, 'body': ''}), ''))
+        with self.assertRaisesRegex(ValueError, 'published'):
+            ci.publish(self.tag, self.root)
+        calls.assert_not_called()
+
+    def test_unrelated_draft_cannot_be_overwritten(self):
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 0, json.dumps({'isDraft': True, 'body': 'human draft'}), ''))
+        with self.assertRaisesRegex(ValueError, 'unrelated'):
+            ci.publish(self.tag, self.root)
+        calls.assert_not_called()
+
+    def test_remote_tag_change_blocks_publication(self):
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 1, '', 'release not found'), remote='b' * 40)
+        with self.assertRaisesRegex(ValueError, 'Remote tag changed'):
+            ci.publish(self.tag, self.root)
+        calls.assert_not_called()
+
+    def test_downloaded_artifact_tampering_blocks_publication(self):
+        output, calls = self.publish_fixture(subprocess.CompletedProcess([], 1, '', 'release not found'))
+        (output / 'application.apk').write_bytes(b'tampered')
+        with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+            ci.publish(self.tag, self.root)
+        calls.assert_not_called()
+
+    def test_new_prerelease_is_published_after_upload(self):
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 1, '', 'release not found'))
+        ci.publish(self.tag, self.root)
+        commands = [x.args[0] for x in calls.call_args_list]
+        self.assertIn('--verify-tag', commands[0])
+        self.assertIn('--draft', commands[0])
+        self.assertIn('--prerelease', commands[0])
+        self.assertEqual(['gh', 'release', 'upload'], commands[1][:3])
+        self.assertEqual(['gh', 'release', 'edit', self.tag, '--draft=false'], commands[2])
+
+    def test_owned_draft_retry_resumes_upload(self):
+        marker = '<!-- ci-release-source:' + self.commit + ' -->'
+        _, calls = self.publish_fixture(subprocess.CompletedProcess([], 0, json.dumps({'isDraft': True, 'body': marker}), ''))
+        ci.publish(self.tag, self.root)
+        commands = [x.args[0] for x in calls.call_args_list]
+        self.assertEqual(2, len(commands))
+        self.assertEqual(['gh', 'release', 'upload'], commands[0][:3])
+        self.assertIn('--clobber', commands[0])
+
+
+    def initialize_history(self):
+        self.build_path = self.root / ('app/build.gradle' if ci.PROJECT == 'reader404' else 'app/build.gradle.kts')
+        def write_build(version, modern):
+            content = 'versionName = "' + version + '"\nversionCode = 123\ncompileSdk = 37\n'
+            if ci.PROJECT == 'reader404':
+                content = content.replace('compileSdk = 37', 'compileSdk 37')
+                if modern:
+                    content = content.replace('compileSdk 37', 'compileSdk { version = release(37) { minorApiLevel = 1 } }')
+                (self.root / 'tools/release_config.py').write_text(
+                    f"VERSION = {version!r}\nVERSION_CODE = 123\nAPPLICATION_ID = 'app.reader404'\n")
+            elif modern:
+                content += 'compileSdkMinor = 1\nval selectedSpeechModel = "gigaam"\n'
+            self.build_path.write_text(content)
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(self.root), *args], stderr=subprocess.PIPE, text=True).strip()
+        self.local_git = git
+        git('init', '-q')
+        git('config', 'user.name', 'Release fixture')
+        git('config', 'user.email', 'fixture@example.invalid')
+        write_build('1.0', False)
+        (self.root / 'README.md').write_text('Early release\n')
+        git('add', '.')
+        git('commit', '-qm', 'Early')
+        self.early = git('rev-parse', 'HEAD')
+        write_build(self.version, True)
+        catalog = self.root / ci.CATALOG_PATH
+        catalog.parent.mkdir(exist_ok=True)
+        catalog.write_text(json.dumps({'schema': 1, 'releases': {'1.0': {'commit': self.early, 'code': 123}}}))
+        git('add', '.')
+        git('commit', '-qm', 'Current')
+        self.current = git('rev-parse', 'HEAD')
+
+    def test_historical_snapshot_does_not_require_a_workflow(self):
+        self.initialize_history()
+        destination = Path(self.temporary.name) / 'historical-source'
+        with patch.dict(os.environ, {}, clear=False):
+            result = ci.prepare_source('1.0', destination, self.root, allow_new=True)
+        self.assertEqual(self.early, result['source_commit'])
+        self.assertEqual('37', result['sdk'])
+        self.assertFalse((destination / '.github/workflows/release.yml').exists())
+        self.assertEqual(self.current, self.local_git('rev-parse', 'HEAD'))
+        self.assertTrue(result['new_tag'])
+
+    def test_current_version_uses_current_controller_commit(self):
+        self.initialize_history()
+        result = ci.resolve_source(self.tag, self.root, allow_new=True)
+        self.assertEqual(self.current, result['source_commit'])
+
+    def test_existing_tag_wins_over_catalog(self):
+        self.initialize_history()
+        self.local_git('tag', 'v1.0', self.early)
+        catalog = self.root / ci.CATALOG_PATH
+        catalog.write_text(json.dumps({'releases': {'1.0': {'commit': self.current}}}))
+        result = ci.resolve_source('v1.0', self.root, allow_new=True)
+        self.assertEqual(self.early, result['source_commit'])
+        self.assertFalse(result['new_tag'])
+
+    def test_unknown_version_has_no_invented_snapshot(self):
+        self.initialize_history()
+        with self.assertRaisesRegex(ValueError, 'No source snapshot'):
+            ci.resolve_source('v0.99', self.root, allow_new=True)
+
+    def test_profile_distinguishes_sdk_and_speech_stages(self):
+        self.initialize_history()
+        current = ci.profile(self.root)
+        self.assertEqual('37.1', current['sdk'])
+        self.assertEqual(['gigaam', 'parakeet'] if ci.PROJECT == 'golos' else [], current['models'])
+        destination = Path(self.temporary.name) / 'early'
+        ci.checkout_source(self.early, destination, self.root)
+        self.assertEqual({'sdk': '37', 'models': []}, ci.profile(destination))
+
+    def test_source_asset_corruption_is_detected(self):
+        assets = self.root / 'app/src/main/assets/licenses'
+        assets.mkdir(parents=True)
+        (assets / 'NOTICE.txt').write_bytes(b'The actual license')
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, 'w') as archive:
+            archive.writestr('assets/licenses/NOTICE.txt', b'An incorrect license')
+        with zipfile.ZipFile(payload) as archive, self.assertRaisesRegex(ValueError, 'source asset mismatch'):
+            ci.verify_source_assets(archive, self.root)
+
+    def test_sources_contain_only_selected_tracked_snapshot(self):
+        self.initialize_history()
+        (self.root / 'private.p12').write_bytes(b'Untracked fixture')
+        output = Path(self.temporary.name) / 'output'
+        output.mkdir()
+        archive = ci.package_sources(output, self.root)
+        with zipfile.ZipFile(archive) as source:
+            self.assertNotIn('private.p12', source.namelist())
+            self.assertEqual(self.build_path.read_bytes(), source.read(self.build_path.relative_to(self.root).as_posix()))
+
+    def test_controller_provenance_mismatch_blocks_publication(self):
+        output, calls = self.publish_fixture(subprocess.CompletedProcess([], 1, '', 'release not found'))
+        receipt = json.loads((output / 'build.json').read_text())
+        receipt['controller_commit'] = 'b' * 40
+        (output / 'build.json').write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, 'controller provenance'):
+            ci.publish(self.tag, self.root)
+        calls.assert_not_called()
+
+
+    def test_catalog_code_mismatch_rejects_selected_source(self):
+        self.initialize_history()
+        catalog = self.root / ci.CATALOG_PATH
+        catalog.write_text(json.dumps({'schema': 1, 'releases': {'1.0': {'commit': self.early, 'code': 999}}}))
+        destination = Path(self.temporary.name) / 'wrong-code'
+        with self.assertRaisesRegex(ValueError, 'versionCode'):
+            ci.prepare_source('v1.0', destination, self.root, allow_new=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

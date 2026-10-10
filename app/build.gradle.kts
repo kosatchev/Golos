@@ -19,8 +19,8 @@ android {
         applicationId = "com.dimowner.audiorecorder"
         minSdk = 26
         targetSdk = 37
-        versionCode = 951
-        versionName = "2.5.0"
+        versionCode = 952
+        versionName = "3.0.0-alpha.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -82,6 +82,9 @@ android {
                 "META-INF/INDEX.LIST",
             )
         )
+    }
+    lint {
+        baseline = file("lint-baseline.xml")
     }
     testOptions {
         unitTests {

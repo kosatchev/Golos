@@ -1,0 +1,150 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version to build, for example v3.0.0-alpha.1 (existing tag or historical snapshot)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  GOLOS_RELEASE_CERT_SHA256: ${{ vars.GOLOS_RELEASE_CERT_SHA256 || 'cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a' }}
+  CMAKE_BUILD_PARALLEL_LEVEL: '2'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      CI_SOURCE_DIRECTORY: ${{ github.workspace }}/release-source
+    timeout-minutes: 180
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      source_commit: ${{ steps.version.outputs.source_commit }}
+      controller_commit: ${{ steps.version.outputs.controller_commit }}
+      new_tag: ${{ steps.version.outputs.new_tag }}
+    steps:
+      # The current controller builds old sources without requiring workflows in their trees.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select exact release sources
+        id: version
+        run: |
+          release_args=(prepare --tag "$RELEASE_TAG")
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            release_args+=(--allow-new-tag)
+          fi
+          python3 scripts/release_ci.py "${release_args[@]}"
+      - name: Check signing configuration
+        env:
+          GOLOS_RELEASE_KEYSTORE_BASE64: ${{ secrets.GOLOS_RELEASE_KEYSTORE_BASE64 }}
+          GOLOS_RELEASE_STORE_PASSWORD: ${{ secrets.GOLOS_RELEASE_STORE_PASSWORD }}
+          GOLOS_RELEASE_KEY_ALIAS: ${{ secrets.GOLOS_RELEASE_KEY_ALIAS }}
+          GOLOS_RELEASE_KEY_PASSWORD: ${{ secrets.GOLOS_RELEASE_KEY_PASSWORD }}
+        run: python3 scripts/release_ci.py preflight
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: jetbrains
+          java-version: '21.0.10'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - name: Install Android tooling for selected snapshot
+        env:
+          RELEASE_SDK: ${{ steps.version.outputs.sdk }}
+        run: |
+          sdk_platform="$RELEASE_SDK"
+          if [[ "$sdk_platform" == 37 ]]; then sdk_platform=37.0; fi
+          sdkmanager "platforms;android-$sdk_platform" 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Test and lint selected sources without signing credentials
+        run: python3 scripts/release_ci.py checks
+      - name: Restore and verify release signing key
+        id: signing
+        env:
+          GOLOS_RELEASE_KEYSTORE_BASE64: ${{ secrets.GOLOS_RELEASE_KEYSTORE_BASE64 }}
+          GOLOS_RELEASE_STORE_PASSWORD: ${{ secrets.GOLOS_RELEASE_STORE_PASSWORD }}
+          GOLOS_RELEASE_KEY_ALIAS: ${{ secrets.GOLOS_RELEASE_KEY_ALIAS }}
+          GOLOS_RELEASE_KEY_PASSWORD: ${{ secrets.GOLOS_RELEASE_KEY_PASSWORD }}
+        run: python3 scripts/release_ci.py prepare-signing
+      - name: Build and verify release APKs
+        env:
+          GOLOS_RELEASE_STORE_FILE: ${{ steps.signing.outputs.store_file }}
+          GOLOS_RELEASE_STORE_PASSWORD: ${{ secrets.GOLOS_RELEASE_STORE_PASSWORD }}
+          GOLOS_RELEASE_KEY_ALIAS: ${{ secrets.GOLOS_RELEASE_KEY_ALIAS }}
+          GOLOS_RELEASE_KEY_PASSWORD: ${{ secrets.GOLOS_RELEASE_KEY_PASSWORD }}
+        run: python3 scripts/release_ci.py build
+      - name: Remove private signing files
+        if: ${{ always() && steps.signing.outputs.directory != '' }}
+        env:
+          SIGNING_DIRECTORY: ${{ steps.signing.outputs.directory }}
+        run: python3 scripts/release_ci.py cleanup --directory "$SIGNING_DIRECTORY"
+      - name: Package exact source snapshot and provenance
+        run: python3 scripts/release_ci.py finish
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ steps.version.outputs.tag }}
+          path: ${{ env.CI_SOURCE_DIRECTORY }}/app/build/outputs/releases/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checks-${{ github.run_id }}
+          path: |
+            ${{ env.CI_SOURCE_DIRECTORY }}/app/build/reports/
+            ${{ env.CI_SOURCE_DIRECTORY }}/app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  publish:
+    needs: build
+    concurrency:
+      group: publish-${{ needs.build.outputs.tag }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      CI_SOURCE_DIRECTORY: ${{ github.workspace }}/release-source
+      RELEASE_TAG: ${{ needs.build.outputs.tag }}
+      CREATE_RELEASE_TAG: ${{ needs.build.outputs.new_tag }}
+      RELEASE_SOURCE_COMMIT: ${{ needs.build.outputs.source_commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.controller_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout built source snapshot
+        run: python3 scripts/release_ci.py checkout --commit "$RELEASE_SOURCE_COMMIT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ needs.build.outputs.tag }}
+          path: ${{ env.CI_SOURCE_DIRECTORY }}/app/build/outputs/releases/
+      - name: Publish verified GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          release_args=(publish --tag "$RELEASE_TAG")
+          if [[ "$CREATE_RELEASE_TAG" == true ]]; then
+            release_args+=(--allow-new-tag)
+          fi
+          python3 scripts/release_ci.py "${release_args[@]}"

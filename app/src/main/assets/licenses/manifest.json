@@ -1,0 +1,4979 @@
+{
+  "versionName": "3.0.0-alpha.1",
+  "versionCode": 952,
+  "components": [
+    {
+      "component": "androidx.activity:activity-compose:1.13.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.pom",
+      "pom_sha256": "cb6a8ff89ffb7f107f214050e9fb32b0d0b0f665d8de7c9e4e2a4d5fea9951e9",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "activity-compose-1.13.0.aar",
+          "sha256": "2b5da3033d4924e833868e140c3edfc0c03208710b6b9fb2c9d9a47560ba55fa"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-activity-compose-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.aar!/META-INF/androidx/activity/activity-compose/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.activity:activity-ktx:1.13.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.13.0/activity-ktx-1.13.0.pom",
+      "pom_sha256": "79d63d7b13c43f92faf63ade9fc6a4ab45e8e42493dbaa138c7a736184a4c775",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "activity-ktx-1.13.0.aar",
+          "sha256": "b5541dc5f74e35389f1e9fdca8b5770c49d2c1360de16f398ce5c1e07a003244"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-activity-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.13.0/activity-ktx-1.13.0.aar!/META-INF/androidx/activity/activity-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.activity:activity:1.13.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.pom",
+      "pom_sha256": "a5c53e074754835d30621618616e783b5b71875c2e7988ab06082348152e314e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "activity-1.13.0.aar",
+          "sha256": "bd4f19a5f00effed0eecad0a310b1f2169b9fc66236a3ba743a222eb77747ee1"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-activity-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.aar!/META-INF/androidx/activity/activity/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.annotation:annotation-experimental:1.5.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.5.1/annotation-experimental-1.5.1.pom",
+      "pom_sha256": "534bd4b12cf52032643163e14fb896b4b6b9adc44012c8876aeaa76dfc4398c4",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "annotation-experimental-1.5.1.aar",
+          "sha256": "323a119b32e91d44e932fb97ed28eb568ca2a9d3ba57ec09392074b5c5e24ad4"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-annotation-experimental-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.5.1/annotation-experimental-1.5.1.aar!/META-INF/androidx/annotation/annotation-experimental/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.annotation:annotation-jvm:1.9.1",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.pom",
+      "pom_sha256": "89b99c218d60019316b50aab79816707bc21696c896a030e1b1ae038961bcb8e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "annotation-jvm-1.9.1.jar",
+          "sha256": "1e343917ebf27ba96fe4dc52b1cad7fd32b738fbc6355bb6cd5b3b305d7212d0"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-annotation-jvm-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar!/META-INF/androidx/annotation/annotation/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.annotation:annotation:1.9.1",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.9.1/annotation-1.9.1.pom",
+      "pom_sha256": "c733881c2e17d5f7c8661cc02a9159cb160b7b2094a27d593916c87d3e250636",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.appcompat:appcompat-resources:1.7.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.7.0/appcompat-resources-1.7.0.pom",
+      "pom_sha256": "bbf2a5b9ac78904c9da792e16731793274f95fb4a61230719140b3e0ef736baa",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "appcompat-resources-1.7.0.aar",
+          "sha256": "55b6778602680f3c288ce350a2c2d3dd158d97dbffc63476275826655582c388"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.arch.core:core-common:2.2.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.pom",
+      "pom_sha256": "1e17d4af8d6425be2a69f8af4d654a87e0456259a9eef1542869bcb023547e28",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "core-common-2.2.0.jar",
+          "sha256": "65308a06b1c00ee186cb9e19321383f043b993813f1522c47f4a3e3303bdba41"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.arch.core:core-runtime:2.2.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-runtime/2.2.0/core-runtime-2.2.0.pom",
+      "pom_sha256": "0f953706598140d9d8735cdd5aeb1fa35933f4e2f31c0bf3eb81a053a4c8c1a5",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "core-runtime-2.2.0.aar",
+          "sha256": "a1be5e0caa2b07623862af6ae21b3ab0718123245184d0e30dea81b53f990a47"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.autofill:autofill:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/autofill/autofill/1.0.0/autofill-1.0.0.pom",
+      "pom_sha256": "3677abead5d4e06cf76cbacb954151e051779c2274494451fb424e375aa9e450",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "autofill-1.0.0.aar",
+          "sha256": "c9468f56e05006ea151a426c54957cd0799b8b83a579d2846dd22061f33e5ecd"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.collection:collection-jvm:1.5.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.5.0/collection-jvm-1.5.0.pom",
+      "pom_sha256": "11c415864d3402f61d426e67210158dce1b04680412526a994f1823ecd3cb388",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "collection-jvm-1.5.0.jar",
+          "sha256": "70b35924e4babcdffa37d0e575ee039c56a2d97123342624c48b603233704341"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-collection-jvm-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.5.0/collection-jvm-1.5.0.jar!/META-INF/androidx/collection/collection/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.collection:collection-ktx:1.5.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.5.0/collection-ktx-1.5.0.pom",
+      "pom_sha256": "983f8d0630d072d5bfcd166a498ac7213f3a44a98c09051004ce96429d867cea",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "collection-ktx-1.5.0.jar",
+          "sha256": "939b4a8697640e77d83e4e8b4c4a9d18f8130198c5961194af8dd9db9dc7c353"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-collection-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.5.0/collection-ktx-1.5.0.jar!/META-INF/androidx/collection/collection-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.collection:collection:1.5.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.5.0/collection-1.5.0.pom",
+      "pom_sha256": "2d65c8d0b36d4b4faadc44aff9bade23d871d7159eedf2b3f02d802b34b77a57",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.animation:animation-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-android/1.12.0/animation-android-1.12.0.pom",
+      "pom_sha256": "bdf8bfac92c241adf995f48e77b3fbd0e7181e79dad38eaff145039785e1702e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.animation:animation-core-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core-android/1.12.0/animation-core-android-1.12.0.pom",
+      "pom_sha256": "2634199f93f47d3a273d68e90a339a9e8864046b976cb1f88524d8e6776f809e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.animation:animation-core:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core/1.12.0/animation-core-1.12.0.pom",
+      "pom_sha256": "66d56c27f36811c9c6e4a4d099e6815204ab78789379714121d405dead7d398d",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.animation:animation:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation/1.12.0/animation-1.12.0.pom",
+      "pom_sha256": "bf27764ee0af08f71f643a81a190207db34c1a02bd97bb6923e531d3ae35800c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.foundation:foundation-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.0/foundation-android-1.12.0.pom",
+      "pom_sha256": "bf8f258f0657eea224a663dc463f43ca6f7c61897342fb07066a98c121e141da",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.foundation:foundation-layout-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout-android/1.12.0/foundation-layout-android-1.12.0.pom",
+      "pom_sha256": "30831b553b57d550dbb48aed7ca1ad811a81d7794d7c5ae8fddec647c2103a5c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.foundation:foundation-layout:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout/1.12.0/foundation-layout-1.12.0.pom",
+      "pom_sha256": "289409b029f1ca4196a76a7a9cdaa03c35a26f5cb32a5f00ddb047e8fef8d33c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.foundation:foundation:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation/1.12.0/foundation-1.12.0.pom",
+      "pom_sha256": "113b660bc2f2bdac98e0e84b700381d10713439b0e670923d5af6309e48f1f29",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material3.adaptive:adaptive-android:1.3.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/adaptive/adaptive-android/1.3.0/adaptive-android-1.3.0.pom",
+      "pom_sha256": "fba180e031aeb5bb1f9dfbcc9b27107df7fac293b53d5aeb7a7bd66feabf7287",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material3.adaptive:adaptive:1.3.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/adaptive/adaptive/1.3.0/adaptive-1.3.0.pom",
+      "pom_sha256": "01c44ab43c5657b49de9b106721a79ce37140fa6ba12bc67bee8b0391e985722",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material3:material3-android:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.4.0/material3-android-1.4.0.pom",
+      "pom_sha256": "cc0362653240708a010de50fee8caf884a610fbb10b6013e86694d77c43febc7",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material3:material3:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3/1.4.0/material3-1.4.0.pom",
+      "pom_sha256": "672b431f59c8e0a8522690b2f46f1b7966710638893c60c31c5f19f8472d62cc",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material:material-icons-core-android:1.7.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-core-android/1.7.8/material-icons-core-android-1.7.8.pom",
+      "pom_sha256": "df671e1144120b43f83464e1e94ff828d0ded8132b3b15b86de07f1b82d0d932",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material:material-icons-core:1.7.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-core/1.7.8/material-icons-core-1.7.8.pom",
+      "pom_sha256": "eeefc6cd1c66baf21dbf4e916c46504017787784cd2327233cec23806422299a",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material:material-icons-extended-android:1.7.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-extended-android/1.7.8/material-icons-extended-android-1.7.8.pom",
+      "pom_sha256": "e1582bfe84d5df59487c3ed2d3399601dc2a16241708ecb6721a25809df8558e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material:material-icons-extended:1.7.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-extended/1.7.8/material-icons-extended-1.7.8.pom",
+      "pom_sha256": "dad3723163c1b04d0c4cce4d280e7ddc1041b08d73b8c4f8d07a67c755758515",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material:material-ripple-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple-android/1.12.0/material-ripple-android-1.12.0.pom",
+      "pom_sha256": "e74d03149d0b9a5ba0fec9edbb23e3686d8a522d8b3e769de9e3dd0aed42fc68",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.material:material-ripple:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple/1.12.0/material-ripple-1.12.0.pom",
+      "pom_sha256": "9d075833b4a0dbd5850110437fbd22b2ee8fd87833fc54f5d9c655845a98310b",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.12.0/runtime-android-1.12.0.pom",
+      "pom_sha256": "2d0376211209ae538392b7bebd17a0e7d76ab0133dc6508de09f2ca4cd6e4502",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-annotation-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation-android/1.12.0/runtime-annotation-android-1.12.0.pom",
+      "pom_sha256": "6f50b9fc11d54cca2fae7bae49a90fd10ae05388245a5ad535e4fa4958694457",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-annotation:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation/1.12.0/runtime-annotation-1.12.0.pom",
+      "pom_sha256": "68c7aceb294762852927746f9d6850d606d30660696d64afcecada9159bff686",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-livedata:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-livedata/1.12.0/runtime-livedata-1.12.0.pom",
+      "pom_sha256": "e3f3c8a20bd424bda2cbb43f8db0bb197366f626644c2003e47d85ec6d4c57f9",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "runtime-livedata-1.12.0.aar",
+          "sha256": "d85e9d93f1b68963c8b7217b76e6ac514e02a170f6c2f093ab09d94b6be27b5f"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-runtime-livedata-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-livedata/1.12.0/runtime-livedata-1.12.0.aar!/META-INF/androidx/compose/runtime/runtime-livedata/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-retain-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain-android/1.12.0/runtime-retain-android-1.12.0.pom",
+      "pom_sha256": "ba35f0c687a1467ab8742165a38a0e135c601839506cda0da771a6ef6ebe4bbc",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-retain:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain/1.12.0/runtime-retain-1.12.0.pom",
+      "pom_sha256": "2c30430a35d642d13902f951f24a5258fd5bed0f704755c81a84454882f4be70",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-saveable-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.12.0/runtime-saveable-android-1.12.0.pom",
+      "pom_sha256": "14d5aaf7cfdedbbdac10dc693e67b912909c34957a9b7d4b38f7489232b5f5fa",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime-saveable:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.12.0/runtime-saveable-1.12.0.pom",
+      "pom_sha256": "a55d6cdfc8224a2b813c2fb76eb1b999f59a80cac96a2746992625b235573b57",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.runtime:runtime:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.12.0/runtime-1.12.0.pom",
+      "pom_sha256": "da0bb2d8542847eb2ee620872a6535bcff0864fe4c9dcbb9a2fff7d56c60c8e3",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.12.0/ui-android-1.12.0.pom",
+      "pom_sha256": "aabfd1a533c2de912fda349dd062a89148e6d02dcaf62c89befc62a13f09e199",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-geometry-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.12.0/ui-geometry-android-1.12.0.pom",
+      "pom_sha256": "6aab2cdbdd423bbc9a3ec2bc20d064e218c95fc031d48bfa7e8070161b5f6f83",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-geometry:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry/1.12.0/ui-geometry-1.12.0.pom",
+      "pom_sha256": "727cfe04531689b11916104d03cee11e63f81786b0f68968cf1ac491640e4566",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-graphics-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.12.0/ui-graphics-android-1.12.0.pom",
+      "pom_sha256": "384a3f07ce50b7e793e7abd32653d10a6c37cdce38789058dd92ad8eff2a850a",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-graphics:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics/1.12.0/ui-graphics-1.12.0.pom",
+      "pom_sha256": "c99b8670966c5d4d88e240256519119752c69f70badafcbf56ebc6032510a6d9",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-text-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.12.0/ui-text-android-1.12.0.pom",
+      "pom_sha256": "978a3cbe9c74f8a2080c3a701532247e585878daae922081cd50388bf6e23d68",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-text:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text/1.12.0/ui-text-1.12.0.pom",
+      "pom_sha256": "03a6e2341f23f8d52b70679399bb9fb39cc54529d67666f2554d76dbb234ea99",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-tooling-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-android/1.12.0/ui-tooling-android-1.12.0.pom",
+      "pom_sha256": "bed1cf4287940ce804115233594423a13679977b802aada420ab1af00232fd3c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-tooling-data-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-data-android/1.12.0/ui-tooling-data-android-1.12.0.pom",
+      "pom_sha256": "6b5b9429a2bd2470bbca82ca73de17852cb7c8eed860e274885541879a57b2d3",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-tooling-data:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-data/1.12.0/ui-tooling-data-1.12.0.pom",
+      "pom_sha256": "e134cd5fbc7e3fa0e5edd2f7ee222c9ebf93e2856475a6b470f4facb6640a9f2",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-tooling-preview-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-preview-android/1.12.0/ui-tooling-preview-android-1.12.0.pom",
+      "pom_sha256": "70c9e1d49a69658786f1f10d67e8f0b5cae8601840b1f66e222e6cc83635f4de",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-tooling-preview:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-preview/1.12.0/ui-tooling-preview-1.12.0.pom",
+      "pom_sha256": "7817a70e0c2ea83590a2277d30a07905f7f4ab8f4bd005309b139bc8c1789ca9",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-tooling:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling/1.12.0/ui-tooling-1.12.0.pom",
+      "pom_sha256": "ab35e9696bcee017a391e2b2631ae896138dd5675780204c5726c08388478ef6",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-unit-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.12.0/ui-unit-android-1.12.0.pom",
+      "pom_sha256": "4482c15b14178a09375dd26429028014474bb2006e2f72c62b2a76f8e1f292f8",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-unit:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit/1.12.0/ui-unit-1.12.0.pom",
+      "pom_sha256": "2d8512c26d6e8acb293e04a56703a690ffdb178b89311391b1a79eef4f5b3a7d",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-util-android:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.12.0/ui-util-android-1.12.0.pom",
+      "pom_sha256": "c584228b2832fbd0ddcaac59bb47508d39f7e6f47c6393501ac364e3c0b4186b",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-util:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util/1.12.0/ui-util-1.12.0.pom",
+      "pom_sha256": "d23dff8a4383bc4d9d7fc68709aa16bf7aa324e0b970f5a67d2e8d5df174f9cb",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose.ui:ui-viewbinding:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-viewbinding/1.12.0/ui-viewbinding-1.12.0.pom",
+      "pom_sha256": "d7a607f4bbdf59f5ae3de686afa075eaecfaebf14225fa8c5ab811a1de7b2967",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "ui-viewbinding-1.12.0.aar",
+          "sha256": "35ed0d718eeb0a908d79099a099bd173189b070981a74f50aa1aeba11662b33c"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-ui-viewbinding-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-viewbinding/1.12.0/ui-viewbinding-1.12.0.aar!/META-INF/androidx/compose/ui/ui-viewbinding/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.compose.ui:ui:1.12.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.12.0/ui-1.12.0.pom",
+      "pom_sha256": "3f6478f0127596f3b3ad8b782c96dd56dfd59246d3c85b4c1a4d2170eefa1e08",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.compose:compose-bom:2026.08.00",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2026.08.00/compose-bom-2026.08.00.pom",
+      "pom_sha256": "64e1f38aa90623f8218c4de40a50addd6501d25d4e6b8cb69496addc8a6f9b1b",
+      "source_url": "https://developer.android.com/jetpack",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.concurrent:concurrent-futures:1.1.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.pom",
+      "pom_sha256": "748a34eb5d13d19d187adecaea82667fded5f1b0b98a655e13ed2e4a8b3d8ae6",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "concurrent-futures-1.1.0.jar",
+          "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.constraintlayout:constraintlayout-compose-android:1.1.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/constraintlayout/constraintlayout-compose-android/1.1.2/constraintlayout-compose-android-1.1.2.pom",
+      "pom_sha256": "d4dd95c8bb3797af99e56217d5c86afa2f50881d37fb8f4056ebdb8339a8ba3d",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.constraintlayout:constraintlayout-compose:1.1.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/constraintlayout/constraintlayout-compose/1.1.2/constraintlayout-compose-1.1.2.pom",
+      "pom_sha256": "35c12f1c78378d0b2db909a363f452a3a39c77aabc0e9d5a3b290a74393a3187",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.constraintlayout:constraintlayout-core:1.1.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/constraintlayout/constraintlayout-core/1.1.2/constraintlayout-core-1.1.2.pom",
+      "pom_sha256": "ffdb5653e6ccfa9cb34d4e6002adbe29d6d36a07fc52fbc7b8a82c7adf03eb63",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "constraintlayout-core-1.1.2.jar",
+          "sha256": "3c2054328328831eb6e69b4014f6ef9faa117fd4b811929f3a91d3db375f2c02"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-constraintlayout-core-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/constraintlayout/constraintlayout-core/1.1.2/constraintlayout-core-1.1.2.jar!/META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.core:core-ktx:1.18.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.18.0/core-ktx-1.18.0.pom",
+      "pom_sha256": "3a5e0009e06517627756b9203d9a8f055fda87b215a17b775bae568697854196",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "core-ktx-1.18.0.aar",
+          "sha256": "c7c511e3df838fcbcb61ace36944de6bb7c10eb597be546974f001119939c85d"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-core-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.18.0/core-ktx-1.18.0.aar!/META-INF/androidx/core/core-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.core:core-splashscreen:1.2.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/core/core-splashscreen/1.2.0/core-splashscreen-1.2.0.pom",
+      "pom_sha256": "351c49fa60702a1635749dc1d24c6c02450af874fb67852cbdb0ade06beac66a",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "core-splashscreen-1.2.0.aar",
+          "sha256": "5ace865c4eb7e0f24369790d2c76eddafd0dbb1ebea3288f55c18d9605ea0ee0"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-core-splashscreen-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/core/core-splashscreen/1.2.0/core-splashscreen-1.2.0.aar!/META-INF/androidx/core/core-splashscreen/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.core:core-viewtree:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom",
+      "pom_sha256": "d4f2ed1176fa8c5612b80f74c952a8799142a9ed36022a1a238fde5b140580d9",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "core-viewtree-1.0.0.aar",
+          "sha256": "dc1b678d58ebcf2bfa1587be68ff826694ce3d221251b9ef30d4d4b36297e6de"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-core-viewtree-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.aar!/META-INF/androidx/core/core-viewtree/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.core:core:1.18.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.18.0/core-1.18.0.pom",
+      "pom_sha256": "57d644ebb37d309ad959d740157d8e8424e273b9c672842e4f4c758edc6d30e7",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "core-1.18.0.aar",
+          "sha256": "311d83ac67d394076ec21d12ed2d10a44b59cb2929b7dce00e5a90a93842e37d"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-core-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.18.0/core-1.18.0.aar!/META-INF/androidx/core/core/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.customview:customview-poolingcontainer:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/1.0.0/customview-poolingcontainer-1.0.0.pom",
+      "pom_sha256": "9fa62196c4c4e79b6a58dbb38a8c022bef8db21989d7dae2da0f6f5b66289a9c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "customview-poolingcontainer-1.0.0.aar",
+          "sha256": "3584102fc49bf399c56e3b7be4bfe12000c46112320cd8cf85cc0a8f93f3e752"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.customview:customview:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.0.0/customview-1.0.0.pom",
+      "pom_sha256": "ce9e47b87184f5bd5e139e9becd5b26476d42d78c31bf2fdedc37acb41b9ad49",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "customview-1.0.0.aar",
+          "sha256": "20e5b8f6526a34595a604f56718da81167c0b40a7a94a57daa355663f2594df2"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.databinding:viewbinding:9.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/databinding/viewbinding/9.4.0/viewbinding-9.4.0.pom",
+      "pom_sha256": "5b32b112434a848ec2a09597362f67f1e4a5b03c90c8c19a21e08602d23099ab",
+      "source_url": "https://dl.google.com/dl/android/maven2/androidx/databinding/viewbinding/9.4.0/viewbinding-9.4.0-sources.jar",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "viewbinding-9.4.0.aar",
+          "sha256": "40df5a83e55db461980e928bb10393da0a122eaabc9de38ff4450d5d5d9b5a30"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.documentfile:documentfile:1.1.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.1.0/documentfile-1.1.0.pom",
+      "pom_sha256": "f3d68f5cc51f74d5415eefa617b5e6539aa89a941525762940a812e78415e4a8",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "documentfile-1.1.0.aar",
+          "sha256": "684e0ffcb21a660c939d1bb814521f42c4bd74816f4a117291fe6a101cf3a822"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-documentfile-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/documentfile/documentfile/1.1.0/documentfile-1.1.0.aar!/META-INF/androidx/documentfile/documentfile/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.emoji2:emoji2:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.4.0/emoji2-1.4.0.pom",
+      "pom_sha256": "1f67221484f7d1260eb6e2b490cd4e7046bf5cb536276d79f972ad3f198b474d",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "emoji2-1.4.0.aar",
+          "sha256": "433febd3434a45667176c76a64f3f205ca6335a6b544c5b5d57f25a38a375242"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.exifinterface:exifinterface:1.3.6",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.3.6/exifinterface-1.3.6.pom",
+      "pom_sha256": "59cfe5bd98506c27617b778143eb09a6b986a5417a0b1b0fd8b875eaa8db4bab",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "exifinterface-1.3.6.aar",
+          "sha256": "1804105e9e05fdd8f760413bad5de498c381aa329f4f9d94c851bc891ac654c6"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.fragment:fragment-ktx:1.3.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment-ktx/1.3.2/fragment-ktx-1.3.2.pom",
+      "pom_sha256": "59058825ff37fb2b43894f89d91a1cd25fbc246d00317948e0215bf88c8d6c59",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "fragment-ktx-1.3.2.aar",
+          "sha256": "29af1e9ee0e93b5fc638600c230705584aecc49205c363f0923ba1e5be675533"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.fragment:fragment:1.5.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.5.1/fragment-1.5.1.pom",
+      "pom_sha256": "7cb14fb27be5c8a140de416812f408a870a074f65ae2ad3f232d3d4b96df7b5a",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "fragment-1.5.1.aar",
+          "sha256": "82b04780eda21b0a5eea02475415887a1cadfb368b371221aeb40703c067f338"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.graphics:graphics-path:1.0.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-path/1.0.1/graphics-path-1.0.1.pom",
+      "pom_sha256": "866fb357c7146f5f7678ad44e4bc6c2823d568defce1ed2805bb6c899606b228",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "graphics-path-1.0.1.aar",
+          "sha256": "8ca4032b6d79b351f0b59ad4b580eddbb9423e1652f7c958830687f1eee2ec03"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-lifecycle-viewmodel-compose/1.4.0/hilt-lifecycle-viewmodel-compose-1.4.0.pom",
+      "pom_sha256": "1bfd1e867e89c46723bdd77fd7e7b6a6b795e628269fc3c92f9cbe8160a93324",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "hilt-lifecycle-viewmodel-compose-1.4.0.aar",
+          "sha256": "a8b85d3d8132ac7a6ca12a99fe1921897196eb5f5e1fbdf104efca5da6236c5c"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-hilt-lifecycle-viewmodel-compose-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-lifecycle-viewmodel-compose/1.4.0/hilt-lifecycle-viewmodel-compose-1.4.0.aar!/META-INF/androidx/hilt/hilt-lifecycle-viewmodel-compose/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.hilt:hilt-lifecycle-viewmodel:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-lifecycle-viewmodel/1.4.0/hilt-lifecycle-viewmodel-1.4.0.pom",
+      "pom_sha256": "3b0b89898c69f43fca5e5ab5ce1ef25b680f064ee66f0bb594b9020f895d0337",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "hilt-lifecycle-viewmodel-1.4.0.aar",
+          "sha256": "46c093385e66b5b7dc76b0d5c47eb05304e27229ca1f252a3d64c161fe23433c"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-hilt-lifecycle-viewmodel-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-lifecycle-viewmodel/1.4.0/hilt-lifecycle-viewmodel-1.4.0.aar!/META-INF/androidx/hilt/hilt-lifecycle-viewmodel/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.hilt:hilt-navigation-compose:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-navigation-compose/1.4.0/hilt-navigation-compose-1.4.0.pom",
+      "pom_sha256": "3fa51d97b9d9a870aec87a478942b5a6685e2f94c68fe73fa6e22af80dfec9fc",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "hilt-navigation-compose-1.4.0.aar",
+          "sha256": "05ae89313bd3c578513d9d86fbfb9aedce3f0f122e9c3e35bde9109d996fe7f2"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-hilt-navigation-compose-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-navigation-compose/1.4.0/hilt-navigation-compose-1.4.0.aar!/META-INF/androidx/hilt/hilt-navigation-compose/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.interpolator:interpolator:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0.pom",
+      "pom_sha256": "0ddc07cc39699f48ecd9ec894b5830c0f09e22e82959294edf37217224c88b7b",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "interpolator-1.0.0.aar",
+          "sha256": "33193135a64fe21fa2c35eec6688f1a76e512606c0fc83dc1b689e37add7732a"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-common-java8:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.11.0/lifecycle-common-java8-2.11.0.pom",
+      "pom_sha256": "3d02f40af88dba161d4be407ed07723d7131ac464193ffe05c96bc9cb72e9034",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-common-java8-2.11.0.jar",
+          "sha256": "895e71679cd319db8140664d650af6695b0530f5896be9b8ecccd24cc4f6674f"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-common-java8-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.11.0/lifecycle-common-java8-2.11.0.jar!/META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-common-jvm:2.11.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.11.0/lifecycle-common-jvm-2.11.0.pom",
+      "pom_sha256": "421918e01dd8508b0c376207a9e98159ef77fed11eb1d9098294344ed67750c7",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-common-jvm-2.11.0.jar",
+          "sha256": "e6a66e67b9f63a0fb6344f165c1d872376e5fe6d235bffb138af45122cf452a9"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-common-jvm-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.11.0/lifecycle-common-jvm-2.11.0.jar!/META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-common:2.11.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.11.0/lifecycle-common-2.11.0.pom",
+      "pom_sha256": "12b70a2d44383f97624307c6d9a3ff86e82657bb8ec300b95541ba48173edbac",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-livedata-core-ktx:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.11.0/lifecycle-livedata-core-ktx-2.11.0.pom",
+      "pom_sha256": "cf5d8651182e43675968e4bff5b018a7b5d9ad75d777ded594ffc7c2d8c0948a",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-livedata-core-ktx-2.11.0.aar",
+          "sha256": "408fac99b61a7ca9d0620f4f24891f85c14ee007cfd027abc3df759a31b0086a"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-livedata-core-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.11.0/lifecycle-livedata-core-ktx-2.11.0.aar!/META-INF/androidx/lifecycle/lifecycle-livedata-core-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-livedata-core:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.11.0/lifecycle-livedata-core-2.11.0.pom",
+      "pom_sha256": "bedbe8c2230f207c7b27c15a67fa85aff7df681b145a45fd4fd9d6ccedafb2d4",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-livedata-core-2.11.0.aar",
+          "sha256": "39b26ef1e081fc88d7054ff1a63d0a5d71876373c33a711ab789c8228d025ad1"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-livedata-core-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.11.0/lifecycle-livedata-core-2.11.0.aar!/META-INF/androidx/lifecycle/lifecycle-livedata-core/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-livedata:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.11.0/lifecycle-livedata-2.11.0.pom",
+      "pom_sha256": "ec47faea1d2f68625ac49ad260f5f5233d9b40da922253b57aa153d49b5f5ca8",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-livedata-2.11.0.aar",
+          "sha256": "1bc28e40e06ff5e0478b9276ca6287ce6993415b70910745ac916b14dec9b72f"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-livedata-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.11.0/lifecycle-livedata-2.11.0.aar!/META-INF/androidx/lifecycle/lifecycle-livedata/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-process:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.11.0/lifecycle-process-2.11.0.pom",
+      "pom_sha256": "63f3303cb0f0ece424fedaba55cd3984e44422e7dd5071debca4a4423216c420",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-process-2.11.0.aar",
+          "sha256": "9743f0c7baf27d34497b7e9a1cd497d8260251b03124507963abfaad66c3f552"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-process-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.11.0/lifecycle-process-2.11.0.aar!/META-INF/androidx/lifecycle/lifecycle-process/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-runtime-android:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.11.0/lifecycle-runtime-android-2.11.0.pom",
+      "pom_sha256": "1dfd1f739d71957166a0511a6fb2cbfc8da766c1840d5664063898ed6dac8aa6",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-runtime-compose-android:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.11.0/lifecycle-runtime-compose-android-2.11.0.pom",
+      "pom_sha256": "006872b13e979a262c15b40e1422eaebce90bab240b1a08ac9fd7f6020fcca8e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-runtime-compose:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.11.0/lifecycle-runtime-compose-2.11.0.pom",
+      "pom_sha256": "2bdb87ffb1d80110d1154b6e827b41872686614406d920c7a10135beb8817960",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.11.0/lifecycle-runtime-ktx-android-2.11.0.pom",
+      "pom_sha256": "a5e598838f5ce314cff3b7b5cd4ed53119ae7a307a51a9a519fef9f1fe95d57f",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-runtime-ktx:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.11.0/lifecycle-runtime-ktx-2.11.0.pom",
+      "pom_sha256": "8b8eb011e4a58873823406fb45220e50f39058fc9abfb2c0806735af65edf79a",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-runtime:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.11.0/lifecycle-runtime-2.11.0.pom",
+      "pom_sha256": "c804e72f7795e17b44ab7e4be95ceb7fc22c19a07818e29f8a314ef43cf87769",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel-android:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.11.0/lifecycle-viewmodel-android-2.11.0.pom",
+      "pom_sha256": "c6d78741c43ccf10d5da5f0e040dedfffda20b9748caa038dc58be25d35c90a3",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel-compose-android:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-compose-android/2.11.0/lifecycle-viewmodel-compose-android-2.11.0.pom",
+      "pom_sha256": "350daf4884944f4f0c82edd3e66ea195342bcffd4945689057a5fada9cd79f4c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-compose/2.11.0/lifecycle-viewmodel-compose-2.11.0.pom",
+      "pom_sha256": "d0d002c9dea943f4fce0b7bcb0bd2770fb80db054be75c33e5817f3e6fb884ea",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.11.0/lifecycle-viewmodel-ktx-2.11.0.pom",
+      "pom_sha256": "98cee40062344063eef3f71f9d66032d69e6304ba0858561fc823d73c61b63b4",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-viewmodel-ktx-2.11.0.aar",
+          "sha256": "230af6c866076d320d92c22c7c44bb52afca97f6892ddf987e2906ef2919998f"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-viewmodel-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.11.0/lifecycle-viewmodel-ktx-2.11.0.aar!/META-INF/androidx/lifecycle/lifecycle-viewmodel-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.11.0/lifecycle-viewmodel-savedstate-android-2.11.0.pom",
+      "pom_sha256": "658d326b66a0768ccd35df85c7487494569c63951e090c3a1b019b97bb8a0110",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.11.0/lifecycle-viewmodel-savedstate-2.11.0.pom",
+      "pom_sha256": "48521feaf9d631743cb07c138e77c34f9f7f621804e7f4e9162a7fb5e28cd4ea",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.lifecycle:lifecycle-viewmodel:2.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.11.0/lifecycle-viewmodel-2.11.0.pom",
+      "pom_sha256": "e22ea0fca36eed3f649120fdadcf1d96f7f9a47d58472059d234b0cc62c9f570",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "lifecycle-viewmodel-2.11.0.aar",
+          "sha256": "4b809cf9eb7323d200504e95921feb777ff080215cadb8237742d5ed0ba5b792"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-lifecycle-viewmodel-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.11.0/lifecycle-viewmodel-2.11.0.aar!/META-INF/androidx/lifecycle/lifecycle-viewmodel/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.loader:loader:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.0.0/loader-1.0.0.pom",
+      "pom_sha256": "c978d550808b47434aa49a63164110a50b55b0bcc6160a93a2e37d5110df8c5e",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "loader-1.0.0.aar",
+          "sha256": "11f735cb3b55c458d470bed9e25254375b518b4b1bad6926783a7026db0f5025"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-common:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-common/1.11.0/media3-common-1.11.0.pom",
+      "pom_sha256": "2a5965ff854b35afeea3d8636db2c3d23fedfdea048edce3b221c7e62c528370",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-common-1.11.0.aar",
+          "sha256": "6641b3779dc4a160183b94eefe641fa077bd262543c3c6fe303342a3c29c6ec9"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-container:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-container/1.11.0/media3-container-1.11.0.pom",
+      "pom_sha256": "dadb4850002322170c78b53b6325a16118562aaf568800ba7a635799f42d417c",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-container-1.11.0.aar",
+          "sha256": "930fca2f018f06f1d08c12599f8c97f31eddbd728edee5de06eb53a882f8fc54"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-database:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-database/1.11.0/media3-database-1.11.0.pom",
+      "pom_sha256": "951d795778085be496046b11743865f8c4f9e7c385ed163c38bcacb185177e5e",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-database-1.11.0.aar",
+          "sha256": "520e6f814e42a7d428db187ac073b453c0fcba0f4f5f4edd1cf33fafd2cfb740"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-datasource:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-datasource/1.11.0/media3-datasource-1.11.0.pom",
+      "pom_sha256": "2d2b4880cd083dff95bae49c79920bbc9506c97d211e5441f5c84f00f6ccaf99",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-datasource-1.11.0.aar",
+          "sha256": "490fd23c7562a6a1183d63bf854b291ae3a77dce5a151450aa1937148c80c60b"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-decoder:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-decoder/1.11.0/media3-decoder-1.11.0.pom",
+      "pom_sha256": "f1af02b4a8aaef146a7a38a2a40b3e24fa68b6abeb5759e4437bb837c4384df2",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-decoder-1.11.0.aar",
+          "sha256": "c3bcd704959026e0d644b0260f9e682a2e26e7357c2cf82d990bcb323f800d49"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-exoplayer:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer/1.11.0/media3-exoplayer-1.11.0.pom",
+      "pom_sha256": "512bbc61741043aa72b9c2d9309ba70eaff2e835102be39b02431e78ffe3c7e5",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-exoplayer-1.11.0.aar",
+          "sha256": "29d4827d9bcf5316b9c69821453a67ad83b7a3bd928ef17eaedc0c97e63df8e8"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media3:media3-extractor:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-extractor/1.11.0/media3-extractor-1.11.0.pom",
+      "pom_sha256": "f0f68398875088676404b6643773ba3c534a5edf68f12c2c9e73c27210752e05",
+      "source_url": "https://github.com/androidx/media",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media3-extractor-1.11.0.aar",
+          "sha256": "f1bf2e5a74dc232941c36ca6565226861992b30708866227f199d11df650bd8a"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.media:media:1.8.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/media/media/1.8.0/media-1.8.0.pom",
+      "pom_sha256": "79a74fd47c29dee2e525cc0e2099f26f82720c4ba5522bde7a41ad3e64c49c26",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "media-1.8.0.aar",
+          "sha256": "6f9c02ee24904b34e107bc2fb22cfbf103c9a49a7e9290bcda34a82fa20b5a7d"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-media-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/media/media/1.8.0/media-1.8.0.aar!/META-INF/androidx/media/media/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.navigation:navigation-common-android:2.9.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigation/navigation-common-android/2.9.8/navigation-common-android-2.9.8.pom",
+      "pom_sha256": "082f02f70f1601db91e91917d5a74581def4ca94a3fe98db5b0d67a19eba3b0b",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigation:navigation-common:2.9.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigation/navigation-common/2.9.8/navigation-common-2.9.8.pom",
+      "pom_sha256": "e2725ff6a8b7d77eb4f7a7cf37addc04d6c8adf797eb1718bf7eaa4e27da9b71",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigation:navigation-compose-android:2.9.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigation/navigation-compose-android/2.9.8/navigation-compose-android-2.9.8.pom",
+      "pom_sha256": "c1d300bd50c63ce423b124b78ec03247d5ceff022a748a199ecf87d3d99407a1",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigation:navigation-compose:2.9.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigation/navigation-compose/2.9.8/navigation-compose-2.9.8.pom",
+      "pom_sha256": "40423699cedad150405429b85dad0e68896f56eaf5213159e86779ea5a77acca",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigation:navigation-runtime-android:2.9.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigation/navigation-runtime-android/2.9.8/navigation-runtime-android-2.9.8.pom",
+      "pom_sha256": "40d25c518ef11c9e8d1a0cc48b53adcb56c475c82f0b0b43f7c95d5d718c179c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigation:navigation-runtime:2.9.8",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigation/navigation-runtime/2.9.8/navigation-runtime-2.9.8.pom",
+      "pom_sha256": "40f78951087eb742ee389a0f7af57e8d5e5f17146923bc1a33f524e9b1edcebf",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigationevent:navigationevent-android:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-android/1.0.0/navigationevent-android-1.0.0.pom",
+      "pom_sha256": "5cabbb40f3fba11166576a839acf4eb6db59ab5e5ebcb16361d41f8bec805b50",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigationevent:navigationevent-compose-android:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.0.0/navigationevent-compose-android-1.0.0.pom",
+      "pom_sha256": "6a3b7e989b18ab25274dbd0531dcc4d66e4efb8de4985daff539d5131285bff8",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigationevent:navigationevent-compose:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose/1.0.0/navigationevent-compose-1.0.0.pom",
+      "pom_sha256": "58899c64fefa0768066621c8994385182c52a0848a78c882705f5e7dabd98471",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.navigationevent:navigationevent:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/1.0.0/navigationevent-1.0.0.pom",
+      "pom_sha256": "de7fae42b4234f6fedc7762510bcb5db9860187be56f3bfec34b73db6e4a22a2",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.profileinstaller:profileinstaller:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom",
+      "pom_sha256": "d5fe39981a3b4b7c39585130da0bfc93835054c834a438d3e63e065e5f78be55",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "profileinstaller-1.4.0.aar",
+          "sha256": "d502141fcce902430f62b674c32aecd0f75262e7ee2cd15c74adb617cd13130a"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-profileinstaller-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.aar!/META-INF/androidx/profileinstaller/profileinstaller/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.recyclerview:recyclerview:1.3.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/recyclerview/recyclerview/1.3.1/recyclerview-1.3.1.pom",
+      "pom_sha256": "795aa601fe4cad4ea04833e376a7fb4a006598cff7c1f3574453e5b58d5ce980",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "recyclerview-1.3.1.aar",
+          "sha256": "4cfed42bdcc196d11e9b10da68c1f96cd4bda4cd8521e7285f62442c0c11de08"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.room:room-common-jvm:2.8.4",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/room/room-common-jvm/2.8.4/room-common-jvm-2.8.4.pom",
+      "pom_sha256": "1c8f5bd00eacfc4be791390ad0d953aaee07644a91425490de790245d36a73b7",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "room-common-jvm-2.8.4.jar",
+          "sha256": "dc7b4e1a75a790f29c97afd5516b8bf8002d9b6e83e295bc569b33566f3b1ec0"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-room-common-jvm-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/room/room-common-jvm/2.8.4/room-common-jvm-2.8.4.jar!/META-INF/androidx/room/room-common/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.room:room-common:2.8.4",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/room/room-common/2.8.4/room-common-2.8.4.pom",
+      "pom_sha256": "681e3f6fd5308843aefbbb474dd3638ffd685d1ad8f7fa96b8559e5ea5ef202c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.room:room-ktx:2.8.4",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/room/room-ktx/2.8.4/room-ktx-2.8.4.pom",
+      "pom_sha256": "98d08b944bfe947e4e3e3ae666473a8db19ae86e1ad5636d2904b6cc80bc80e4",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "room-ktx-2.8.4.aar",
+          "sha256": "f604fde53e259759633467c11bd3d8a36cc24d6ddb88894c96cddc5a0cf1f83d"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-room-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/room/room-ktx/2.8.4/room-ktx-2.8.4.aar!/META-INF/androidx/room/room-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.room:room-runtime-android:2.8.4",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/room/room-runtime-android/2.8.4/room-runtime-android-2.8.4.pom",
+      "pom_sha256": "80a198f43bb65bd7b0edfa19ee2c26e144bf379141c30be3a071a47a157b65e7",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.room:room-runtime:2.8.4",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/room/room-runtime/2.8.4/room-runtime-2.8.4.pom",
+      "pom_sha256": "61b13fd132369dd7c3fb9d0b3076ceefa8e57ec699a8e03fb87aecb81cedd99b",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.savedstate:savedstate-android:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-android/1.4.0/savedstate-android-1.4.0.pom",
+      "pom_sha256": "b44b215b4cce24ca64b5faa58ff463f4b91abc02af95ba405ade488828f4f779",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.savedstate:savedstate-compose-android:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose-android/1.4.0/savedstate-compose-android-1.4.0.pom",
+      "pom_sha256": "de19831dabb84a4d0e120e86dceb08cf62c08606b5d99e91a8f8e6b4a4658883",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.savedstate:savedstate-compose:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose/1.4.0/savedstate-compose-1.4.0.pom",
+      "pom_sha256": "b15f47b42585442c9b6a9d416afc30782c69dbf9a5760a2c37175f0024f0d17e",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.savedstate:savedstate-ktx:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.pom",
+      "pom_sha256": "b085af7cc4bb297ed0f25ca85d3629613ab253c0b532684c6cf77c2aee7471c5",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "savedstate-ktx-1.4.0.aar",
+          "sha256": "23593939446bc5a154a1e35fddd87b82f19e2adf072207f115bf29a8b431c1d3"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-savedstate-ktx-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.aar!/META-INF/androidx/savedstate/savedstate-ktx/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "androidx.savedstate:savedstate:1.4.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.4.0/savedstate-1.4.0.pom",
+      "pom_sha256": "d2b68a2d0cc76f23cebc6d4ea9bbf2d63fb536ffd94e05514ad9da6c5f530492",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.sqlite:sqlite-android:2.6.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-android/2.6.2/sqlite-android-2.6.2.pom",
+      "pom_sha256": "1407cf53cb40a813434903fee252420f32c109f88560ac8adc771858260d7a3c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.sqlite:sqlite-framework-android:2.6.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-framework-android/2.6.2/sqlite-framework-android-2.6.2.pom",
+      "pom_sha256": "2618a352ec57009a207575830c11bd6013cd5548df472a0dba678c64821c0446",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.sqlite:sqlite-framework:2.6.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-framework/2.6.2/sqlite-framework-2.6.2.pom",
+      "pom_sha256": "90fbc4507a16d2969558d9e9f14f1a11898c6eda789b703f49a79d77b5a297b2",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.sqlite:sqlite:2.6.2",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite/2.6.2/sqlite-2.6.2.pom",
+      "pom_sha256": "ed8ff01ea1ae7c9903126a8217e6b0d849cfc2cdf198d0ee93513d96b700f41c",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.startup:startup-runtime:1.1.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1.pom",
+      "pom_sha256": "f4114b5c6859bb1bc3caf281cb6d6f25998fa7f7292c64ceaea74a93210e746b",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "startup-runtime-1.1.1.aar",
+          "sha256": "e0a6329a371262fe4c450372b70fdaf33b769ef6917094723787cfce896b1dd3"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.tracing:tracing:1.2.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.2.0/tracing-1.2.0.pom",
+      "pom_sha256": "f34bec4eb58871d31002901377108aaa1ebfe77fa6d882b8b86200b158e26ea1",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "tracing-1.2.0.aar",
+          "sha256": "6faa90390d1fdbf0adb9a99bf99de67b94c6c6f35aea9510593a9d17973736a2"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.vectordrawable:vectordrawable-animated:1.1.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable-animated/1.1.0/vectordrawable-animated-1.1.0.pom",
+      "pom_sha256": "276a20116b705fb75b9003ee9496c56f6fd3b32375fb232472811eba60a040bd",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "vectordrawable-animated-1.1.0.aar",
+          "sha256": "76da2c502371d9c38054df5e2b248d00da87809ed058f3363eae87ce5e2403f8"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.vectordrawable:vectordrawable:1.1.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable/1.1.0/vectordrawable-1.1.0.pom",
+      "pom_sha256": "5b0e2d5b2179e54804785cbc21ce5f473b5e1ddd55a57da482e94dcd39492bb2",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "vectordrawable-1.1.0.aar",
+          "sha256": "46fd633ac01b49b7fcabc263bf098c5a8b9e9a69774d234edcca04fb02df8e26"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1.pom",
+      "pom_sha256": "5f51e65873ca612de3838fa90d2ee95b8d040efd31b9c390a19bf94d615cdb2f",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "versionedparcelable-1.1.1.aar",
+          "sha256": "57e8d93260d18d5b9007c9eed3c64ad159de90c8609ebfc74a347cbd514535a4"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.viewpager2:viewpager2:1.1.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/viewpager2/viewpager2/1.1.0/viewpager2-1.1.0.pom",
+      "pom_sha256": "b623eca90462870fd05d7ec042412dffd5f1abdf90b341f712a6af73b51dd5c5",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "viewpager2-1.1.0.aar",
+          "sha256": "1934b5eff05c46215896b75bac065a7b63b13e3f0c8deacc0a9d54b207d9f53d"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.viewpager:viewpager:1.0.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.0.0/viewpager-1.0.0.pom",
+      "pom_sha256": "1f72f836339d03c6eb013f65075e76ca87075a577578eb4f95f74a3a5d253128",
+      "source_url": "http://source.android.com",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "viewpager-1.0.0.aar",
+          "sha256": "147af4e14a1984010d8f155e5e19d781f03c1d70dfed02a8e0d18428b8fc8682"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "androidx.window:window-core-android:1.5.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/window/window-core-android/1.5.0/window-core-android-1.5.0.pom",
+      "pom_sha256": "463c50b22a969c6274ebdb7b5f56ba1ea1dde352e9679f0a0ba90f3971dbcd57",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.window:window-core:1.5.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/window/window-core/1.5.0/window-core-1.5.0.pom",
+      "pom_sha256": "e38a30fe9a9ccb575531b265fec8e23207bda9818977aae495f3fe74b9c9e1f3",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "androidx.window:window:1.5.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://dl.google.com/dl/android/maven2/androidx/window/window/1.5.0/window-1.5.0.pom",
+      "pom_sha256": "d4f22b991a69600e2ffc36b42ac199626fd96d5f1648c3beeccd35de06fcc351",
+      "source_url": "https://cs.android.com/androidx/platform/frameworks/support",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "window-1.5.0.aar",
+          "sha256": "5de2d48aa578402f46deb5294a955cee62f0c7d8c1840ef626fc7afb8abe22f9"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/809fa1ed21450f59-window-LICENSE.txt.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "source": "https://dl.google.com/dl/android/maven2/androidx/window/window/1.5.0/window-1.5.0.aar!/META-INF/androidx/window/window/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "com.google.code.findbugs:jsr305:3.0.2",
+      "scopes": [
+        "build",
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom",
+      "pom_sha256": "19889dbdf1b254b2601a5ee645b8147a974644882297684c798afe5d63d78dfe",
+      "source_url": "https://code.google.com/p/jsr-305/",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "jsr305-3.0.2.jar",
+          "sha256": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.code.gson:gson:2.14.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom",
+      "pom_sha256": "1fa0122c0e3733192642861c36be4c6f799a795327a23bdd2922691b6e9ba480",
+      "source_url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0-sources.jar",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "gson-2.14.0.jar",
+          "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.dagger:dagger-lint-aar:2.60.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/dagger/dagger-lint-aar/2.60.1/dagger-lint-aar-2.60.1.pom",
+      "pom_sha256": "a61fa6241933ab93ab0b04ccd6d4907a895b07fdc24c38e6194e4c5c6870626a",
+      "source_url": "https://github.com/google/dagger/",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "dagger-lint-aar-2.60.1.aar",
+          "sha256": "353d67061603769702b0e53175af1bf62ca58596c9fb1bfbf13ea9fbda76caba"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.dagger:dagger:2.60.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/dagger/dagger/2.60.1/dagger-2.60.1.pom",
+      "pom_sha256": "480863eac1ed459454773692d57c24b9591ccc9843fbac8c7a7043b7b58993a1",
+      "source_url": "https://github.com/google/dagger/",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "dagger-2.60.1.jar",
+          "sha256": "b012d0df527b51bfcd8953d5fcb4d022a45ebe66010d6f181ede68d1572b5cb2"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.dagger:hilt-android:2.60.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/dagger/hilt-android/2.60.1/hilt-android-2.60.1.pom",
+      "pom_sha256": "c450ae8df138c7cc430b80e20bb232f4548635e3665a8fed80f27dbb8a205c80",
+      "source_url": "https://github.com/google/dagger/",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "hilt-android-2.60.1.aar",
+          "sha256": "2f56128cb843697a683bacd697c1bb18e93c9f87be835922ad1c192c1786f177"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.dagger:hilt-core:2.60.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/dagger/hilt-core/2.60.1/hilt-core-2.60.1.pom",
+      "pom_sha256": "3b70e349215dfc2a0e6b6854076b82eaa089a9896a543ca2fa0f559d9fe26df8",
+      "source_url": "https://github.com/google/dagger/",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "hilt-core-2.60.1.jar",
+          "sha256": "a1be36be762a86450e2a9dca97a8554a3252caaf236fdd9bf9fca7636926d2c6"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.errorprone:error_prone_annotations:2.48.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.48.0/error_prone_annotations-2.48.0.pom",
+      "pom_sha256": "189e09ad0489c325e90daaa9d5c8f406330602fa366609bca07cbcdad03ab9da",
+      "source_url": "https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.48.0/error_prone_annotations-2.48.0-sources.jar",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "error_prone_annotations-2.48.0.jar",
+          "sha256": "b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.guava:failureaccess:1.0.2",
+      "scopes": [
+        "build",
+        "runtime"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.pom",
+      "pom_sha256": "19ebc6f4bdb4edbb3d07b6ee994f846b54ef295582a9b5634719ffa9f31d03b2",
+      "source_url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2-sources.jar",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "failureaccess-1.0.2.jar",
+          "sha256": "8a8f81cf9b359e3f6dfa691a1e776985c061ef2f223c9b2c80753e1b458e8064"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.guava:guava:33.3.1-android",
+      "scopes": [
+        "runtime"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-android/guava-33.3.1-android.pom",
+      "pom_sha256": "c728db6f2705ca3ea6a3cf2cf1260dbeff3a4524249a1b1b900edcfe9d72142f",
+      "source_url": "https://github.com/google/guava",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "guava-33.3.1-android.jar",
+          "sha256": "2c3e41d1b380f2044d257947a3aa82dabf3ae4b978622745254aa18b6cf89ab0"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava",
+      "scopes": [
+        "build",
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom",
+      "pom_sha256": "18d4b1db26153d4e55079ce1f76bb1fe05cdb862ef9954a88cbcc4ff38b8679b",
+      "source_url": "https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava-sources.jar",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
+          "sha256": "b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "com.jakewharton.timber:timber:5.0.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/com/jakewharton/timber/timber/5.0.1/timber-5.0.1.pom",
+      "pom_sha256": "47caeb2d78b331edf9eebff21de4599cec469ec75f9c9cf118e42455412ce917",
+      "source_url": "https://github.com/JakeWharton/timber",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "timber-5.0.1.aar",
+          "sha256": "c6edddfcc8eff42a1604c8577fcfa4b4ffd9f252122c52ea36cfe7967f512f71"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "jakarta.inject:jakarta.inject-api:2.0.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.pom",
+      "pom_sha256": "e7fd7232e96307a575b2494c9367d68cf43ec98244aace3ccc23e1773ffa6fda",
+      "source_url": "https://github.com/eclipse-ee4j/injection-api",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "jakarta.inject-api-2.0.1.jar",
+          "sha256": "f7dc98062fccf14126abb751b64fab12c312566e8cbdc8483598bffcea93af7c"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/cfc7749b96f63bd3-jakarta.inject-api-LICENSE.txt.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://repo.maven.apache.org/maven2/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.jar!/META-INF/LICENSE.txt"
+        },
+        {
+          "path": "licenses/notices/992ed62dd3ee17d7-jakarta.inject-api-NOTICE.md.txt",
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540",
+          "source": "https://repo.maven.apache.org/maven2/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.jar!/META-INF/NOTICE.md"
+        }
+      ]
+    },
+    {
+      "component": "javax.inject:javax.inject:1",
+      "scopes": [
+        "build",
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "JSR-330 source license",
+      "published_licenses": [],
+      "pom_url": "https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.pom",
+      "pom_sha256": "943e12b100627804638fa285805a0ab788a680266531e650921ebfe4621a8bfa",
+      "source_url": "https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1-sources.jar",
+      "source_archive_sha256": "c4b87ee2911c139c3daf498a781967f1eb2e75bc1a8529a2e7b328a15d0e433e",
+      "artifacts": [
+        {
+          "file": "javax.inject-1.jar",
+          "sha256": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/a777d8dfdae2627c-javax.inject-source-copyright.txt",
+          "sha256": "a777d8dfdae2627c6e9d3f6a58fb25a9b9c87c0bf5be37f1f4f84ad3e1d138d2",
+          "source": "https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1-sources.jar"
+        }
+      ]
+    },
+    {
+      "component": "junit:junit:4.13.2",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "EPL-1.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Eclipse Public License 1.0",
+          "url": "http://www.eclipse.org/legal/epl-v10.html",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom",
+      "pom_sha256": "569b6977ee4603c965c1c46c3058fa6e969291b0160eb6964dd092cd89eadd94",
+      "source_url": "https://github.com/junit-team/junit4",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "junit-4.13.2.jar",
+          "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/9648bb2891b98139-junit-LICENSE-junit.txt.txt",
+          "sha256": "9648bb2891b9813970bddb68d4be8a5e6ec8280d0180a53dfb29236b579c55bb",
+          "source": "https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar!/LICENSE-junit.txt"
+        }
+      ]
+    },
+    {
+      "component": "net.jthink:jaudiotagger:3.0.1",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "LGPL-2.1-or-later"
+      ],
+      "license_basis": "3.0.1 source license: MP3File.java",
+      "published_licenses": [
+        {
+          "name": "LGPL",
+          "url": "http://www.gnu.org/copyleft/lesser.html"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/net/jthink/jaudiotagger/3.0.1/jaudiotagger-3.0.1.pom",
+      "pom_sha256": "f2978526656d884f7b91b518c567bcad330eb3541fd9372ebaeb771bed2e5188",
+      "source_url": "https://github.com/ijabz/jaudiotagger",
+      "source_archive_sha256": "d9c79a145944e6bc37579403843c9da84cd81459e42c9877351802ee284f5858",
+      "artifacts": [
+        {
+          "file": "jaudiotagger-3.0.1.jar",
+          "sha256": "68aa0fe601b05df683a843acf6f8d4793ab476f47da1ac3dab57e0b1886b0aee"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/f50ae01fcb2f1b1e-jaudiotagger-source-copyright.txt",
+          "sha256": "f50ae01fcb2f1b1eb3959c87edd289f4fa8d398fde71c879d0f2328604ca8801",
+          "source": "https://repo.maven.apache.org/maven2/net/jthink/jaudiotagger/3.0.1/jaudiotagger-3.0.1-sources.jar"
+        }
+      ]
+    },
+    {
+      "component": "org.aspectj:aspectjrt:1.9.7",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "EPL-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Eclipse Public License - v 2.0",
+          "url": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/aspectj/aspectjrt/1.9.7/aspectjrt-1.9.7.pom",
+      "pom_sha256": "112a1a40db292d40c2524d59dfeea89e6f49830abe87fc2547d99656fed0a173",
+      "source_url": "https://github.com/eclipse/org.aspectj",
+      "source_archive_sha256": "e2bb1b0d614deb6ef15f190e7e64ca98ddb730e0a8905e1ec480291c30cbbbe7",
+      "artifacts": [
+        {
+          "file": "aspectjrt-1.9.7.jar",
+          "sha256": "66af2d9a028d1c3f9d9f05bcf75e36ba1ded6d3d4d5ee90e7fce86891390e4ba"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/60ccdb54a7546553-aspectjrt-source-copyright.txt",
+          "sha256": "60ccdb54a7546553c20ef52e14d0bb965e93ef8afe10f7c5884d0e35b262d723",
+          "source": "https://repo.maven.apache.org/maven2/org/aspectj/aspectjrt/1.9.7/aspectjrt-1.9.7-sources.jar"
+        }
+      ]
+    },
+    {
+      "component": "org.hamcrest:hamcrest-core:1.3",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "BSD-3-Clause"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "New BSD License",
+          "url": "http://www.opensource.org/licenses/bsd-license.php",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.pom",
+      "pom_sha256": "fde386a7905173a1b103de6ab820727584b50d0e32282e2797787c20a64ffa93",
+      "source_url": "https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3-sources.jar",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "hamcrest-core-1.3.jar",
+          "sha256": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/1cde867cab5c8e84-hamcrest-core-LICENSE.txt.txt",
+          "sha256": "1cde867cab5c8e842929da5391cef98b4017314822270e934e8e2eef3767c666",
+          "source": "https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar!/LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "component": "org.jetbrains.kotlin:kotlin-parcelize-runtime:2.4.10",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-parcelize-runtime/2.4.10/kotlin-parcelize-runtime-2.4.10.pom",
+      "pom_sha256": "224b4de3596a78947e0d0622c46d63b88dc01a8d159f265add9afbd4014e48e6",
+      "source_url": "https://github.com/JetBrains/kotlin",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "kotlin-parcelize-runtime-2.4.10.jar",
+          "sha256": "7412bf6bafc55c056e4bf887fe34fda6b0b3bc33478762c41f552db8e6ad3734"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlin:kotlin-stdlib-common:2.4.10",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.4.10/kotlin-stdlib-common-2.4.10.pom",
+      "pom_sha256": "006e9d6e7b2afa77cae70e16d80935c9e6aabf5aff594382957ae0715f2d3687",
+      "source_url": "https://github.com/JetBrains/kotlin",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlin:kotlin-stdlib:2.4.10",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.pom",
+      "pom_sha256": "9f81f25e96b919153392ded53bd33216e76624909cfd080a3edb278d44fc34f0",
+      "source_url": "https://github.com/JetBrains/kotlin",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "kotlin-stdlib-2.4.10.jar",
+          "sha256": "4ec0293bc3751423b203f1d8493251c57c42e73eb6377a6b8560d0974ff0a6df"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.pom",
+      "pom_sha256": "224567420d3e0ed5fef40f789fded45dfd51b162319e28d77d3c9a8dec4821b8",
+      "source_url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "kotlinx-coroutines-android-1.11.0.jar",
+          "sha256": "c2cb206d27017c7d1bf5ff179787397543d13748dbabb0d7237e1585e0b29044"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom",
+      "pom_sha256": "f65860bce58a2bfadf05fdc516d38333421f0e387fef87e24449c0394c80d254",
+      "source_url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom",
+      "pom_sha256": "dd54b97aa3fab91fc24f5df2916c22be9429a339d2f45b7ff092332f6c19dc39",
+      "source_url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "kotlinx-coroutines-core-jvm-1.11.0.jar",
+          "sha256": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.pom",
+      "pom_sha256": "41b6e78c1b0d11bc99de795390df9e4ece64dc113f482d6e308f1b7a421c1d30",
+      "source_url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.7.3",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.7.3/kotlinx-serialization-bom-1.7.3.pom",
+      "pom_sha256": "4226a491c5b59ce909f73b65aa98944191c8dcac3825637c6be1069e6b589a46",
+      "source_url": "https://github.com/Kotlin/kotlinx.serialization",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.7.3/kotlinx-serialization-core-jvm-1.7.3.pom",
+      "pom_sha256": "734f5f749208dd0bef3d98caa594cf9222afdf0fee5b6843347a8fe64e240427",
+      "source_url": "https://github.com/Kotlin/kotlinx.serialization",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "kotlinx-serialization-core-jvm-1.7.3.jar",
+          "sha256": "f0adde45864144475385cf4aa7e0b7feb27f61fcf9472665ed98cc971b06b1eb"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core/1.7.3/kotlinx-serialization-core-1.7.3.pom",
+      "pom_sha256": "31d111776b9af777ca167103f2d61fbeeaa32dae6dd6635906b76d8278ba5730",
+      "source_url": "https://github.com/Kotlin/kotlinx.serialization",
+      "source_archive_sha256": null,
+      "artifacts": [],
+      "notices": []
+    },
+    {
+      "component": "org.jetbrains:annotations:23.0.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom",
+      "pom_sha256": "c9490f655132328df2cfbcfdf743f53fc3916d6c1d10437175a6ca6e3a67771c",
+      "source_url": "https://github.com/JetBrains/java-annotations",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "annotations-23.0.0.jar",
+          "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.jspecify:jspecify:1.0.0",
+      "scopes": [
+        "instrumented-test",
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "The Apache License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom",
+      "pom_sha256": "cdab929a3b95211f43d2090c5e2d0dfe8465960e378bc32b35841dab324433a6",
+      "source_url": "https://github.com/jspecify/jspecify/",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.mp4parser:isoparser:1.9.56",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache Software License - Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo",
+          "comments": "A business-friendly OSS license"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/mp4parser/isoparser/1.9.56/isoparser-1.9.56.pom",
+      "pom_sha256": "99bab728ab0da06dc85081a3b5231a82099b77c52e49e7766e4a0029f84099d5",
+      "source_url": "https://github.com/sannies/mp4parser",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "isoparser-1.9.56.jar",
+          "sha256": "703368e17cbbe65bbd8b2aa251f2e7d1087a4a8b46cd99149ccca14d31efe2cc"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/1eb85fc97224598d-isoparser-LICENSE.txt.txt",
+          "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+          "source": "https://repo.maven.apache.org/maven2/org/mp4parser/isoparser/1.9.56/isoparser-1.9.56.jar!/LICENSE.txt"
+        },
+        {
+          "path": "licenses/notices/435e04685ef0d289-isoparser-NOTICE.txt.txt",
+          "sha256": "435e04685ef0d289cb0bdbc8b0d80a67e8a64ccbb2cc7b4c0d4eaf19a8fba68d",
+          "source": "https://repo.maven.apache.org/maven2/org/mp4parser/isoparser/1.9.56/isoparser-1.9.56.jar!/NOTICE.txt"
+        }
+      ]
+    },
+    {
+      "component": "org.mp4parser:muxer:1.9.56",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "Apache Software License - Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt",
+          "distribution": "repo",
+          "comments": "A business-friendly OSS license"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/mp4parser/muxer/1.9.56/muxer-1.9.56.pom",
+      "pom_sha256": "30ab33c464f3944ea8cd30031667a4e2aca315840e1d51ef3a0aa4ba914bb5fd",
+      "source_url": "https://github.com/sannies/mp4parser",
+      "source_archive_sha256": null,
+      "artifacts": [
+        {
+          "file": "muxer-1.9.56.jar",
+          "sha256": "2bfbef3beef976a0354b6dcb6ccc244dbe76c074d9ca750cd0cbccef4e4cc41e"
+        }
+      ],
+      "notices": []
+    },
+    {
+      "component": "org.slf4j:slf4j-api:1.8.0-beta4",
+      "scopes": [
+        "runtime",
+        "test"
+      ],
+      "license_ids": [
+        "MIT"
+      ],
+      "license_basis": "Published POM, including inherited parent licenses",
+      "published_licenses": [
+        {
+          "name": "MIT License",
+          "url": "http://www.opensource.org/licenses/mit-license.php",
+          "distribution": "repo"
+        }
+      ],
+      "pom_url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.8.0-beta4/slf4j-api-1.8.0-beta4.pom",
+      "pom_sha256": "f8316d28acf252b21b1e9e8eed9a84c2afbdc8e040f69d3a10bab813d3d85a85",
+      "source_url": "http://www.slf4j.org",
+      "source_archive_sha256": "8b6b98787277f00cc77fbd630b1169d2690ee7ad158f080b89bb4d3ca5c437b4",
+      "artifacts": [
+        {
+          "file": "slf4j-api-1.8.0-beta4.jar",
+          "sha256": "602b712329c84b4a83c40464f4fdfd0fe4238c53ef397139a867064739dbf4e0"
+        }
+      ],
+      "notices": [
+        {
+          "path": "licenses/notices/83a3d26b04d06e93-slf4j-api-source-copyright.txt",
+          "sha256": "83a3d26b04d06e93e5e650c5f58f61c73994eb937bb32011fe078b19b2d18319",
+          "source": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.8.0-beta4/slf4j-api-1.8.0-beta4-sources.jar"
+        }
+      ]
+    }
+  ],
+  "native_and_model_notices": []
+}
