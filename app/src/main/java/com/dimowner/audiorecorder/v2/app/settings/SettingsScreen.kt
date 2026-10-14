@@ -154,6 +154,7 @@ internal fun SettingsScreen(
                     .padding(3.dp, 0.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                com.dimowner.audiorecorder.v2.library.LibraryControls(settings = true)
                 Spacer(modifier = Modifier.size(8.dp))
                 SettingsItem(stringResource(R.string.trash), R.drawable.ic_delete) {
                     showDeletedRecordsScreen()
@@ -268,6 +269,12 @@ internal fun SettingsScreen(
                         "${formatAvailableRecordingTime(uiState.availableSpaceMills, LocalResources.current)} (${Formatter.formatShortFileSize(context, uiState.availableSpaceBytes)})"
                     )
                 )
+                if (uiState.isLegacyAppUser) {
+                    Spacer(modifier = Modifier.size(8.dp))
+                    LegacyAppSwitchPanel(
+                        onSwitch = { onAction(SettingsScreenAction.SetAppV2(false)) }
+                    )
+                }
                 AppInfoView(uiState.appName, uiState.appVersion) {
                     //Click 10 times to show 'Switch to Legacy App' button
                     if (!uiState.isLegacyAppUser) {

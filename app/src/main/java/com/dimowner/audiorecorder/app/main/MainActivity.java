@@ -84,6 +84,7 @@ import dagger.hilt.android.EntryPointAccessors;
 import timber.log.Timber;
 
 public class MainActivity extends Activity implements MainContract.View, View.OnClickListener {
+    private boolean decodeServiceBound = false;
 
 	public static final int REQ_CODE_REC_AUDIO_AND_WRITE_EXTERNAL = 101;
 	public static final int REQ_CODE_RECORD_AUDIO = 303;
@@ -309,6 +310,12 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 			}
 		}
 
+        // The launcher still enters this legacy Activity. Route before V1 touches
+        // a Room record whose location may now be a document URI.
+        if (prefs.isAppV2()) {
+            showAppV2();
+            return;
+        }
 		presenter.bindView(this);
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 			//This is needed for scoped storage support
@@ -321,13 +328,16 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 		presenter.loadActiveRecord();
 
 		Intent intent = new Intent(this, DecodeService.class);
-		bindService(intent, connection, Context.BIND_AUTO_CREATE);
+		decodeServiceBound = bindService(intent, connection, Context.BIND_AUTO_CREATE);
 	}
 
 	@Override
 	protected void onStop() {
 		super.onStop();
-		unbindService(connection);
+		if (decodeServiceBound) {
+            unbindService(connection);
+            decodeServiceBound = false;
+        }
 		if (presenter != null) {
 			presenter.unbindView();
 		}

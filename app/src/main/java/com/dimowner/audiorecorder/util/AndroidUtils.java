@@ -342,7 +342,8 @@ public class AndroidUtils {
 
 	public static void shareAudioFile(Context context, String sharePath, String name, String format) {
 		if (sharePath != null) {
-			Uri fileUri = FileProvider.getUriForFile(
+            sharePath = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(context, sharePath);
+			Uri fileUri = sharePath.startsWith("content://") ? Uri.parse(sharePath) : FileProvider.getUriForFile(
 					context,
 					context.getApplicationContext().getPackageName() + ".app_file_provider",
 					new File(sharePath)
@@ -369,7 +370,8 @@ public class AndroidUtils {
 
 		ArrayList<Uri> files = new ArrayList<>();
 		for(String path : list) {
-			Uri uri = FileProvider.getUriForFile(
+            path = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(context, path);
+			Uri uri = path.startsWith("content://") ? Uri.parse(path) : FileProvider.getUriForFile(
 					context,
 					context.getApplicationContext().getPackageName() + ".app_file_provider",
 					new File(path)
@@ -385,7 +387,8 @@ public class AndroidUtils {
 
 	public static void openAudioFile(Context context, String sharePath, String name) {
 		if (sharePath != null) {
-			Uri fileUri = FileProvider.getUriForFile(
+            sharePath = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(context, sharePath);
+			Uri fileUri = sharePath.startsWith("content://") ? Uri.parse(sharePath) : FileProvider.getUriForFile(
 					context,
 					context.getApplicationContext().getPackageName() + ".app_file_provider",
 					new File(sharePath)

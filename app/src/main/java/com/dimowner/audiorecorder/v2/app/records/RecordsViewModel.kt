@@ -69,6 +69,7 @@ internal class RecordsViewModel @Inject constructor(
     @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext context: Context,
+    private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository? = null,
 ) : AndroidViewModel(context as Application) {
 
     private val _state = mutableStateOf(RecordsScreenState())
@@ -95,7 +96,6 @@ internal class RecordsViewModel @Inject constructor(
         override fun onStopPlay() {
             _state.value = _state.value.copy(
                 showRecordPlaybackPanel = false,
-                activeRecord = null,
             )
         }
         override fun onError(throwable: AppException) {
@@ -127,7 +127,7 @@ internal class RecordsViewModel @Inject constructor(
             page = page,
             pageSize = DEFAULT_PAGE_SIZE,
             sortOrder = sortOrder,
-            filter = filter,
+            filter = filter.copy(folderUri = library?.selectedFolder?.value, pendingOnly = library?.pendingOnly?.value ?: false),
             searchQuery = searchQuery,
         )
     }
@@ -318,17 +318,32 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun onItemSelect(record: RecordListItem) {
+        selectRecord(record)
+        emitEvent(RecordsScreenEvent.StopPlayback())
+    }
+
+    private fun selectRecord(record: RecordListItem) {
         multiSelectCancel()
-        // Capture panel visibility before stop() synchronously triggers onStopPlay()
-        // which would set showRecordPlaybackPanel = false. We restore it afterwards so
-        // AnimatedVisibility never sees the brief false→true flicker.
-        val wasShowingPanel = _state.value.showRecordPlaybackPanel
         audioPlayer.stop()
         prefs.activeRecordId = record.recordId
         _state.value = _state.value.copy(
             activeRecord = record,
-            showRecordPlaybackPanel = wasShowingPanel,
+            showRecordPlaybackPanel = false,
         )
+    }
+
+    private fun playRecord(record: RecordListItem) {
+        if (_state.value.isRecording || record.recordId == _state.value.recordedRecordId ||
+            _state.value.selectedRecords.isNotEmpty()) return
+        selectRecord(record)
+        _state.value = _state.value.copy(showRecordPlaybackPanel = true)
+        emitEvent(RecordsScreenEvent.StartPlayback(record.recordId))
+    }
+
+    private fun stopRecordPlayback() {
+        audioPlayer.stop()
+        _state.value = _state.value.copy(showRecordPlaybackPanel = false)
+        emitEvent(RecordsScreenEvent.StopPlayback())
     }
 
     private fun bookmarkActiveRecord() {
@@ -425,7 +440,8 @@ internal class RecordsViewModel @Inject constructor(
      * (including bookmarked-only) and search query. Used whenever one of those changes.
      */
     private fun reloadFirstPage() {
-        viewModelScope.launch(ioDispatcher) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch(ioDispatcher) {
             currentPage = 1
             val sortOrder = _state.value.sortOrder
             val records = fetchRecordsPage(
@@ -501,7 +517,7 @@ internal class RecordsViewModel @Inject constructor(
                 // Check if a file with the new name already exists on disk
                 val extension = currentFile.extension
                 val targetFile = File(currentFile.parentFile, "$newName.$extension")
-                if (targetFile.exists() && currentFile.nameWithoutExtension != newName) {
+                if (!record.path.startsWith("content://") && targetFile.exists() && currentFile.nameWithoutExtension != newName) {
                     val context: Context = getApplication<Application>().applicationContext
                     emitEvent(
                         RecordsScreenEvent.ShowErrorSnack(
@@ -531,6 +547,7 @@ internal class RecordsViewModel @Inject constructor(
                         }
                     )
                 } else {
+                    emitEvent(RecordsScreenEvent.ShowErrorSnack(getApplication<Application>().getString(R.string.library_error)))
                     _state.value = _state.value.copy(
                         showRenameDialog = false,
                         operationSelectedRecord = null
@@ -560,7 +577,7 @@ internal class RecordsViewModel @Inject constructor(
         // Only remember the checkbox choice for formats that actually support file-write,
         // so a forced-off 3GP save doesn't clobber the default for other formats.
         val isFileWriteSupported = _state.value.operationSelectedRecord
-            ?.let { isDescriptionFileWriteSupported(it.format) } ?: true
+            ?.let { isDescriptionFileWriteSupported(it.format, it.path) } ?: true
         if (isFileWriteSupported) {
             prefs.saveDescriptionToFile = writeToFile
         }
@@ -743,6 +760,7 @@ internal class RecordsViewModel @Inject constructor(
     @SuppressWarnings("CyclomaticComplexMethod")
     fun onAction(action: RecordsScreenAction) {
         when (action) {
+            RecordsScreenAction.RefreshLibraryList -> reloadFirstPage()
             is RecordsScreenAction.OnStartRecordsScreen -> onStart(action.showPlayPanel)
             is RecordsScreenAction.OnStopRecordsScreen -> onStop()
             is RecordsScreenAction.UpdateListWithSortOrder -> updateListWithSortOrder(action.sortOrderId)
@@ -757,6 +775,8 @@ internal class RecordsViewModel @Inject constructor(
             RecordsScreenAction.PlayNextRecord -> playNextRecord()
             RecordsScreenAction.PlayPreviousRecord -> playPreviousRecord()
             is RecordsScreenAction.OnItemSelect -> onItemSelect(action.record)
+            is RecordsScreenAction.PlayRecord -> playRecord(action.record)
+            RecordsScreenAction.StopRecordPlayback -> stopRecordPlayback()
             is RecordsScreenAction.ShareRecord -> shareRecord(action.recordId)
             is RecordsScreenAction.ShowRecordInfo -> showRecordInfo(action.recordId)
             is RecordsScreenAction.OnRenameRecordRequest -> onRenameRecordRequest(action.record)
@@ -1018,7 +1038,8 @@ data class RecordListItem(
     val added: Long,
     val isBookmarked: Boolean,
     val description: String = "",
-    val format: String = ""
+    val format: String = "",
+    val path: String = "",
 )
 
 internal sealed class RecordsScreenEvent {
@@ -1029,10 +1050,12 @@ internal sealed class RecordsScreenEvent {
         RecordsScreenEvent()
     data class ShowErrorSnack(val message: String) : RecordsScreenEvent()
     data class ShowInfoSnack(val message: String) : RecordsScreenEvent()
-    data object StartPlayback : RecordsScreenEvent()
+    class StartPlayback(val recordId: Long) : RecordsScreenEvent()
+    class StopPlayback : RecordsScreenEvent()
 }
 
 internal sealed class RecordsScreenAction {
+    data object RefreshLibraryList : RecordsScreenAction()
     data class OnStartRecordsScreen(val showPlayPanel: Boolean) : RecordsScreenAction()
     data object OnStopRecordsScreen : RecordsScreenAction()
     data class UpdateListWithSortOrder(val sortOrderId: SortDropDownMenuItemId) : RecordsScreenAction()
@@ -1043,6 +1066,8 @@ internal sealed class RecordsScreenAction {
     data class UpdateFilter(val filter: RecordsFilter) : RecordsScreenAction()
     data object ClearFilter : RecordsScreenAction()
     data class OnItemSelect(val record: RecordListItem) : RecordsScreenAction()
+    data class PlayRecord(val record: RecordListItem) : RecordsScreenAction()
+    data object StopRecordPlayback : RecordsScreenAction()
     data class BookmarkRecord(val recordId: Long, val addToBookmarks: Boolean) : RecordsScreenAction()
     data object BookmarkActiveRecord : RecordsScreenAction()
     data object PlayNextRecord : RecordsScreenAction()
@@ -1089,6 +1114,7 @@ internal fun Record.toRecordListItem(context: Context): RecordListItem {
         added = this.added,
         isBookmarked = this.isBookmarked,
         description = this.description,
-        format = this.format
+        format = this.format,
+        path = this.path,
     )
 }

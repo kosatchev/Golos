@@ -31,6 +31,8 @@ package com.dimowner.audiorecorder.v2.app.records.models
  */
 data class RecordsFilter(
     val bookmarkedOnly: Boolean = false,
+    val folderUri: String? = null,
+    val pendingOnly: Boolean = false,
     val formats: Set<String> = emptySet(),
     val sampleRates: Set<Int> = emptySet(),
     val channelCounts: Set<Int> = emptySet(),

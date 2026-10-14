@@ -46,6 +46,9 @@ fun getRecordsDroDownMenuItems(): List<DropDownMenuItem<RecordDropDownMenuItemId
             RecordDropDownMenuItemId.SAVE_AS -> DropDownMenuItem(
                 id = it, textResId = R.string.save_as, imageResId = R.drawable.ic_save_alt
             )
+            RecordDropDownMenuItemId.MOVE_TO_FOLDER -> DropDownMenuItem(
+                id = it, textResId = R.string.library_move, imageResId = R.drawable.ic_drive_file_move
+            )
             RecordDropDownMenuItemId.DELETE -> DropDownMenuItem(
                 id = it, textResId = R.string.delete, imageResId = R.drawable.ic_delete_forever
             )

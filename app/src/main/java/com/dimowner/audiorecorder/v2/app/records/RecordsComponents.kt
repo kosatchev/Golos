@@ -37,6 +37,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +47,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -51,6 +57,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -519,6 +527,40 @@ fun MultiSelectTopBarPreview() {
 
 
 @Composable
+fun RecordingCategoryView(
+    name: String, depth: Int, expanded: Boolean, onClick: () -> Unit,
+    onDelete: (() -> Unit)? = null, onRecordHere: (() -> Unit)? = null,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().combinedClickable(onClick = onClick,
+            onLongClick = { menuExpanded = onDelete != null || onRecordHere != null })
+            .padding(start = (12 + depth.coerceAtMost(8) * 12).dp, end = 8.dp)
+            .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.ArrowRight,
+                contentDescription = stringResource(R.string.library_expand))
+            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
+            if (onDelete != null || onRecordHere != null) Box {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(androidx.compose.ui.R.string.dropdown_menu))
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    if (onRecordHere != null) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.library_record_here)) },
+                        onClick = { menuExpanded = false; onRecordHere() })
+                    if (onDelete != null) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.library_delete_empty_folder)) },
+                        onClick = { menuExpanded = false; onDelete() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun RecordListItemView(
     name: String,
     details: String,
@@ -532,6 +574,11 @@ fun RecordListItemView(
     onClickBookmark: (Boolean) -> Unit,
     onClickMenu: (RecordDropDownMenuItemId) -> Unit,
     onClickDescription: () -> Unit,
+    onClickPlay: () -> Unit = {},
+    onClickStop: () -> Unit = {},
+    showStop: Boolean = false,
+    playbackEnabled: Boolean = true,
+    canMoveToFolder: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val expanded = remember { mutableStateOf(false) }
@@ -621,6 +668,17 @@ fun RecordListItemView(
                 }
             }
 
+            IconButton(
+                onClick = if (showStop) onClickStop else onClickPlay,
+                enabled = playbackEnabled,
+                modifier = Modifier.size(width = 40.dp, height = 42.dp),
+            ) {
+                Icon(painterResource(if (showStop) R.drawable.ic_stop else R.drawable.ic_play),
+                    contentDescription = stringResource(
+                        if (showStop) R.string.library_record_stop else R.string.library_record_play, name),
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            }
+
             // Bookmark button
             IconButton(
                 onClick = { onClickBookmark(!isBookmarked) },
@@ -646,7 +704,11 @@ fun RecordListItemView(
             if (isShowMenuButton) {
                 Box(modifier = Modifier.align(Alignment.CenterVertically)) {
                     RecordsDropDownMenu(
-                        items = remember { getRecordsDroDownMenuItems() },
+                        items = remember(canMoveToFolder) {
+                            getRecordsDroDownMenuItems().filter {
+                                it.id != RecordDropDownMenuItemId.MOVE_TO_FOLDER || canMoveToFolder
+                            }
+                        },
                         onItemClick = { itemId -> onClickMenu(itemId) },
                         expanded = expanded,
                     )

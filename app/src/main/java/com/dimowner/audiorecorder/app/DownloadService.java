@@ -136,22 +136,22 @@ public class DownloadService extends Service {
 		if (list == null || list.isEmpty()) {
 			stopService();
 		} else {
-			List<File> files = new ArrayList<>();
+			List<String> files = new ArrayList<>();
 			for (int i = 0; i < list.size(); i++) {
-				files.add(new File(list.get(i)));
+				files.add(list.get(i));
 			}
 			startNotification();
 			copyFiles(files);
 		}
 	}
 
-	private void copyFiles(final List<File> list) {
+	private void copyFiles(final List<String> list) {
 		isCancel = false;
 		copyTasks.postRunnable(new Runnable() {
 			long prevTime = 0;
 			@Override
 			public void run() {
-				DownloadManagerKt.downloadFiles(getApplicationContext(), list,
+				DownloadManagerKt.downloadPaths(getApplicationContext(), list,
 						new OnCopyListListener() {
 							@Override
 							public void onStartCopy(@NotNull String name) {

@@ -41,10 +41,11 @@ import java.util.Date
  * Soft-delete: [deleteRecord] sets `isMovedToRecycle = true` instead of moving data
  * between tables. No file renaming is performed on delete/restore — the file stays in place.
  */
-class LocalRepositoryRoomImpl(
+class LocalRepositoryRoomImpl @JvmOverloads constructor(
     private val recordDao: RecordDao,
     private val fileRepository: FileRepository,
     private val prefs: Prefs,
+    private val libraryDao: com.dimowner.audiorecorder.v2.library.LibraryDao? = null,
 ) : LocalRepository {
 
     @Volatile
@@ -264,6 +265,9 @@ class LocalRepositoryRoomImpl(
         val curTime = Date().time
         val trashRecords = recordDao.getMovedToRecycleRecords()
         for (record in trashRecords) {
+            // The legacy FileRepository cannot delete a SAF document. Leave these
+            // rows for the V2 storage layer rather than orphaning their audio.
+            if (record.path.startsWith("content://") || libraryDao?.get(record.id) != null) continue
             if (record.removed + AppConstants.RECORD_IN_TRASH_MAX_DURATION < curTime) {
                 recordDao.deleteRecordById(record.id)
                 fileRepository.deleteRecordFile(record.path)
@@ -280,7 +284,7 @@ class LocalRepositoryRoomImpl(
     // ── Private helpers ─────────────────────────────────────────────────
 
     private fun checkForLostRecords(list: List<Record>) {
-        val lost = list.filter { !File(it.path).exists() }
+        val lost = list.filter { !it.path.startsWith("content://") && !File(it.path).exists() }
         if (lost.isNotEmpty()) {
             onLostRecordsListener?.onLostRecords(lost)
         }
@@ -293,14 +297,16 @@ class LocalRepositoryRoomImpl(
 
 
         @JvmStatic
+        @JvmOverloads
         fun getInstance(
             recordDao: RecordDao,
             fileRepository: FileRepository,
             prefs: Prefs,
             loadingTasks: BackgroundQueue,
+            libraryDao: com.dimowner.audiorecorder.v2.library.LibraryDao? = null,
         ): LocalRepositoryRoomImpl {
             return instance ?: synchronized(this) {
-                instance ?: LocalRepositoryRoomImpl(recordDao, fileRepository, prefs).also {
+                instance ?: LocalRepositoryRoomImpl(recordDao, fileRepository, prefs, libraryDao).also {
                     instance = it
                     loadingTasks.postRunnable {
                         it.removeOutdatedTrashRecords()

@@ -2,6 +2,7 @@
   "schema": 1,
   "releases": {
     "3.0.0-alpha.1": {
+      "commit": "ed868c61fc2dcfde3b39343ca52baaa8db2923ca",
       "code": 952
     }
   }

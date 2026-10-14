@@ -43,6 +43,7 @@ class RecordInfoViewModel @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val recordsDataSource: RecordsDataSource,
     private val prefs: PrefsV2,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     /** Last chosen state of the "Also save to audio file" checkbox in the description dialog. */
@@ -72,7 +73,13 @@ class RecordInfoViewModel @Inject constructor(
         if (_authorName.value != null) return // already loaded
         viewModelScope.launch {
             val name = withContext(ioDispatcher) {
-                File(filePath).readAuthorName()
+                if (filePath.startsWith("content://")) {
+                    val retriever = android.media.MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, android.net.Uri.parse(filePath))
+                        retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: ""
+                    } catch (_: Exception) { "" } finally { retriever.release() }
+                } else File(filePath).readAuthorName()
             }
             _authorName.value = name
         }
@@ -91,7 +98,7 @@ class RecordInfoViewModel @Inject constructor(
                 if (dbRecord != null && dbRecord.description.isNotBlank()) {
                     dbRecord.description
                 } else {
-                    val fileDesc = File(filePath).readDescription()
+                    val fileDesc = if (filePath.startsWith("content://")) "" else File(filePath).readDescription()
                     if (fileDesc.isNotBlank() && dbRecord != null) {
                         try {
                             recordsDataSource.updateRecord(dbRecord.copy(description = fileDesc))

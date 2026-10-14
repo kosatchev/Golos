@@ -166,6 +166,9 @@ fun RecorderNavigationGraph(
         }
         composable(Routes.SETTINGS_SCREEN) { entry ->
             val settingsViewModel: SettingsViewModel = hiltViewModel()
+            val libraryViewModel: com.dimowner.audiorecorder.v2.library.LibraryViewModel = hiltViewModel()
+            val libraryState = libraryViewModel.library.snapshot.collectAsState().value
+            val settingsContext = LocalContext.current
             SettingsScreen(onPopBackStack = {
                     navController.popBackStackFrom(entry)
                 }, showDeletedRecordsScreen = {
@@ -174,9 +177,12 @@ fun RecorderNavigationGraph(
                     navController.navigateFrom(entry, Routes.NAME_FORMAT_CONSTRUCTOR_SCREEN)
                 }, uiState = settingsViewModel.state.value,
                 onAction = {
-                    settingsViewModel.onAction(it)
-                    if (it is SettingsScreenAction.SetAppV2) {
-                        onSwitchToLegacyApp()
+                    if (it is SettingsScreenAction.SetAppV2 &&
+                        (libraryState.rootUri.isNotEmpty() || libraryState.entries.isNotEmpty())) {
+                        Toast.makeText(settingsContext, R.string.library_legacy_blocked, Toast.LENGTH_LONG).show()
+                    } else {
+                        settingsViewModel.onAction(it)
+                        if (it is SettingsScreenAction.SetAppV2) onSwitchToLegacyApp()
                     }
                 }
             )
@@ -259,7 +265,7 @@ fun RecorderNavigationGraph(
                             recordId = recordInfo.id,
                             description = description,
                             writeToFile = writeToFile,
-                            writeToFileSupported = isDescriptionFileWriteSupported(recordInfo.format),
+                            writeToFileSupported = isDescriptionFileWriteSupported(recordInfo.format, recordInfo.location),
                             onDone = { success ->
                                 if (success) {
                                     Toast.makeText(context, R.string.msg_saved_successfully, Toast.LENGTH_SHORT).show()

@@ -567,7 +567,7 @@ internal fun HomeScreen(
                     EditDescriptionDialog(
                         initialDescription = uiState.recordDescription,
                         initialWriteToFile = uiState.saveDescriptionToFile,
-                        isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.recordFormat),
+                        isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.recordFormat, uiState.recordPath),
                         onAcceptClick = { description, writeToFile ->
                             onAction(HomeScreenAction.SaveActiveRecordDescription(description, writeToFile))
                         },
@@ -593,7 +593,7 @@ internal fun HomeScreen(
                     UpdateNameAndDescriptionDialog(
                         recordName = uiState.recordName,
                         recordDescription = uiState.recordDescription,
-                        isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.recordFormat),
+                        isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.recordFormat, uiState.recordPath),
                         onAcceptClick = { newName, newDescription, writeToFile ->
                             onAction(HomeScreenAction.UpdateActiveRecordNameAndDescription(newName, newDescription, writeToFile))
                         },

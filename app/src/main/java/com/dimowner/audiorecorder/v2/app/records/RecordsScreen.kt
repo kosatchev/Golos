@@ -49,16 +49,23 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +74,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.ComposableLifecycle
 import com.dimowner.audiorecorder.v2.app.DeleteDialog
@@ -82,6 +90,11 @@ import com.dimowner.audiorecorder.v2.app.home.HomeScreenState
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsDialog
 import com.dimowner.audiorecorder.v2.app.records.models.RecordDropDownMenuItemId
 import com.dimowner.audiorecorder.v2.data.model.Record
+import com.dimowner.audiorecorder.v2.library.LibraryMoveRecordDialog
+import com.dimowner.audiorecorder.v2.library.LibrarySnapshot
+import com.dimowner.audiorecorder.v2.library.LibraryViewModel
+import com.dimowner.audiorecorder.v2.library.canMoveRecord
+import com.dimowner.audiorecorder.v2.library.rootLabel
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -103,6 +116,23 @@ internal fun RecordsScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val context = LocalContext.current
+    val libraryViewModel = if (LocalInspectionMode.current) null else hiltViewModel<LibraryViewModel>()
+    val librarySnapshot = libraryViewModel?.library?.snapshot?.collectAsState()?.value ?: LibrarySnapshot()
+    val libraryFolderFilter = libraryViewModel?.library?.selectedFolder?.collectAsState()?.value
+    val pendingOnly = libraryViewModel?.library?.pendingOnly?.collectAsState()?.value ?: false
+    var collapsedCategories by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val recordingCategories = remember(uiState.recordsMap, librarySnapshot.folders, librarySnapshot.entries,
+        uiState.filter, uiState.searchQuery, libraryFolderFilter, pendingOnly) {
+        buildRecordingTree(uiState.recordsMap.values.flatten(), librarySnapshot.folders, librarySnapshot.entries,
+            includeEmpty = uiState.searchQuery.isBlank() && uiState.filter.isEmpty && !pendingOnly,
+            selectedFolder = libraryFolderFilter)
+    }
+    val treeRows = remember(recordingCategories, collapsedCategories, uiState.searchQuery) {
+        flattenRecordingTree(recordingCategories,
+            if (uiState.searchQuery.isNotBlank()) emptySet() else collapsedCategories.toSet())
+    }
+    var moveRecordId by remember { mutableStateOf<Long?>(null) }
+    moveRecordId?.let { LibraryMoveRecordDialog(it, onDismiss = { moveRecordId = null }) }
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -132,6 +162,12 @@ internal fun RecordsScreen(
     }
     LaunchedEffect(key1 = event) {
         when (event) {
+            is RecordsScreenEvent.StartPlayback -> {
+                if (uiState.showRecordPlaybackPanel && uiState.activeRecord?.recordId == event.recordId) {
+                    onHomeAction(HomeScreenAction.LoadActiveRecordAndPlay)
+                }
+            }
+            is RecordsScreenEvent.StopPlayback -> onHomeAction(HomeScreenAction.OnStopClick)
             is RecordsScreenEvent.RecordInformationEvent -> {
                 val json = Uri.encode(Gson().toJson(event.recordInfo))
                 Timber.v("ON EVENT: ShareRecord json = $json")
@@ -278,7 +314,7 @@ internal fun RecordsScreen(
                 if (uiState.isShowLoadingProgress && uiState.recordsMap.isEmpty()) {
                     // Full-screen loading indicator on initial load
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                } else if (!uiState.isShowLoadingProgress && uiState.recordsMap.isEmpty()) {
+                } else if (!uiState.isShowLoadingProgress && uiState.recordsMap.isEmpty() && recordingCategories.isEmpty()) {
                     // Empty state
                     Column(
                         modifier = Modifier
@@ -315,6 +351,7 @@ internal fun RecordsScreen(
                     }
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
+                    com.dimowner.audiorecorder.v2.library.LibraryControls(onChanged = { onAction(RecordsScreenAction.RefreshLibraryList) })
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -359,120 +396,142 @@ internal fun RecordsScreen(
                                 }
                             }
                         }
-                        uiState.recordsMap.forEach { (date, recordsOnDate) ->
-                            //Sticky date header
-                            stickyHeader {
-                                if (date.isEmpty()) {
-                                    Box(modifier = Modifier) {}
-                                } else {
-                                    Surface(
-                                        modifier = Modifier.fillParentMaxWidth(),
-                                    ) {
-                                        Text(
-                                            text = date,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(
-                                                16.dp, 6.dp, 16.dp, 0.dp
-                                            ),
-                                            textAlign = TextAlign.Center,
-                                            fontSize = 16.sp,
+                        items(treeRows, key = { it.key }) { node ->
+                            when (node) {
+                                is RecordingTreeRow.Category -> {
+                                    val category = node.category
+                                    val folder = librarySnapshot.folders.firstOrNull {
+                                        it.rootUri == category.rootUri && it.path == category.path
+                                    }
+                                    RecordingCategoryView(
+                                        name = if (category.rootUri == null) stringResource(R.string.library_private)
+                                            else if (category.path.isEmpty()) rootLabel(category.rootUri)
+                                            else category.path.substringAfterLast('/'),
+                                        depth = node.depth,
+                                        expanded = category.key !in collapsedCategories || uiState.searchQuery.isNotBlank(),
+                                        onClick = {
+                                            collapsedCategories = if (category.key in collapsedCategories)
+                                                collapsedCategories - category.key else collapsedCategories + category.key
+                                        },
+                                        onDelete = if (folder != null && folder.depth > 0 && !librarySnapshot.busy)
+                                            ({ libraryViewModel?.deleteFolder(folder.uri) {} }) else null,
+                                        onRecordHere = if (folder != null && !librarySnapshot.busy)
+                                            ({ libraryViewModel?.recordInto(folder.uri) }) else null,
+                                    )
+                                }
+                                is RecordingTreeRow.Recording -> {
+                                    val record = node.record
+                                    Column(Modifier.animateItem().padding(start = (node.depth.coerceAtMost(4) * 12).dp)) {
+                                        if (record.recordId != uiState.recordedRecordId) {
+                                            com.dimowner.audiorecorder.v2.library.LibraryRecordStatus(record.recordId)
+                                        }
+                                        RecordListItemView(
+                                            name = record.name,
+                                            details = record.details,
+                                            duration = record.duration,
+                                            description = record.description,
+                                            isBookmarked = record.isBookmarked,
+                                            isSelected = record.recordId == uiState.activeRecord?.recordId
+                                                    || uiState.selectedRecords.contains(record),
+                                            isShowMenuButton = uiState.selectedRecords.isEmpty()
+                                                    && record.recordId != uiState.recordedRecordId,
+                                            canMoveToFolder = librarySnapshot.canMoveRecord(record.recordId),
+                                            onClickItem = {
+                                                if (!uiState.isRecording) {
+                                                    if (uiState.selectedRecords.isEmpty()) {
+                                                        onAction(RecordsScreenAction.OnItemSelect(record))
+                                                    } else {
+                                                        onAction(RecordsScreenAction.MultiSelectAddItem(record))
+                                                    }
+                                                }
+                                            },
+                                            onClickPlay = { onAction(RecordsScreenAction.PlayRecord(record)) },
+                                            onClickStop = { onAction(RecordsScreenAction.StopRecordPlayback) },
+                                            showStop = uiState.showRecordPlaybackPanel && uiState.activeRecord?.recordId == record.recordId,
+                                            playbackEnabled = !uiState.isRecording && record.recordId != uiState.recordedRecordId &&
+                                                uiState.selectedRecords.isEmpty(),
+                                            onLongClickItem = {
+                                                if (!uiState.isRecording) {
+                                                    onAction(RecordsScreenAction.MultiSelectAddItem(record))
+                                                }
+                                            },
+                                            onClickBookmark = { isBookmarked ->
+                                                onAction(
+                                                    RecordsScreenAction.BookmarkRecord(
+                                                        record.recordId,
+                                                        isBookmarked
+                                                    )
+                                                )
+                                            },
+                                            onClickMenu = {
+                                                when (it) {
+                                                    RecordDropDownMenuItemId.SHARE -> {
+                                                        onAction(RecordsScreenAction.ShareRecord(record.recordId))
+                                                    }
+
+                                                    RecordDropDownMenuItemId.INFORMATION -> {
+                                                        onAction(RecordsScreenAction.ShowRecordInfo(record.recordId))
+                                                    }
+
+                                                    RecordDropDownMenuItemId.RENAME -> {
+                                                        onAction(
+                                                            RecordsScreenAction.OnRenameRecordRequest(
+                                                                record
+                                                            )
+                                                        )
+                                                    }
+
+                                                    RecordDropDownMenuItemId.DESCRIPTION -> {
+                                                        onAction(
+                                                            RecordsScreenAction.OnEditDescriptionRequest(
+                                                                record
+                                                            )
+                                                        )
+                                                    }
+
+                                                    RecordDropDownMenuItemId.OPEN_WITH -> {
+                                                        onAction(
+                                                            RecordsScreenAction.OpenRecordWithAnotherApp(
+                                                                record.recordId
+                                                            )
+                                                        )
+                                                    }
+
+                                                    RecordDropDownMenuItemId.SAVE_AS -> {
+                                                        onAction(RecordsScreenAction.OnSaveAsRequest(record))
+                                                    }
+
+                                                    RecordDropDownMenuItemId.MOVE_TO_FOLDER -> {
+                                                        moveRecordId = record.recordId
+                                                    }
+
+                                                    RecordDropDownMenuItemId.DELETE -> {
+                                                        onAction(
+                                                            RecordsScreenAction.OnMoveToRecycleRecordRequest(
+                                                                record
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            onClickDescription = {
+                                                if (!uiState.isRecording) {
+                                                    onAction(
+                                                        RecordsScreenAction.OnEditDescriptionRequest(record)
+                                                    )
+                                                }
+                                            },
                                         )
                                     }
                                 }
                             }
-                            //The list of items for that specific date
-                            items(recordsOnDate, key = { it.recordId }) { record ->
-                                RecordListItemView(
-                                    name = record.name,
-                                    details = record.details,
-                                    duration = record.duration,
-                                    description = record.description,
-                                    isBookmarked = record.isBookmarked,
-                                    isSelected = record.recordId == uiState.activeRecord?.recordId
-                                            || uiState.selectedRecords.contains(record),
-                                    isShowMenuButton = uiState.selectedRecords.isEmpty()
-                                            && record.recordId != uiState.recordedRecordId,
-                                    onClickItem = {
-                                        if (!uiState.isRecording) {
-                                            if (uiState.selectedRecords.isEmpty()) {
-                                                onAction(RecordsScreenAction.OnItemSelect(record))
-                                                onHomeAction(HomeScreenAction.OnStartHomeScreen)
-                                                onHomeAction(HomeScreenAction.OnPlayClick)
-                                            } else {
-                                                onAction(RecordsScreenAction.MultiSelectAddItem(record))
-                                            }
-                                        }
-                                    },
-                                    onLongClickItem = {
-                                        if (!uiState.isRecording) {
-                                            onAction(RecordsScreenAction.MultiSelectAddItem(record))
-                                        }
-                                    },
-                                    onClickBookmark = { isBookmarked ->
-                                        onAction(
-                                            RecordsScreenAction.BookmarkRecord(
-                                                record.recordId,
-                                                isBookmarked
-                                            )
-                                        )
-                                    },
-                                    onClickMenu = {
-                                        when (it) {
-                                            RecordDropDownMenuItemId.SHARE -> {
-                                                onAction(RecordsScreenAction.ShareRecord(record.recordId))
-                                            }
-
-                                            RecordDropDownMenuItemId.INFORMATION -> {
-                                                onAction(RecordsScreenAction.ShowRecordInfo(record.recordId))
-                                            }
-
-                                            RecordDropDownMenuItemId.RENAME -> {
-                                                onAction(
-                                                    RecordsScreenAction.OnRenameRecordRequest(
-                                                        record
-                                                    )
-                                                )
-                                            }
-
-                                            RecordDropDownMenuItemId.DESCRIPTION -> {
-                                                onAction(
-                                                    RecordsScreenAction.OnEditDescriptionRequest(
-                                                        record
-                                                    )
-                                                )
-                                            }
-
-                                            RecordDropDownMenuItemId.OPEN_WITH -> {
-                                                onAction(
-                                                    RecordsScreenAction.OpenRecordWithAnotherApp(
-                                                        record.recordId
-                                                    )
-                                                )
-                                            }
-
-                                            RecordDropDownMenuItemId.SAVE_AS -> {
-                                                onAction(RecordsScreenAction.OnSaveAsRequest(record))
-                                            }
-
-                                            RecordDropDownMenuItemId.DELETE -> {
-                                                onAction(
-                                                    RecordsScreenAction.OnMoveToRecycleRecordRequest(
-                                                        record
-                                                    )
-                                                )
-                                            }
-                                        }
-                                    },
-                                    onClickDescription = {
-                                        if (!uiState.isRecording) {
-                                            onAction(
-                                                RecordsScreenAction.OnEditDescriptionRequest(record)
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.animateItem(),
-                                )
+                        }
+                        if (uiState.hasMoreData && !uiState.isShowLoadingProgress) {
+                            item(key = "load_more") {
+                                TextButton(onClick = { onAction(RecordsScreenAction.LoadNextPage) },
+                                    modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.library_load_more))
+                                }
                             }
                         }
                         // Add bottom spacing when TouchPanel is visible so the last items
@@ -532,7 +591,7 @@ internal fun RecordsScreen(
                             EditDescriptionDialog(
                                 initialDescription = record.description,
                                 initialWriteToFile = uiState.saveDescriptionToFile,
-                                isWriteToFileSupported = isDescriptionFileWriteSupported(record.format),
+                                isWriteToFileSupported = isDescriptionFileWriteSupported(record.format, record.path),
                                 onAcceptClick = { description, writeToFile ->
                                     onAction(
                                         RecordsScreenAction.SaveRecordDescription(

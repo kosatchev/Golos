@@ -11,9 +11,9 @@ class AudioWaveformVisualization(
 		private val processingTasks: BackgroundQueue
 ) {
 
-	fun decodeRecordWaveform(path: String, listener: AudioDecodingListener? = null) {
+	fun decodeRecordWaveform(path: String, listener: AudioDecodingListener? = null, context: android.content.Context? = null) {
 		processingTasks.postRunnable {
-			AudioDecoder.decode(path, object : AudioDecodingListener {
+			val forwarding = object : AudioDecodingListener {
 				override fun isCanceled(): Boolean {
 					return listener?.isCanceled() ?: false
 				}
@@ -37,7 +37,8 @@ class AudioWaveformVisualization(
 				override fun onError(exception: Exception) {
 					listener?.onError(exception)
 				}
-			})
+			}
+            if (context != null) AudioDecoder.decode(context, path, forwarding) else AudioDecoder.decode(path, forwarding)
 		}
 	}
 }

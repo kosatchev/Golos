@@ -120,6 +120,8 @@ class DecodeService : Service() {
     @Inject
     lateinit var recordsDataSource: RecordsDataSource
 
+    @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
+
     @Inject
     @IoDispatcher
     lateinit var ioDispatcher: CoroutineDispatcher
@@ -144,6 +146,7 @@ class DecodeService : Service() {
 	lateinit var waveformVisualization: AudioWaveformVisualization
 	lateinit var colorMap: ColorMap
 	private var isCancel = false
+    private val libraryReads = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 	private var isForegroundStarted = false
 
 	override fun onBind(intent: Intent): IBinder? {
@@ -191,6 +194,9 @@ class DecodeService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isCancel = true
+        libraryReads.forEach { library.endProcessing(it) }
+        libraryReads.clear()
         serviceJob.cancel()
     }
 
@@ -264,6 +270,8 @@ class DecodeService : Service() {
 	}
 
 	private fun startDecodeV2(recordId: Long, path: String, durationMills: Long) {
+		library.beginProcessing(recordId)
+        libraryReads.add(recordId)
 		isCancel = false
 		startNotification()
 		processingTasks.postRunnable {
@@ -289,7 +297,7 @@ class DecodeService : Service() {
 					override fun onProcessingCancel() {
 						Toast.makeText(applicationContext, R.string.processing_canceled, Toast.LENGTH_LONG).show()
 						decodeListener?.onFinishProcessing(recordId, intArrayOf())
-						stopService()
+						finishLibraryRead(recordId); stopService()
 					}
 
 					override fun onFinishProcessing(data: IntArray, duration: Long) {
@@ -305,7 +313,7 @@ class DecodeService : Service() {
 							}
 							withContext(mainDispatcher) {
 								decodeListener?.onFinishProcessing(recordId, data)
-								stopService()
+								finishLibraryRead(recordId); stopService()
 							}
 						}
 					}
@@ -313,11 +321,11 @@ class DecodeService : Service() {
 					override fun onError(exception: Exception) {
 						Timber.e(exception)
 						decodeListener?.onFinishProcessing(recordId, intArrayOf())
-						stopService()
+						finishLibraryRead(recordId); stopService()
 					}
-				})
+				}, applicationContext)
 			} else {
-				stopService()
+				finishLibraryRead(recordId); stopService()
 			}
 		}
 	}
@@ -489,6 +497,12 @@ class DecodeService : Service() {
 			}
 		}
 	}
+
+    private fun finishLibraryRead(recordId: Long) {
+        libraryReads.remove(recordId)
+        library.endProcessing(recordId)
+        com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
+    }
 
 	inner class LocalBinder : Binder() {
 		fun getService(): DecodeService = this@DecodeService

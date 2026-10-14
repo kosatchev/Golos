@@ -180,7 +180,7 @@ class ExoAudioPlayer(
 	override fun play(filePath: String) {
 		runOnPlayerThread {
 			if (playerState == PlayerState.PLAYING) return@runOnPlayerThread
-			val uri = filePath.toPlayableUri()
+			val uri = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(appContext, filePath).toPlayableUri()
 			if (uri == null) {
 				val exception = PlayerDataSourceException()
 				trackStartFailure(

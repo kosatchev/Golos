@@ -107,7 +107,8 @@ public class Injector {
 				provideRecordDao(context),
 				provideFileRepository(context),
 				providePrefs(context),
-				provideLoadingTasksQueue()
+				provideLoadingTasksQueue(),
+                com.dimowner.audiorecorder.v2.data.room.AppDatabase.Companion.getDatabase(context).libraryDao()
 		);
 	}
 

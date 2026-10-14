@@ -1,0 +1,40 @@
+<!-- Library controls currently support English and Russian; other locales use English. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="library_title">Recording storage</string>
+    <string name="library_migration_pending">Wait for existing recordings to finish migrating to the current database, then retry.</string>
+    <string name="library_private">App folder</string>
+    <string name="library_external">Selected folder</string>
+    <string name="library_choose">Choose folder</string>
+    <string name="library_all">All recordings</string>
+    <string name="library_pending">Not transferred</string>
+    <string name="library_tree">Folders</string>
+    <string name="library_new_folder">Create folder</string>
+    <string name="library_record_here">Save new recordings here</string>
+    <string name="library_create_folder">Create</string>
+    <string name="library_folder_parent">Inside: %1$s</string>
+    <string name="library_delete_empty_folder">Delete empty folder</string>
+    <string name="library_folder_not_empty">The folder is not empty. Nothing was deleted.</string>
+    <string name="library_folder_in_use">This folder has a recording waiting to be transferred. Finish or redirect the transfer before deleting the folder.</string>
+    <string name="library_move_here">Move here</string>
+    <string name="library_record_play">Play %1$s</string>
+    <string name="library_record_stop">Stop %1$s</string>
+    <string name="library_load_more">Load more recordings</string>
+    <string name="library_folder_name">Folder name</string>
+    <string name="library_target">New recordings: %1$s</string>
+    <string name="library_syncing">Updating recording library</string>
+    <string name="library_refresh">Refresh</string>
+    <string name="library_retry">Retry transfer</string>
+    <string name="library_waiting">Saved in app. Waiting for transfer to %1$s.</string>
+    <string name="library_waiting_external">The source is retained in its previous folder. Waiting to move to %1$s.</string>
+    <string name="library_unavailable">Folder or file is unavailable. Record information has been retained.</string>
+    <string name="library_permission_lost">Folder access was revoked. Select the folder again.</string>
+    <string name="library_no_space">Not enough space in the destination.</string>
+    <string name="library_transfer_failed">Transfer did not finish. The source has been retained. Check the folder and available space, then retry.</string>
+    <string name="library_move">Move to folder</string>
+    <string name="library_error">Could not complete the operation. Check folder access, the name and available space.</string>
+    <string name="library_storage_help">Completed recordings are automatically transferred. Existing recordings remain in their current location. Supported files added to the selected folder appear after refresh.</string>
+    <string name="library_legacy_blocked">Folder storage requires the current interface.</string>
+    <string name="library_expand">Expand or collapse folder</string>
+    <string name="library_done">Done</string>
+    <string name="library_cancel">Cancel</string>
+</resources>

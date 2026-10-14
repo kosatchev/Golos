@@ -29,6 +29,12 @@ import androidx.sqlite.db.SupportSQLiteQuery
 @Dao
 interface RecordDao {
 
+    @Query("UPDATE records SET path = :path WHERE id = :id")
+    fun updateLocation(id: Long, path: String): Int
+
+    @Query("UPDATE records SET path = :path, name = :name WHERE id = :id")
+    fun updateLocationAndName(id: Long, path: String, name: String): Int
+
     @Query("SELECT * FROM records WHERE id = :recordId")
     fun getRecordById(recordId: Long): RecordEntity?
 

@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.audio;
 
+import android.content.Context;
+import android.net.Uri;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -52,6 +54,9 @@ public class AudioDecoder {
 	private int[] oneFrameAmps;
 	private int frameIndex = 0;
 
+	private Context documentContext;
+	private Uri documentUri;
+    private long documentSize;
 	private long duration;
 	private static final String TRASH_EXT = "del";
 
@@ -81,6 +86,20 @@ public class AudioDecoder {
 		}
 	}
 
+    public static void decode(Context context, String path, AudioDecodingListener listener) {
+        if (!path.startsWith("content://")) { decode(path, listener); return; }
+        try {
+            AudioDecoder decoder = new AudioDecoder();
+            decoder.documentContext = context.getApplicationContext();
+            decoder.documentUri = Uri.parse(path);
+            try (android.database.Cursor cursor = context.getContentResolver().query(decoder.documentUri,
+                    new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) decoder.documentSize = cursor.getLong(0);
+            }
+            decoder.decodeFile(new File("document.wav"), listener, QUEUE_INPUT_BUFFER_EFFECTIVE);
+        } catch (Exception error) { listener.onError(error); }
+    }
+
 	private int calculateSamplesPerFrame() {
 		return (int)(sampleRate / dpPerSec);
 	}
@@ -92,7 +111,8 @@ public class AudioDecoder {
 		MediaFormat format = null;
 		int i;
 
-		extractor.setDataSource(mInputFile.getPath());
+        if (documentUri != null) extractor.setDataSource(documentContext, documentUri, null);
+        else extractor.setDataSource(mInputFile.getPath());
 		int numTracks = extractor.getTrackCount();
 		// find and select the first audio track present in the file.
 		for (i = 0; i < numTracks; i++) {
@@ -150,7 +170,7 @@ public class AudioDecoder {
 			private boolean mOutputEOS = false;
 			private boolean mInputEOS = false;
 			private long decoded = 0;
-			private long totalSize = mInputFile.length();
+			private long totalSize = documentUri == null ? mInputFile.length() : documentSize;
 			private int percent = 0;
 
 			@Override
@@ -159,6 +179,9 @@ public class AudioDecoder {
 				if (queueType == QUEUE_INPUT_BUFFER_EFFECTIVE) {
 					try {
 						AudioDecoder decoder = new AudioDecoder();
+                        decoder.documentContext = documentContext;
+                        decoder.documentUri = documentUri;
+                        decoder.documentSize = documentSize;
 						decoder.decodeFile(mInputFile, decodeListener, QUEUE_INPUT_BUFFER_SIMPLE);
 					} catch (IllegalStateException | IOException | OutOfMemoryError e) {
 						decodeListener.onError(exception);
@@ -230,7 +253,7 @@ public class AudioDecoder {
 				} catch (IllegalStateException | IllegalArgumentException e) {
 					Timber.e(e);
 				}
-				int curProgress = (int)(100*decoded/(float)totalSize);
+				int curProgress = totalSize > 0 ? Math.min(100, (int)(100*decoded/(float)totalSize)) : 0;
 				if (curProgress != percent) {
 					percent = curProgress;
 					decodeListener.onProcessingProgress(percent);

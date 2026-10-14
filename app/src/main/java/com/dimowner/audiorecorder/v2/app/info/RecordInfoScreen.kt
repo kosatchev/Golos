@@ -126,7 +126,7 @@ internal fun RecordInfoScreenContent(
                         DescriptionEditor(
                             description = recordInfo.description,
                             initialWriteToFile = saveDescriptionToFile,
-                            isWriteToFileSupported = isDescriptionFileWriteSupported(recordInfo.format),
+                            isWriteToFileSupported = isDescriptionFileWriteSupported(recordInfo.format, recordInfo.location),
                             onSave = onSaveDescription,
                         )
 

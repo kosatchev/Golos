@@ -43,6 +43,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
     private val recordDao: RecordDao,
     private val fileDataSource: FileDataSource,
     private val brokenRecordRestorer: BrokenRecordRestorer,
+    private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository? = null,
 ) : RecordsDataSource {
 
     override suspend fun getRecord(id: Long): Record? {
@@ -98,6 +99,17 @@ class RecordsDataSourceImpl @Inject internal constructor(
         val sb = StringBuilder()
         sb.append("SELECT * FROM records")
         sb.append(" WHERE isMovedToRecycle = 0")
+        if (filter.folderUri != null) {
+            if (filter.folderUri.isEmpty()) {
+                sb.append(" AND id NOT IN (SELECT recordId FROM library_entries)")
+            } else {
+                sb.append(" AND id IN (SELECT recordId FROM library_entries WHERE folderUri = ?)")
+                args.add(filter.folderUri)
+            }
+        }
+        if (filter.pendingOnly) {
+            sb.append(" AND id IN (SELECT recordId FROM library_entries WHERE state != 'ready' OR sourcePath != '' OR error != '')")
+        }
         if (filter.bookmarkedOnly) {
             sb.append(" AND isBookmarked = 1")
         }
@@ -166,15 +178,17 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun updateRecord(record: Record): Boolean {
-        return recordDao.updateRecord(record.toRecordEntity()) == 1
+        return library?.updateRecord(record.toRecordEntity()) ?: (recordDao.updateRecord(record.toRecordEntity()) == 1)
     }
 
     override suspend fun updateRecords(records: List<Record>): Int {
-        return recordDao.updateRecords(records.map { it.toRecordEntity() })
+        return if (library != null) records.count { library.updateRecord(it.toRecordEntity()) }
+            else recordDao.updateRecords(records.map { it.toRecordEntity() })
     }
 
     override suspend fun renameRecord(record: Record, newName: String): Boolean {
         return try {
+            if (library?.manages(record.id) == true) return library.renameRecord(record.id, newName)
             val renamed = try {
                 fileDataSource.renameFile(record.path, newName)
             } catch (e: Exception) {
@@ -220,6 +234,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
         writeToFile: Boolean,
     ): Boolean {
         return try {
+            if (library != null) return library.saveDescription(recordId, description.take(RECORD_DESCRIPTION_MAX_LENGTH), writeToFile)
             val record = getRecord(recordId)
             if (record != null) {
                 val truncated = description.take(RECORD_DESCRIPTION_MAX_LENGTH)
@@ -251,12 +266,14 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun deleteRecordAndFileForever(id: Long): Boolean {
+        if (library?.manages(id) == true) return try { library.deleteRecord(id) } catch (error: Exception) { Timber.w(error); false }
         return recordDao.getRecordById(id)?.let { recordToDelete ->
             return@let deleteRecordAndFileForever(recordToDelete)
         } ?: false
     }
 
-    private fun deleteRecordAndFileForever(record: RecordEntity): Boolean {
+    private suspend fun deleteRecordAndFileForever(record: RecordEntity): Boolean {
+        if (library?.manages(record.id) == true) return try { library.deleteRecord(record.id) } catch (error: Exception) { Timber.w(error); false }
         fun deleteFile(): Boolean {
             return try {
                 // Drops the frame index too, if the recording was force-killed and never restored.
@@ -295,6 +312,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun moveRecordToRecycle(id: Long): Boolean {
+        if (library != null) return library.setRecycled(listOf(id), true) == 1
         return recordDao.getRecordById(id)?.let { recordToRecycle ->
             return@let recordDao.updateRecord(
                 recordToRecycle.copy(isMovedToRecycle = true, removed = System.currentTimeMillis())
@@ -303,6 +321,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun moveRecordsToRecycle(ids: List<Long>): Int {
+        if (library != null) return library.setRecycled(ids, true)
         val recordsToRecycle = recordDao.getRecordsByIds(ids).map {
             it.copy(isMovedToRecycle = true, removed = System.currentTimeMillis())
         }
@@ -310,6 +329,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun restoreRecordFromRecycle(id: Long): Boolean {
+        if (library != null) return library.setRecycled(listOf(id), false) == 1
         return recordDao.getRecordById(id)?.let { recordToRestore ->
             return@let recordDao.updateRecord(
                 recordToRestore.copy(isMovedToRecycle = false, removed = Long.MAX_VALUE)

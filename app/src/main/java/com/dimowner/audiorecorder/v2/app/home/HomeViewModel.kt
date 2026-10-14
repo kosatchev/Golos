@@ -110,6 +110,7 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
 ) : AndroidViewModel(context as Application) {
 
+    private val externalWaveforms = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
     private var recordingStateJob: Job? = null
     private var recordingEventJob: Job? = null
 
@@ -508,6 +509,7 @@ class HomeViewModel @Inject constructor(
                             recordName = recordName ?: _state.value.recordName,
                             recordDescription = record?.description ?: "",
                             recordFormat = record?.format ?: "",
+                            recordPath = record?.path ?: "",
                             showRenameAfterRecordingDialog = true,
                             keepScreenOn = false,
                         )
@@ -644,6 +646,11 @@ class HomeViewModel @Inject constructor(
             } else {
                 null
             }
+            if (activeRecord.path.startsWith("content://") && !activeRecord.isWaveformProcessed &&
+                activeRecord.amps.isEmpty() && activeRecord.durationMills < com.dimowner.audiorecorder.AppConstants.DECODE_DURATION &&
+                externalWaveforms.add(activeRecord.id)) {
+                decodeRecord(activeRecord.id, activeRecord.path, activeRecord.durationMills)
+            }
             withContext(mainDispatcher) {
                 _state.value = _state.value.copy(
                     waveformState = _state.value.waveformState.copy(
@@ -661,6 +668,7 @@ class HomeViewModel @Inject constructor(
                     ),
                     startTime = TimeUtils.formatTimeIntervalHourMinSec2(0),
                     endTime = TimeUtils.formatTimeIntervalHourMinSec2(activeRecord.durationMills),
+                    recordPath = activeRecord.path,
                     recordName = activeRecord.name,
                     recordDescription = activeRecord.description,
                     recordInfo = activeRecord.toInfoCombinedText(context),
@@ -956,7 +964,7 @@ class HomeViewModel @Inject constructor(
         // Check if a file with the new name already exists on disk
         val extension = currentFile.extension
         val targetFile = File(currentFile.parentFile, "$newName.$extension")
-        if (targetFile.exists() && currentFile.nameWithoutExtension != newName) {
+        if (!activeRecord.path.startsWith("content://") && targetFile.exists() && currentFile.nameWithoutExtension != newName) {
             val context: Context = getApplication<Application>().applicationContext
             emitEvent(
                 HomeScreenEvent.ShowErrorSnack(
@@ -966,7 +974,11 @@ class HomeViewModel @Inject constructor(
             showLoadingProgress(false)
             return
         } else {
-            recordsDataSource.renameRecord(activeRecord, newName)
+            if (!recordsDataSource.renameRecord(activeRecord, newName)) {
+                handleError(getApplication<Application>().getString(R.string.library_error))
+                showLoadingProgress(false)
+                return
+            }
             val context: Context = getApplication<Application>().applicationContext
             emitEvent(
                 HomeScreenEvent.ShowInfoSnack(
@@ -1004,7 +1016,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun saveActiveRecordDescription(description: String, writeToFile: Boolean) {
-        val isFileWriteSupported = isDescriptionFileWriteSupported(_state.value.recordFormat)
+        val isFileWriteSupported = isDescriptionFileWriteSupported(_state.value.recordFormat, _state.value.recordPath)
         if (isFileWriteSupported) {
             prefs.saveDescriptionToFile = writeToFile
         }
@@ -1135,6 +1147,8 @@ class HomeViewModel @Inject constructor(
         audioPlayer.seek(mills)
     }
 
+    private var playbackStartJob: Job? = null
+
     suspend fun handlePlayClick() {
         if (!audioPlayer.isPlaying()) {
             val activeRecord = recordsDataSource.getActiveRecord()
@@ -1156,10 +1170,14 @@ class HomeViewModel @Inject constructor(
     }
 
     fun handlePlaybackPauseClick() {
+        playbackStartJob?.cancel()
+        playbackStartJob = null
         audioPlayer.pause()
     }
 
     fun handlePlaybackStopClick() {
+        playbackStartJob?.cancel()
+        playbackStartJob = null
         audioPlayer.stop()
     }
 
@@ -1275,7 +1293,8 @@ class HomeViewModel @Inject constructor(
         when (action) {
             HomeScreenAction.OnStartHomeScreen -> onStart()
             HomeScreenAction.LoadActiveRecordAndPlay -> {
-                viewModelScope.launch(ioDispatcher) {
+                playbackStartJob?.cancel()
+                playbackStartJob = viewModelScope.launch(ioDispatcher) {
                     updateState()
                     handlePlayClick()
                 }
@@ -1301,7 +1320,8 @@ class HomeViewModel @Inject constructor(
             is HomeScreenAction.OnProgressBarStateChange -> handleProgressBarStateChange(action.value)
             HomeScreenAction.OnPauseClick -> handlePlaybackPauseClick()
             HomeScreenAction.OnPlayClick -> {
-                viewModelScope.launch(ioDispatcher) {
+                playbackStartJob?.cancel()
+                playbackStartJob = viewModelScope.launch(ioDispatcher) {
                     handlePlayClick()
                 }
             }
@@ -1504,6 +1524,7 @@ data class HomeScreenState(
     val recordName: String = "",
     val recordDescription: String = "",
     val recordFormat: String = "",
+    val recordPath: String = "",
     val recordInfo: String = "",
     val isShowWaveform: Boolean = false,
     // Indicates loading progress

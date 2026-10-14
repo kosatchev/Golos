@@ -122,6 +122,8 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Transparent" />
 
+        <service android:name=".v2.library.LibraryService" android:exported="false" android:foregroundServiceType="dataSync" />
+
         <service
             android:name=".app.RecordingService"
             android:exported="false"

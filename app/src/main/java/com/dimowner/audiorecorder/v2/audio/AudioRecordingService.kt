@@ -140,6 +140,8 @@ class AudioRecordingService : Service() {
     @Inject
     lateinit var fileDataSource: FileDataSource
 
+    @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
+
     @Inject
     lateinit var prefs: PrefsV2
 
@@ -642,6 +644,7 @@ class AudioRecordingService : Service() {
                 description = "",
             )
             val id = recordsDataSource.insertRecord(record)
+            library.prepareRecording(id, recordFile.absolutePath)
             prefs.activeRecordId = -1
             prefs.recordedRecordId = id
             prefs.recordedRecordPartCounter += 1
@@ -857,6 +860,7 @@ class AudioRecordingService : Service() {
             if (recordedRecordId >= 0) {
                 val record = recordsDataSource.getRecord(recordedRecordId)
                 if (record != null) {
+                    library.beginProcessing(record.id)
                     val output = File(record.path)
                     val info = AudioDecoder.readRecordInfo(output)
                     output.writeTags(record.name, prefs.recordAuthorName)
@@ -887,6 +891,7 @@ class AudioRecordingService : Service() {
                                 recordId = recordedRecordId,
                                 recordName = record.name,
                             ))
+                            library.beginProcessing(recordUpdated.id)
                             decodeRecord(
                                 recordId = recordUpdated.id,
                                 path = recordUpdated.path,
@@ -977,12 +982,18 @@ class AudioRecordingService : Service() {
     }
 
     private fun decodeRecord(recordId: Long, path: String, durationMills: Long) {
+        try {
         DecodeService.startNotificationV2(
             applicationContext,
             recordId,
             path,
             durationMills
         )
+        } catch (error: Exception) {
+            library.endProcessing(recordId)
+            com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
+            Timber.w(error, "Waveform decoding deferred")
+        }
     }
 
     private fun startNotificationUpdates() {

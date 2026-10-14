@@ -280,3 +280,29 @@ private fun isUriFileAlreadyExists(context: Context, name: String): Boolean {
 	}
 	return false
 }
+
+
+/** Compatibility bridge for the existing export action; external files stay URI-based in the library. */
+fun downloadPaths(context: Context, paths: List<String>, listener: OnCopyListListener?) {
+    val temporary = mutableListOf<File>()
+    try {
+        val files = paths.map { original ->
+            val path = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(context, original)
+            if (!path.startsWith("content://")) File(path) else {
+                val storage = com.dimowner.audiorecorder.v2.library.SafStorage(context)
+                val doc = storage.stat(path)
+                val directory = File(context.cacheDir, "exports/" + java.util.UUID.randomUUID()).apply {
+                    check(mkdirs())
+                }
+                temporary += directory
+                val file = File(directory, doc.name.replace('/', '_').replace('\\', '_'))
+                storage.input(path).use { input -> file.outputStream().use { input.copyTo(it) } }
+                file
+            }
+        }
+        downloadFiles(context, files, listener)
+    } catch (error: Exception) {
+        Timber.w(error)
+        listener?.onError(context.getString(R.string.library_error))
+    } finally { temporary.forEach { it.deleteRecursively() } }
+}

@@ -55,6 +55,8 @@ class HomeActivity: ComponentActivity() {
     @Inject
     lateinit var prefs: PrefsV2
 
+    @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* Permission result handled — no action needed */ }
@@ -107,6 +109,7 @@ class HomeActivity: ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (library.hasRoots) com.dimowner.audiorecorder.v2.library.LibraryService.request(this)
         if (notificationPermissionCheckPending) {
             notificationPermissionCheckPending = false
             checkNotificationPermission()

@@ -234,5 +234,6 @@ fun copyFile(fileToCopy: FileDescriptor, newFile: File): Boolean {
 }
 
 fun isFileExists(path: String): Boolean {
-    return File(path).exists()
+    // URI access may be temporarily unavailable; never classify it as a lost local file.
+    return path.startsWith("content://") || File(path).exists()
 }
