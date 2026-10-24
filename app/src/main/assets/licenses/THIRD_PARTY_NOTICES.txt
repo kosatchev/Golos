@@ -1,4 +1,4 @@
-Golos 3.0.0-alpha.1 (versionCode 952)
+Golos 3.0.0-alpha.2 (versionCode 953)
 Third-party runtime licenses and notices
 
 androidx.activity:activity-compose:1.13.0: Apache-2.0

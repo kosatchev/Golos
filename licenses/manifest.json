@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "application": "Golos",
-  "versionName": "3.0.0-alpha.1",
-  "versionCode": 952,
+  "versionName": "3.0.0-alpha.2",
+  "versionCode": 953,
   "components": [
     {
       "component": "androidx.activity:activity-compose:1.13.0",
