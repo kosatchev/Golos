@@ -38,7 +38,7 @@ package com.dimowner.audiorecorder.v2.audio
  *
  * At recording stop, call [downsampleToIntArray] to obtain an [IntArray] of at most [targetSize]
  * elements, suitable for persisting as the initial `amps` on a [Record]. This gives the UI an
- * immediate real waveform to display before [DecodeService] replaces it with the fully-decoded
+ * immediate real waveform to display before [WaveformDecodeService] replaces it with the fully-decoded
  * version.
  *
  * **Memory bound:** a single [IntArray] of [HALVING_CAP_MULTIPLIER] × [targetSize] elements.
