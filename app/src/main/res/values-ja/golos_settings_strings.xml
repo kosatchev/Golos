@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">録音をループ再生</string>
+    <string name="player_reset_ab">A–Bをリセット</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">循环播放录音</string>
+    <string name="player_reset_ab">重置 A–B</string>
+</resources>

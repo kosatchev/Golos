@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Повторювати запис</string>
+    <string name="player_reset_ab">Скинути A–B</string>
+</resources>

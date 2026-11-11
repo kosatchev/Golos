@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Aufnahme wiederholen</string>
+    <string name="player_reset_ab">A–B zurücksetzen</string>
+</resources>

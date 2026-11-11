@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Repeteix l’enregistrament</string>
+    <string name="player_reset_ab">Restableix A–B</string>
+</resources>

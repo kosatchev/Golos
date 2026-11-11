@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Зациклить запись</string>
+    <string name="player_reset_ab">Сбросить A–B</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Повтаряне на записа</string>
+    <string name="player_reset_ab">Нулиране на A–B</string>
+</resources>

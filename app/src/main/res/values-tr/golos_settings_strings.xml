@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Kaydı döngüye al</string>
+    <string name="player_reset_ab">A–B aralığını sıfırla</string>
+</resources>

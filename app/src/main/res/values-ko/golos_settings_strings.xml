@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">녹음 반복</string>
+    <string name="player_reset_ab">A–B 초기화</string>
+</resources>

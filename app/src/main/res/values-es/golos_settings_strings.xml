@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Repetir grabación</string>
+    <string name="player_reset_ab">Restablecer A–B</string>
+</resources>

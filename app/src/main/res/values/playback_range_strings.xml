@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Loop recording</string>
+    <string name="player_reset_ab">Reset A–B</string>
+</resources>

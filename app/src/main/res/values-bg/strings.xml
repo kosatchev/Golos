@@ -350,12 +350,12 @@
 	<string name="legacy_app">Стара версия</string>
 	<string name="legacy_app_subtitle">Превключване към стария интерфейс</string>
 	<string name="switch_to_legacy">Превключване към стара версия</string>
-	<string name="new_audio_recorder_available">Налична е нова версия на Audio Recorder</string>
+	<string name="new_audio_recorder_available">Налична е нова версия на Golos</string>
 	<string name="try_new_app_subtitle">Запазва всички ваши записи — позволява да се върнете обратно по всяко време</string>
 	<string name="try_new_app">Опитайте новото приложение</string>
 
 	<string name="about_body"><![CDATA[
-    	<b>Audio Recorder 2026</b><br>
+        <b>Golos</b><br>
 		Версия %s
 	]]></string>
 

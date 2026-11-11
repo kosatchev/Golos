@@ -1,0 +1,4 @@
+<resources>
+    <string name="player_repeat">Lire l’enregistrement en boucle</string>
+    <string name="player_reset_ab">Réinitialiser A–B</string>
+</resources>

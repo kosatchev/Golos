@@ -1,0 +1,21 @@
+<resources>
+    <string name="edit_title">Редактировать аудио</string>
+    <string name="edit_split">Разделить здесь</string>
+    <string name="edit_before">Удалить до</string>
+    <string name="edit_after">Удалить после</string>
+    <string name="edit_restore">Восстановить оригинал</string>
+    <string name="edit_original_suffix">\u0020(оригинал)</string>
+    <string name="edit_confirm">Изменить запись на отметке %1$s? Исходное аудио и расшифровка будут сохранены для восстановления.</string>
+    <string name="edit_restore_help">Восстановить эту запись из первого оригинала? Текущие аудио и расшифровка будут заменены.</string>
+    <string name="edit_working">Редактирование аудио. Оригинал сохраняется…</string>
+    <string name="edit_failed">Не удалось изменить запись. Оригинал сохранён. Проверьте доступ к папке и свободное место.</string>
+    <string name="edit_time_invalid">Укажите время в пределах записи: минуты и секунды 0–59, миллисекунды 0–999</string>
+    <string name="playback_time_hours">Часы</string>
+    <string name="playback_time_minutes">Минуты</string>
+    <string name="playback_time_seconds">Секунды</string>
+    <string name="playback_time_milliseconds">Миллисекунды</string>
+    <string name="transcription_start_failed">Служба распознавания не смогла запуститься. Нажмите значок распознавания для повтора. Подробности есть в журнале.</string>
+    <string name="transcription_diagnostics">Журнал распознавания</string>
+    <string name="edit_cancelling">Отмена…</string>
+    <string name="edit_finishing">Завершение…</string>
+</resources>
