@@ -1,8 +1,15 @@
 {
   "schema_version": 1,
+  "application_license": {
+    "identifier": "Apache-2.0",
+    "path": "LICENCE",
+    "sha256": "8ee04f27535d38116c918582f1c06e960c1f81ccbab94fe129c37c4b61966811",
+    "upstream_copyright": "2019 Dmytro Ponomarenko"
+  },
+  "models": [],
   "application": "Golos",
-  "versionName": "3.0.0-alpha.2",
-  "versionCode": 953,
+  "versionName": "3.0.0-alpha.3",
+  "versionCode": 954,
   "components": [
     {
       "component": "androidx.activity:activity-compose:1.13.0",

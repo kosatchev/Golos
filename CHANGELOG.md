@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-alpha.3 — 2026-11-17
+
+- Bounded waveform sampling and safer service bindings.
+- Audio editing primitives, selection helpers and file recovery utilities.
+
+[Release notes](docs/releases/3.0.0-alpha.3.md)
+
 ## 3.0.0-alpha.2 — 2026-10-24
 
 - Folder-based recording library with Room storage.

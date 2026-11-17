@@ -8,6 +8,9 @@
     "3.0.0-alpha.2": {
       "commit": "f99035c92fdb3a35f22ad5043d18342dbd2fd4ee",
       "code": 953
+    },
+    "3.0.0-alpha.3": {
+      "code": 954
     }
   }
 }
