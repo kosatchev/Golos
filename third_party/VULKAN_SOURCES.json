@@ -1,0 +1,14 @@
+{
+  "Vulkan-Headers": {
+    "revision": "6802bb4733b63ed5efd3adb308a6c885ef180ea1",
+    "archive_sha256": "9044fbb356160e43201dc2094acb44c8a906722a63a35f48fc0f051579db9bb6"
+  },
+  "Vulkan-Hpp": {
+    "revision": "686070155f5ff79b83fa4437e8a6a7549c2ee9c1",
+    "archive_sha256": "eb9832d63f931bec84b23afb115cc3f9837a3f7311235bf828830fdc4d4165b6"
+  },
+  "SPIRV-Headers": {
+    "revision": "496543121ce6419f23d6fa5d7194ba66c36212d2",
+    "archive_sha256": "a9bb9c48713245eacf97cc539b6f1d45405a92d8813f8b82e635f0a085ee9898"
+  }
+}
