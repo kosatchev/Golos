@@ -11,9 +11,26 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
+val selectedSpeechModel = providers.gradleProperty("speechModel").orElse("gigaam").get()
+require(selectedSpeechModel in setOf("gigaam", "parakeet")) {
+    "speechModel must be gigaam or parakeet"
+}
+
 android {
     namespace = "com.dimowner.audiorecorder"
     compileSdk = 37
+    compileSdkMinor = 1
+    ndkVersion = "28.2.13676358"
+    val localNdk = rootProject.file(".toolchains/android-ndk-r28c")
+    if (localNdk.exists()) ndkPath = localNdk.absolutePath
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+    androidResources { noCompress += "gguf" }
 
     defaultConfig {
         applicationId = "com.dimowner.audiorecorder"
@@ -21,6 +38,7 @@ android {
         targetSdk = 37
         versionCode = 954
         versionName = "3.0.0-alpha.3"
+        buildConfigField("String", "SPEECH_MODEL", "\"$selectedSpeechModel\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -33,6 +51,7 @@ android {
 
     buildTypes {
         getByName("release") {
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -43,7 +62,10 @@ android {
 //				mappingFileUploadEnabled true
 //			}
         }
+        // Debug runs on ARM64 devices; release retains all four ABIs, including ChromeOS.
+        @Suppress("ChromeOsAbiSupport")
         getByName("debug") {
+            ndk { abiFilters += "arm64-v8a" }
             isMinifyEnabled = false
             enableUnitTestCoverage = true
             enableAndroidTestCoverage = true
@@ -65,13 +87,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    sourceSets.getByName("main").assets.srcDir("src/$selectedSpeechModel/assets")
     buildFeatures {
         viewBinding = true
         buildConfig = true
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
     }
     packaging {
         resources.excludes.addAll(
@@ -90,10 +110,27 @@ android {
         unitTests {
             // Required for Robolectric to access Android resources
             isIncludeAndroidResources = true
-            all {
-                it.ignoreFailures = false
-            }
         }
+    }
+}
+
+val prepareParakeetModel by tasks.registering(Exec::class) {
+    inputs.file(rootProject.file("scripts/fetch-parakeet-model.py"))
+    outputs.file(file("src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf"))
+    commandLine("python3", rootProject.file("scripts/fetch-parakeet-model.py").absolutePath)
+}
+val prepareGigaamModel by tasks.registering(Exec::class) {
+    inputs.file(rootProject.file("scripts/fetch-gigaam-model.py"))
+    outputs.files(file("src/gigaam/assets/models/gigaam-v3-e2e-rnnt-Q8_0.gguf"),
+        file("src/gigaam/assets/models/gigaam-v3-LICENSE.txt"), file("src/gigaam/assets/models/gigaam-v3-NOTICE.txt"))
+    commandLine("python3", rootProject.file("scripts/fetch-gigaam-model.py").absolutePath)
+}
+tasks.named("preBuild").configure { dependsOn(prepareParakeetModel, prepareGigaamModel) }
+
+// Recreate APKs when switching large model assets; incremental ZIPs can retain freed space.
+tasks.configureEach {
+    if (name.startsWith("package") && (name.endsWith("Debug") || name.endsWith("Release"))) {
+        inputs.property("speechModel", selectedSpeechModel)
     }
 }
 
@@ -164,14 +201,22 @@ val jacocoExcludes = listOf(
     "**/*ComposableSingletons*$*.class",
 )
 
-val jacocoClassDirectories = files(
-    fileTree("${layout.buildDirectory.get().asFile}/tmp/kotlin-classes/debugConfigDebug") {
-        exclude(jacocoExcludes)
-    },
-    fileTree("${layout.buildDirectory.get().asFile}/intermediates/javac/debugConfigDebug") {
-        exclude(jacocoExcludes)
-    },
-)
+// Read compiler output providers so coverage follows AGP's built-in Kotlin layout.
+val jacocoClassDirectories = objects.fileCollection()
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name == "compileDebugConfigDebugKotlin") {
+        jacocoClassDirectories.from(destinationDirectory.map { directory ->
+            directory.asFileTree.matching { exclude(jacocoExcludes) }
+        })
+    }
+}
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    if (name == "compileDebugConfigDebugJavaWithJavac") {
+        jacocoClassDirectories.from(destinationDirectory.map { directory ->
+            directory.asFileTree.matching { exclude(jacocoExcludes) }
+        })
+    }
+}
 
 val jacocoSourceDirectories = files("src/main/java")
 
@@ -248,13 +293,12 @@ kotlin {
 configurations.all {
     resolutionStrategy {
         force("junit:junit:4.13.2")
-        force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
+        force("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
     }
 }
 
 composeCompiler {
     reportsDestination = layout.buildDirectory.dir("compose_compiler")
-    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
 }
 
 dependencies {

@@ -1,5 +1,9 @@
 # Changelog
 
+[Русский](CHANGELOG_RU.md)
+
+Dates below identify source snapshots, not publication dates.
+
 ## 3.0.0-alpha.3 — 2026-11-17
 
 - Bounded waveform sampling and safer service bindings.
@@ -20,4 +24,3 @@
 - Standard Android debug signing for development builds.
 
 [Release notes](docs/releases/3.0.0-alpha.1.md)
-

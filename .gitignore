@@ -31,6 +31,7 @@ captures/
 .cxx/
 .toolchains/
 /.signing/
+/signing/
 __pycache__/
 .pytest_cache/
 .mypy_cache/
@@ -42,6 +43,8 @@ __pycache__/
 *.log
 *.jks
 *.keystore
+*.p12
+*.pfx
 *.orig
 *.rej
 

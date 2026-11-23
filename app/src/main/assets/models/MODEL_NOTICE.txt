@@ -1,0 +1,10 @@
+Parakeet Ultra, Q8_0 GGUF. Model license: CC BY 4.0 (PARAKEET_MODEL_LICENSE).
+Attribution: NVIDIA Parakeet TDT 0.6B v3; Parakeet Ultra by Moondream;
+GGUF conversion and Q8_0 quantization by handy-computer/transcribe.cpp.
+Original: https://huggingface.co/moondream/Parakeet-Ultra
+GGUF: https://huggingface.co/handy-computer/parakeet-ultra-gguf
+Revision: a1539be1b849ea7463b88343e5277b373d0c4ea9
+File: parakeet-ultra-Q8_0.gguf, 740363168 bytes
+SHA256: 007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59
+Application streams PCM to transcribe.cpp. GPU support and segment checkpoint
+callbacks are local runtime changes; the bundled model weights are unmodified.

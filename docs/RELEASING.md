@@ -1,3 +1,5 @@
+[Русский](RELEASING_RU.md)
+
 # GitHub releases
 
 The [Release workflow](../.github/workflows/release.yml) runs unit tests and lint,
@@ -10,8 +12,7 @@ Configure repository Actions secrets `GOLOS_RELEASE_KEYSTORE_BASE64`,
 `GOLOS_RELEASE_KEY_PASSWORD`. Use the existing Golos PKCS12 signing key.
 The public certificate SHA-256 is pinned in the controller and workflow.
 Private signing files remain outside Git and are removed after the build.
-Local release settings use `.signing/release.properties`; the private
-`.signing/` directory is excluded by the repository's `.gitignore`.
+Local signing for this source uses the CI init script; see [Building](BUILDING.md).
 
 Run **Actions → Release → Run workflow** with a version tag, or push that tag.
 The controller reads build flavors, SDK and speech-model support from the selected
