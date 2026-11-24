@@ -59,6 +59,9 @@ fun WaveformComposeView(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val cachedWaveform = remember(state.waveformData, state.isRecording) {
+        if (state.isRecording) null else CachedWaveform(state.waveformData)
+    }
     val viewState = remember {
         mutableStateOf(WaveformViewState(drawLinesArray = floatArrayOf()))
     }
@@ -164,7 +167,10 @@ fun WaveformComposeView(
         drawIntoCanvas { canvas ->
             drawGrid(canvas, size, viewState.value, state, showTimeline, paintState.value)
             drawStartAndEnd(canvas, size, viewState.value, state, paintState.value)
-            drawWaveform(canvas, size, viewState.value, state, paintState.value)
+            if (cachedWaveform != null) cachedWaveform.draw(canvas.nativeCanvas,
+                viewState.value.waveformShiftPx, viewState.value.durationPx, size.width,
+                size.height / 2, size.height / 2 - viewState.value.textIndent, waveformColor)
+            else drawWaveform(canvas, size, viewState.value, state, paintState.value)
             //Draw scrubber
             canvas.nativeCanvas.drawLine(
                 size.width / 2f,

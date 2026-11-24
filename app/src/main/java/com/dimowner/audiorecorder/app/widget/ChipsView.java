@@ -142,7 +142,7 @@ public class ChipsView extends FrameLayout {
 		// Absolute (non-mirrored) gravity keeps each chip's un-translated rest position
 		// anchored to the left regardless of layout direction, so posX/translationX below
 		// can be computed and mirrored consistently for RTL.
-		LayoutParams  lp = new LayoutParams(LayoutParams.WRAP_CONTENT, (int) ROW_HEIGHT, Gravity.LEFT | Gravity.TOP);
+		LayoutParams  lp = new LayoutParams(LayoutParams.WRAP_CONTENT, (int) ROW_HEIGHT, Gravity.START | Gravity.TOP);
 		textView.setLayoutParams(lp);
 		if (checked) {
 			setSelected(context, textView, color);
@@ -235,7 +235,7 @@ public class ChipsView extends FrameLayout {
 	}
 
 	private void setRipple(View view) {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			view.setForeground(RippleUtils.createRippleMaskShape(rippleColor, chipRadius));
 		}
 	}

@@ -3,13 +3,13 @@
     <string name="library_title">Recording storage</string>
     <string name="library_migration_pending">Wait for existing recordings to finish migrating to the current database, then retry.</string>
     <string name="library_private">App folder</string>
-    <string name="library_external">Selected folder</string>
     <string name="library_choose">Choose folder</string>
     <string name="library_all">All recordings</string>
     <string name="library_pending">Not transferred</string>
     <string name="library_tree">Folders</string>
     <string name="library_new_folder">Create folder</string>
     <string name="library_record_here">Save new recordings here</string>
+    <string name="library_recording_folder">Folder for new recordings</string>
     <string name="library_create_folder">Create</string>
     <string name="library_folder_parent">Inside: %1$s</string>
     <string name="library_delete_empty_folder">Delete empty folder</string>
@@ -32,7 +32,6 @@
     <string name="library_transfer_failed">Transfer did not finish. The source has been retained. Check the folder and available space, then retry.</string>
     <string name="library_move">Move to folder</string>
     <string name="library_error">Could not complete the operation. Check folder access, the name and available space.</string>
-    <string name="library_storage_help">Completed recordings are automatically transferred. Existing recordings remain in their current location. Supported files added to the selected folder appear after refresh.</string>
     <string name="library_legacy_blocked">Folder storage requires the current interface.</string>
     <string name="library_expand">Expand or collapse folder</string>
     <string name="library_done">Done</string>

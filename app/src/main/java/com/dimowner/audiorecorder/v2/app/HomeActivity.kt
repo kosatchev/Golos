@@ -18,7 +18,6 @@ package com.dimowner.audiorecorder.v2.app
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -41,11 +40,9 @@ import com.dimowner.audiorecorder.v2.navigation.RecorderNavigationGraph
 import com.dimowner.audiorecorder.v2.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-// Smallest screen width (in dp) that qualifies as a tablet/large screen per Material guidelines.
-// Devices below this threshold are treated as phones and locked to portrait orientation.
-private const val TABLET_MIN_SMALLEST_WIDTH_DP = 600
 
 @AndroidEntryPoint
 class HomeActivity: ComponentActivity() {
@@ -56,6 +53,7 @@ class HomeActivity: ComponentActivity() {
     lateinit var prefs: PrefsV2
 
     @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
+    @Inject lateinit var transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -70,12 +68,10 @@ class HomeActivity: ComponentActivity() {
     private var notificationPermissionCheckPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (resources.configuration.smallestScreenWidthDp < TABLET_MIN_SMALLEST_WIDTH_DP) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         installSplashScreen()
+        if (savedInstanceState == null) receiveAudio(intent)
         setContent {
             val isDark by prefs.isDarkThemeFlow.collectAsState()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -87,6 +83,31 @@ class HomeActivity: ComponentActivity() {
             } else {
                 AppTheme(darkTheme = isDark) { RecorderApp(lifecycleScope) }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveAudio(intent)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun receiveAudio(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return
+        val streams = if (intent.action == Intent.ACTION_SEND_MULTIPLE)
+            intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM).orEmpty()
+        else listOfNotNull(intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM))
+        val uris = streams.ifEmpty {
+            val clips = intent.clipData
+            (0 until (clips?.itemCount ?: 0)).mapNotNull { clips?.getItemAt(it)?.uri }
+        }.filter { it.scheme == "content" }.distinct()
+        if (uris.isEmpty()) return
+        try {
+            com.dimowner.audiorecorder.v2.library.AudioImportService.request(this, ArrayList(uris))
+        } catch (error: RuntimeException) {
+            timber.log.Timber.w(error)
+            android.widget.Toast.makeText(this, com.dimowner.audiorecorder.R.string.import_failed, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -109,6 +130,9 @@ class HomeActivity: ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (transcription.hasPending()) com.dimowner.audiorecorder.v2.transcription.TranscriptionService.request(this@HomeActivity)
+        }
         if (library.hasRoots) com.dimowner.audiorecorder.v2.library.LibraryService.request(this)
         if (notificationPermissionCheckPending) {
             notificationPermissionCheckPending = false

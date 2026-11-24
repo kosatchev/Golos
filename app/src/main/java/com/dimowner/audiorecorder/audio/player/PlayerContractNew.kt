@@ -33,6 +33,10 @@ interface PlayerContractNew {
 	}
 
 	interface Player {
+        /** Optional V2 interval support; legacy player implementations retain whole-file playback. */
+        fun setPlaybackInterval(interval: com.dimowner.audiorecorder.v2.audio.PlaybackInterval?) {}
+        fun getPlaybackInterval(): com.dimowner.audiorecorder.v2.audio.PlaybackInterval? = null
+
 		fun addPlayerCallback(callback: PlayerCallback)
 		fun removePlayerCallback(callback: PlayerCallback): Boolean
 		fun play(filePath: String)

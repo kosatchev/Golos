@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Запис</string>
+    <string name="settings_files">Файли</string>
+    <string name="settings_appearance">Вигляд і поведінка</string>
+    <string name="settings_maintenance">Обслуговування</string>
+    <string name="settings_start">Почати користуватися застосунком</string>
+    <string name="settings_restore_recording">Відновити рекомендовані налаштування запису</string>
+    <string name="settings_not_set">Не задано</string>
+    <string name="settings_hours">Години</string>
+    <string name="settings_minutes">Хвилини</string>
+    <string name="settings_duration_invalid">Години: 0–23, хвилини: 0–59. Тривалість має бути не меншою за одну хвилину.</string>
+    <string name="settings_storage">Місце зберігання</string>
+    <string name="settings_storage_folder">Папка записів</string>
+    <string name="settings_storage_internal">У застосунку</string>
+    <string name="settings_storage_external">Вибрана папка</string>
+    <string name="settings_source_default">Android вибирає джерело звуку.</string>
+    <string name="settings_source_mic">Запис із мікрофона пристрою або підключеної гарнітури.</string>
+    <string name="settings_source_voice">Обробка для голосового зв’язку; результат залежить від пристрою.</string>
+    <string name="settings_source_raw">Без обробки, якщо пристрій підтримує.</string>
+    <string name="settings_source_system">Звук з інших застосунків, які дозволяють захоплення. Android запитує дозвіл перед записом.</string>
+    <string name="settings_duration_limit">Обмеження тривалості</string>
+    <string name="settings_name_count">Порядковий номер</string>
+    <string name="settings_name_date">Дата й час</string>
+    <string name="settings_name_us">Дата: формат США</string>
+    <string name="settings_name_iso">Дата: формат ISO</string>
+    <string name="settings_name_long">Дата: довгий формат</string>
+    <string name="settings_name_timestamp">Часова мітка</string>
+    <string name="settings_name_custom">Власний шаблон</string>
     <string name="player_repeat">Повторювати запис</string>
     <string name="player_reset_ab">Скинути A–B</string>
 </resources>

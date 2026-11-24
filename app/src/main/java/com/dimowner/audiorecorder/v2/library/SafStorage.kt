@@ -1,10 +1,10 @@
 package com.dimowner.audiorecorder.v2.library
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.File
 import java.io.IOException
@@ -23,11 +23,11 @@ class SafStorage(private val context: Context) {
     private val resolver get() = context.contentResolver
 
     fun rootDocument(tree: String): String = DocumentsContract.buildDocumentUriUsingTree(
-        Uri.parse(tree), DocumentsContract.getTreeDocumentId(Uri.parse(tree)),
+        tree.toUri(), DocumentsContract.getTreeDocumentId(tree.toUri()),
     ).toString()
 
     fun children(folder: String): List<LibraryDocument> {
-        val uri = Uri.parse(folder)
+        val uri = folder.toUri()
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(uri))
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -35,7 +35,7 @@ class SafStorage(private val context: Context) {
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
         )
         val result = mutableListOf<LibraryDocument>()
-        val cursor = resolver.query(children, projection, null, null, null) ?: throw IOException("Folder unavailable")
+        val cursor = resolver.query(children, projection, android.os.Bundle.EMPTY, null) ?: throw IOException("Folder unavailable")
         cursor.use {
             while (it.moveToNext()) {
                 result += LibraryDocument(
@@ -48,20 +48,20 @@ class SafStorage(private val context: Context) {
     }
 
     fun create(folder: String, mime: String, name: String): String =
-        DocumentsContract.createDocument(resolver, Uri.parse(folder), mime, name)?.toString()
+        DocumentsContract.createDocument(resolver, folder.toUri(), mime, name)?.toString()
             ?: throw IOException("Cannot create document")
 
     fun rename(uri: String, name: String): String =
-        DocumentsContract.renameDocument(resolver, Uri.parse(uri), name)?.toString()
+        DocumentsContract.renameDocument(resolver, uri.toUri(), name)?.toString()
             ?: throw IOException("Cannot rename document")
 
-    fun delete(uri: String): Boolean = DocumentsContract.deleteDocument(resolver, Uri.parse(uri))
+    fun delete(uri: String): Boolean = DocumentsContract.deleteDocument(resolver, uri.toUri())
 
     fun stat(path: String): LibraryDocument {
-        val cursor = resolver.query(Uri.parse(path), arrayOf(
+        val cursor = resolver.query(path.toUri(), arrayOf(
             DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE,
             DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-        ), null, null, null) ?: throw IOException("Document provider unavailable")
+        ), android.os.Bundle.EMPTY, null) ?: throw IOException("Document provider unavailable")
         return cursor.use {
             if (!it.moveToFirst()) throw java.io.FileNotFoundException(path)
             LibraryDocument(path, it.getString(0) ?: "", it.getString(1) ?: "", it.getLong(2), it.getLong(3))
@@ -69,12 +69,12 @@ class SafStorage(private val context: Context) {
     }
 
     fun input(path: String): InputStream = if (path.startsWith("content://")) {
-        resolver.openInputStream(Uri.parse(path)) ?: throw IOException("File unavailable")
+        resolver.openInputStream(path.toUri()) ?: throw IOException("File unavailable")
     } else File(path).inputStream()
 
     fun copy(source: String, destination: String, checkCancelled: () -> Unit = {}) {
         input(source).use { input ->
-            (resolver.openOutputStream(Uri.parse(destination), "wt") ?: throw IOException("Cannot write file")).use {
+            (resolver.openOutputStream(destination.toUri(), "wt") ?: throw IOException("Cannot write file")).use {
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
                     checkCancelled()
@@ -93,7 +93,8 @@ class SafStorage(private val context: Context) {
     fun metadata(doc: LibraryDocument): AudioMetadata {
         val extractor = MediaExtractor()
         try {
-            extractor.setDataSource(context, Uri.parse(doc.uri), null)
+            if (isDocumentPath(doc.uri)) extractor.setDataSource(context, doc.uri.toUri(), null)
+            else extractor.setDataSource(doc.uri)
             val track = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
                 .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
                 ?: throw IOException("No supported audio track")
@@ -102,7 +103,8 @@ class SafStorage(private val context: Context) {
             if (duration <= 0) {
                 val retriever = MediaMetadataRetriever()
                 try {
-                    retriever.setDataSource(context, Uri.parse(doc.uri))
+                    if (isDocumentPath(doc.uri)) retriever.setDataSource(context, doc.uri.toUri())
+                    else retriever.setDataSource(doc.uri)
                     duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
                 } finally { retriever.release() }
             }
@@ -114,7 +116,7 @@ class SafStorage(private val context: Context) {
     companion object {
         fun identity(path: String): String {
             if (!isDocumentPath(path)) return path
-            val uri = Uri.parse(path)
+            val uri = path.toUri()
             return try { "${uri.authority}:${DocumentsContract.getDocumentId(uri)}" } catch (_: IllegalArgumentException) { path }
         }
         val extensions = setOf("m4a", "wav", "3gp", "3gpp", "amr", "mp3", "ogg", "flac", "aac", "opus", "mp4")

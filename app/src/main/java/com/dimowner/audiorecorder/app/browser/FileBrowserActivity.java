@@ -36,7 +36,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.window.OnBackInvokedCallback;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.R;
@@ -52,7 +53,7 @@ import java.util.List;
  * Created on 30.05.2020.
  * @author Dimowner
  */
-public class FileBrowserActivity extends Activity implements FileBrowserContract.View, View.OnClickListener {
+public class FileBrowserActivity extends ComponentActivity implements FileBrowserContract.View, View.OnClickListener {
 
 	public static final int REQ_CODE_READ_EXTERNAL_STORAGE_LOAD_PUBLIC_DIR = 466;
 
@@ -68,7 +69,6 @@ public class FileBrowserActivity extends Activity implements FileBrowserContract
 
 	private FileBrowserAdapter adapter;
 
-	private OnBackInvokedCallback backInvokedCallback;
 
 	public static Intent getStartIntent(Context context) {
 		return new Intent(context, FileBrowserActivity.class);
@@ -82,13 +82,12 @@ public class FileBrowserActivity extends Activity implements FileBrowserContract
 
 		AndroidUtils.applyWindowInsets(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			backInvokedCallback = () -> {
+		getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+			@Override public void handleOnBackPressed() {
 				ARApplication.getInjector().releaseFileBrowserPresenter();
 				finish();
-			};
-			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, backInvokedCallback);
-		}
+			}
+		});
 		ImageButton btnBack = findViewById(R.id.btn_back);
 		btnBack.setOnClickListener(v -> {
 			ARApplication.getInjector().releaseFileBrowserPresenter();
@@ -165,16 +164,8 @@ public class FileBrowserActivity extends Activity implements FileBrowserContract
 	@Override
 	protected void onDestroy() {
 		super.onDestroy();
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
-		}
 	}
 
-	@Override
-	public void onBackPressed() {
-		super.onBackPressed();
-		ARApplication.getInjector().releaseFileBrowserPresenter();
-	}
 
 	@Override
 	public void onClick(View v) {
@@ -296,7 +287,7 @@ public class FileBrowserActivity extends Activity implements FileBrowserContract
 	}
 
 	private boolean checkStoragePermissionImport(int code) {
-		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 					&& checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 				requestPermissions(
@@ -312,7 +303,8 @@ public class FileBrowserActivity extends Activity implements FileBrowserContract
 
 	@Override
 	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-		if (requestCode == REQ_CODE_READ_EXTERNAL_STORAGE_LOAD_PUBLIC_DIR && grantResults.length > 0
+		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+		if (requestCode == REQ_CODE_READ_EXTERNAL_STORAGE_LOAD_PUBLIC_DIR && grantResults.length > 1
 				&& grantResults[0] == PackageManager.PERMISSION_GRANTED
 				&& grantResults[1] == PackageManager.PERMISSION_GRANTED) {
 			presenter.selectPublicDir(getApplicationContext());

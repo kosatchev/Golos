@@ -16,20 +16,21 @@
 	<string name="version">Versión %s</string>
 
 	<plurals name="years">
-		<item quantity="one">año</item>
-		<item quantity="other">años</item>
+		<item quantity="one">%daño</item>
+		<item quantity="other">%daños</item>
+			<item quantity="many">%daños</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">día</item>
-		<item quantity="other">días</item>
+		<item quantity="one">%ddía</item>
+		<item quantity="other">%ddías</item>
+			<item quantity="many">%ddías</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">Grabación \'%1$s\' eliminada permanentemente</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">Grabación \'%1$s\' movida a la Papelera</string>
 	<!-- Confirmation for sending to trash multiple records. -->
-	<string name="msg_few_recordings_moved_to_trash">%1$d de %2$d grabaciones movidas a la Papelera</string>
+	<string name="msg_few_recordings_moved_to_trash">A la papelera: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">Error al mover la grabación a la Papelera</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -47,7 +48,6 @@
 	<string name="msg_save_recording_failed">Error al guardar la grabación.</string>
 	<string name="msg_not_enough_storage_space">No hay suficiente espacio de almacenamiento. Libere espacio e inténtelo de nuevo.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">Error en la operación del archivo. Por favor intente nuevamente.</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">El nombre no puede estar vacío</string>
     <!-- Permission Messages -->
@@ -58,11 +58,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">Operación fallida</string>
 
-    <string name="recording_duration">Duración de grabación</string>
-    <string name="recording_duration_subtitle">Iniciar automticamente un nuevo archivo de grabacin al alcanzar este lmite</string>
     <string name="new_recording_part_started">Nueva parte de grabación iniciada</string>
-    <string name="duration_picker_hint">Ingrese horas y minutos</string>
-    <string name="error_duration_at_least_one_minute">La duración debe ser de al menos 1 minuto</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">No se recomiendan grabaciones de más de 2 horas ya que podría perder todo el progreso grabado si ocurre un error</string>
 
@@ -87,10 +83,12 @@
 	<plurals name="delete_selected_records">
 		<item quantity="one">¿Mover a la papelera %d grabación seleccionada?</item>
 		<item quantity="other">¿Mover a la papelera %d grabaciones seleccionadas?</item>
+			<item quantity="many">¿Mover a la papelera %d grabaciones seleccionadas?</item>
 	</plurals>
 	<plurals name="download_selected_records">
 		<item quantity="one">¿Copiar %d grabación seleccionada al directorio \'Descargas\'?</item>
 		<item quantity="other">¿Copiar %d grabaciones seleccionadas al directorio \'Descargas\'?</item>
+			<item quantity="many">¿Copiar %d grabaciones seleccionadas al directorio \'Descargas\'?</item>
 	</plurals>
 	<string name="start_recording">Iniciar grabación</string>
 	<string name="recording_feature_disabled">Función de grabación desactivada</string>
@@ -108,7 +106,7 @@
 	<string name="recording_paused">Pausado</string>
 	<string name="playback">Reproducción: %s</string>
 	<string name="empty">Vacío</string>
-	<string name="items_selected"> %d seleccionados</string>
+	<string name="items_selected">Selección: %d</string>
 	<string name="no_records">No hay grabaciones</string>
 	<string name="no_bookmarks">No hay audios marcados</string>
 	<string name="bookmarks">Marcadores</string>
@@ -116,6 +114,7 @@
 	<plurals name="share_records_count">
 		<item quantity="one">Compartir %d grabación</item>
 		<item quantity="other">Compartir %d grabaciones</item>
+			<item quantity="many">Compartir %d grabaciones</item>
 	</plurals>
 	<string name="import_progress">Importar archivo de audio&#8230;</string>
 	<string name="btn_import">Importar</string>
@@ -129,7 +128,6 @@
 	<string name="restore">Restaurar</string>
 	<string name="info">Información</string>
 	<string name="rename">Renombrar</string>
-	<string name="dont_ask_again">No preguntar nuevamente</string>
 	<string name="dont_show_next_time">No mostrar la próxima vez</string>
 	<string name="open_with">Abrir con&#8230;</string>
 	<string name="save_as">Guardar como&#8230;</string>
@@ -137,22 +135,24 @@
 	<plurals name="downloading_success_count">
 		<item quantity="one">%d grabación copiada exitosamente</item>
 		<item quantity="other">%d grabaciones copiadas exitosamente</item>
+			<item quantity="many">%d grabaciones copiadas exitosamente</item>
 	</plurals>
 	<plurals name="move_records_success_count">
 		<item quantity="one">%d grabación movida exitosamente</item>
 		<item quantity="other">%d grabaciones movidas exitosamente</item>
+			<item quantity="many">%d grabaciones movidas exitosamente</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d grabaciones copiadas exitosamente y %2$d fallaron al copiar</string>
-	<string name="moving_records_success_and_fail_count">%1$d grabaciones movidas exitosamente y %2$d fallaron al mover</string>
 	<string name="downloading_success">%s copiada al directorio de \'Descargas\'</string>
 	<string name="move_record_success">%s movida al directorio privado de la app</string>
 	<plurals name="downloading_failed_count">
 		<item quantity="one">Error al copiar %d grabación</item>
 		<item quantity="other">Error al copiar %d grabaciones</item>
+			<item quantity="many">Error al copiar %d grabaciones</item>
 	</plurals>
 	<plurals name="move_records_failed_count">
 		<item quantity="one">Error al mover %d grabación</item>
 		<item quantity="other">Error al mover %d grabaciones</item>
+			<item quantity="many">Error al mover %d grabaciones</item>
 	</plurals>
 	<string name="record_will_be_copied_into_downloads">La grabación se copiará al directorio de \'Descargas\'</string>
 	<string name="record_name_will_be_copied_into_downloads">La grabación \'%s\' se copiará al directorio de \'Descargas\'</string>
@@ -194,9 +194,7 @@
 	<string name="rec_description">Descripción</string>
 	<string name="rec_description_hint">Añadir una descripción para esta grabación</string>
 	<string name="edit_description">Editar descripción</string>
-	<string name="add_description">Añadir descripción</string>
 	<string name="write_description_into_file">Escribir descripción en el archivo de audio</string>
-	<string name="save_description_to_file">También guardar en el archivo de audio</string>
 	<string name="msg_saved_successfully">Guardado correctamente</string>
 	<string name="naming">Nombrado:</string>
 	<string name="private_dir_warning">Las grabaciones se guardarán en el directorio privado de la app que no es visible para otras apps</string>
@@ -211,15 +209,13 @@
 	<string name="not_found_in_the_app">No encontrado en la app</string>
 	<string name="in_trash">En la Papelera</string>
 
-    <string name="recording_settings">Configuración de grabaciones</string>
-
     <string name="today">Hoy</string>
 	<string name="yesterday">Ayer</string>
 
 	<string name="btn_save">Guardar</string>
 	<string name="btn_cancel">Cancelar</string>
 	<string name="btn_yes">Sí</string>
-	<string name="btn_ok">Ok</string>
+	<string name="btn_ok">OK</string>
 	<string name="btn_got_it">Entendido</string>
 	<string name="btn_no">No</string>
 	<string name="btn_play">Reproducir</string>
@@ -230,7 +226,6 @@
 	<string name="btn_get_started">Comenzar</string>
 	<string name="btn_apply">Aplicar</string>
 	<string name="btn_reset">Reiniciar</string>
-	<string name="btn_recommended">Recomendado</string>
     <string name="btn_dismiss">Descartar</string>
     <string name="view">Ver</string>
 	<string name="view_records">Ver grabaciones</string>
@@ -249,14 +244,14 @@
 
 	<string name="info_frequency">La <b>frecuencia de muestreo</b> es el número de muestras de audio por segundo.
 		\n<b>48kHz</b> es la frecuencia usada para DVDs.
-		\n<b>44,1kHz</b> es la frecuencia de los CDs de Audio. <b>(recomendado)</b>
+		\n<b>44,1kHz</b> es la frecuencia de los CD de Audio. <b>(recomendado)</b>
 		\n<b>22kHz</b> frecuencia popular para tasas de bits bajas como 64 kbps.
 		\n <b>8kHz</b> tiene menor ancho de banda que un sistema telefónico moderno. No apto para tareas de grabación serias.
 		</string>
 
 	<string name="info_frequency_header_html"><![CDATA[<b>Frecuencia de muestreo</b> es el número de muestras de audio por segundo.]]></string>
 	<string name="info_frequency_48khz_html"><![CDATA[<b>48kHz</b> es la frecuencia usada para DVDs.]]></string>
-	<string name="info_frequency_44_1khz_html"><![CDATA[<b>44,1kHz</b> es la frecuencia de los CDs de Audio. <b>(recomendado)</b>]]></string>
+	<string name="info_frequency_44_1khz_html"><![CDATA[<b>44,1kHz</b> es la frecuencia de los CD de Audio. <b>(recomendado)</b>]]></string>
 	<string name="info_frequency_22khz_html"><![CDATA[<b>22kHz</b> frecuencia popular para tasas de bits bajas como 64 kbps.]]></string>
 	<string name="info_frequency_8khz_html"><![CDATA[<b>8kHz</b> tiene menor ancho de banda que un sistema telefónico moderno. No apto para tareas de grabación serias.]]></string>
 
@@ -307,7 +302,7 @@
 	<string name="info_sample_rate_16k"><b>16kHz</b> es mejor que 8kHz.</string>
 	<string name="info_sample_rate_22k"><b>22kHz</b> es una frecuencia popular para tasas de bits bajas como 64 kbps.</string>
 	<string name="info_sample_rate_32k"><b>32kHz</b> es un poco mejor que 22kHz.</string>
-	<string name="info_sample_rate_44k"><b>44.1kHz</b> es la frecuencia de los CDs de Audio. <b>(recomendado)</b></string>
+	<string name="info_sample_rate_44k"><b>44.1kHz</b> es la frecuencia de los CD de Audio. <b>(recomendado)</b></string>
 	<string name="info_sample_rate_48k"><b>48kHz</b> es la frecuencia usada para DVDs.</string>
 	<string name="recording_format">Formato de grabación:</string>
 	<string name="bitrate">Tasa de bits:</string>
@@ -322,7 +317,11 @@
 	<string name="records_location">Ubicación de grabaciones:\n%s</string>
 	<string name="feature_not_available_in_android_10">Esta característica ya no está disponible de Android 10 hacia arriba.</string>
 	<string name="size">%s Mb</string>
-	<string name="move_records">Mover %d grabaciones</string>
+	<plurals name="move_records">
+        <item quantity="one">Mover %d grabación</item>
+        <item quantity="other">Mover %d grabaciones</item>
+        <item quantity="many">Mover %d grabaciones</item>
+    </plurals>
 
 	<string name="error_unknown">Error inesperado</string>
 	<string name="error_cant_create_file">No se puede crear el archivo</string>
@@ -337,8 +336,6 @@
 	<string name="error_permission_denied">Permiso denegado</string>
 	<string name="error_process_waveform">No se puede dibujar la onda de audio</string>
 	<string name="error_lost_records">Algunas de tus grabaciones fueron movidas o eliminadas</string>
-	<string name="local_storage_info_title">Las grabaciones se almacenan en el dispositivo</string>
-	<string name="local_storage_info_message">Las grabaciones no se respaldan en la nube. Eliminar la aplicación o sus datos las borrará permanentemente.</string>
 	<string name="broken_record_title">Grabación interrumpida</string>
 	<string name="broken_record_message">La grabación \'%s\' fue interrumpida (posiblemente debido a un reinicio del dispositivo) y su archivo puede estar dañado. ¿Desea intentar restaurarla?</string>
 	<string name="btn_restore">Restaurar</string>
@@ -452,7 +449,7 @@
     <string name="status_recording_paused">Grabación en pausa</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Volver</string>
-    <string name="dropdown_menu">Menú</string>
+    <string name="golos_dropdown_menu">Menú</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Editar formato de nombre</string>

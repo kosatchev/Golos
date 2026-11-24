@@ -15,11 +15,9 @@
   ~  limitations under the License.
   -->
 
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-				 tools:viewBindingIgnore="true"
-				 android:layout_width="match_parent"
-				 android:layout_height="match_parent"
-				 xmlns:tools="http://schemas.android.com/tools">
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+       xmlns:tools="http://schemas.android.com/tools"
+       tools:viewBindingIgnore="true">
 
 	<androidx.recyclerview.widget.RecyclerView
 			android:id="@+id/recycler_view"
@@ -293,7 +291,7 @@
 						android:textColor="@color/text_primary_light"
 						android:layout_marginStart="@dimen/spacing_small"
 						android:textSize="@dimen/text_normal"
-						android:text="00:00"/>
+						android:text="@string/time_zero"/>
 
 				<TextView
 						android:id="@+id/txt_name"
@@ -413,4 +411,4 @@
 		</LinearLayout>
 	</com.dimowner.audiorecorder.app.widget.TouchLayout>
 
-</FrameLayout>
+</merge>

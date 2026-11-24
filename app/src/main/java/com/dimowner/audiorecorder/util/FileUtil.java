@@ -25,7 +25,6 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
-import android.util.Log;
 import android.webkit.MimeTypeMap;
 
 import com.dimowner.audiorecorder.AppConstants;
@@ -328,22 +327,14 @@ public class FileUtil {
 				return 0;
 		}
 		StatFs fsi = new StatFs(f.getPath());
-		if (Build.VERSION.SDK_INT >= 18) {
-			return fsi.getBlockSizeLong() * fsi.getAvailableBlocksLong();
-		} else {
-			return fsi.getBlockSize() * (long) fsi.getAvailableBlocks();
-		}
+		return fsi.getBlockSizeLong() * fsi.getAvailableBlocksLong();
 	}
 
 	public static long getAvailableInternalMemorySize(Context context) throws IllegalArgumentException {
 		File file = context.getExternalFilesDir(Environment.DIRECTORY_MUSIC);
 		if (file != null) {
 			StatFs fsi = new StatFs(file.getAbsolutePath());
-			if (Build.VERSION.SDK_INT >= 18) {
-				return fsi.getBlockSizeLong() * fsi.getAvailableBlocksLong();
-			} else {
-				return fsi.getBlockSize() * (long) fsi.getAvailableBlocks();
-			}
+			return fsi.getBlockSizeLong() * fsi.getAvailableBlocksLong();
 		} else {
 			return 0;
 		}
@@ -354,11 +345,7 @@ public class FileUtil {
 //			TODO: deprecated fix this
 			File path = Environment.getExternalStorageDirectory();
 			StatFs fsi = new StatFs(path.getPath());
-			if (Build.VERSION.SDK_INT >= 18) {
-				return fsi.getBlockSizeLong() * fsi.getAvailableBlocksLong();
-			} else {
-				return fsi.getBlockSize() * (long) fsi.getAvailableBlocks();
-			}
+			return fsi.getBlockSizeLong() * fsi.getAvailableBlocksLong();
 		} else {
 			return 0;
 		}
@@ -378,28 +365,28 @@ public class FileUtil {
 	public static File createFile(File path, String fileName) {
 		if (path != null) {
 			createDir(path);
-			Log.d(LOG_TAG, "createFile path = " + path.getAbsolutePath() + " fileName = " + fileName);
+			Timber.tag(LOG_TAG).d("createFile path = %s fileName = %s", path.getAbsolutePath(), fileName);
 			File file = new File(path, fileName);
 			//Create file if need.
 			if (!file.exists()) {
 				try {
 					if (file.createNewFile()) {
-						Log.i(LOG_TAG, "The file was successfully created! - " + file.getAbsolutePath());
+						Timber.tag(LOG_TAG).i("The file was successfully created! - %s", file.getAbsolutePath());
 					} else {
-						Log.i(LOG_TAG, "The file exist! - " + file.getAbsolutePath());
+						Timber.tag(LOG_TAG).i("The file exist! - %s", file.getAbsolutePath());
 					}
 				} catch (IOException e) {
-					Log.e(LOG_TAG, "Failed to create the file.", e);
+					Timber.tag(LOG_TAG).e(e, "%s", "Failed to create the file.");
 					return null;
 				}
 			} else {
-				Log.e(LOG_TAG, "File already exists!! Please rename file!");
-				Log.i(LOG_TAG, "Renaming file");
+				Timber.tag(LOG_TAG).e("%s", "File already exists!! Please rename file!");
+				Timber.tag(LOG_TAG).i("%s", "Renaming file");
 //				TODO: Find better way to rename file.
 				return createFile(path, "1" + fileName);
 			}
 			if (!file.canWrite()) {
-				Log.e(LOG_TAG, "The file can not be written.");
+				Timber.tag(LOG_TAG).e("%s", "The file can not be written.");
 			}
 			return file;
 		} else {
@@ -412,20 +399,20 @@ public class FileUtil {
 			if (!dir.exists()) {
 				try {
 					if (dir.mkdirs()) {
-						Log.d(LOG_TAG, "Dirs are successfully created");
+						Timber.tag(LOG_TAG).d("%s", "Dirs are successfully created");
 						return dir;
 					} else {
-						Log.e(LOG_TAG, "Dirs are NOT created! Please check permission write to external storage!");
+						Timber.tag(LOG_TAG).e("%s", "Dirs are NOT created! Please check permission write to external storage!");
 					}
 				} catch (Exception e) {
 					Timber.e(e);
 				}
 			} else {
-				Log.d(LOG_TAG, "Dir already exists");
+				Timber.tag(LOG_TAG).d("%s", "Dir already exists");
 				return dir;
 			}
 		}
-		Log.e(LOG_TAG, "File is null or unable to create dirs");
+		Timber.tag(LOG_TAG).e("%s", "File is null or unable to create dirs");
 		return null;
 	}
 
@@ -438,11 +425,11 @@ public class FileUtil {
 	 */
 	public static boolean writeImage(File file, Bitmap bitmap, int quality) {
 		if (!file.canWrite()) {
-			Log.e(LOG_TAG, "The file can not be written.");
+			Timber.tag(LOG_TAG).e("%s", "The file can not be written.");
 			return false;
 		}
 		if (bitmap == null) {
-			Log.e(LOG_TAG, "Failed to write! bitmap is null.");
+			Timber.tag(LOG_TAG).e("%s", "Failed to write! bitmap is null.");
 			return false;
 		}
 		try {
@@ -454,9 +441,9 @@ public class FileUtil {
 			}
 			fos.close();
 		} catch (FileNotFoundException e) {
-			Log.e(LOG_TAG, "File not found: " + e.getMessage());
+			Timber.tag(LOG_TAG).e(e, "File not found: %s", e.getMessage());
 		} catch (IOException e) {
-			Log.e(LOG_TAG, "Error accessing file: " + e.getMessage());
+			Timber.tag(LOG_TAG).e(e, "Error accessing file: %s", e.getMessage());
 		}
 		return false;
 	}
@@ -472,11 +459,11 @@ public class FileUtil {
 			File file = new File(Environment.getExternalStorageDirectory(), dirName);
 			if (isExternalStorageReadable() && isExternalStorageWritable()) {
 //				if (!file.exists() && !file.mkdirs()) {
-//					Log.e(LOG_TAG, "Directory " + file.getAbsolutePath() + " was not created");
+//					Timber.tag(LOG_TAG).e("%s", "Directory " + file.getAbsolutePath() + " was not created");
 //				}
 				createDir(file);
 			} else {
-				Log.e(LOG_TAG, "External storage are not readable or writable");
+				Timber.tag(LOG_TAG).e("%s", "External storage are not readable or writable");
 			}
 			return file;
 		} else {
@@ -515,7 +502,7 @@ public class FileUtil {
 		File file = new File(Environment.getExternalStoragePublicDirectory(
 				Environment.DIRECTORY_MUSIC), albumName);
 		if (!file.mkdirs()) {
-			Log.e(LOG_TAG, "Directory not created");
+			Timber.tag(LOG_TAG).e("%s", "Directory not created");
 		}
 		return file;
 	}
@@ -525,7 +512,7 @@ public class FileUtil {
 		if (file != null) {
 			File f = new File(file, albumName);
 			if (!f.exists() && !f.mkdirs()) {
-				Log.e(LOG_TAG, "Directory not created");
+				Timber.tag(LOG_TAG).e("%s", "Directory not created");
 			} else {
 				return f;
 			}
@@ -537,9 +524,9 @@ public class FileUtil {
 		if (!file.exists()) {
 			return false;
 		}
-		Timber.v("old File: " + file.getAbsolutePath());
+		Timber.v("old File: %s", file.getAbsolutePath());
 		File renamed = new File(file.getParentFile().getAbsolutePath() + File.separator + newName + AppConstants.EXTENSION_SEPARATOR + extension);
-		Timber.v("new File: " + renamed.getAbsolutePath());
+		Timber.v("new File: %s", renamed.getAbsolutePath());
 
 		if (!file.renameTo(renamed)) {
 			if (!file.renameTo(renamed)) {
@@ -553,8 +540,8 @@ public class FileUtil {
 		if (!file.exists()) {
 			return false;
 		}
-		Timber.v("old File: " + file.getAbsolutePath());
-		Timber.v("new File: " + renamed.getAbsolutePath());
+		Timber.v("old File: %s", file.getAbsolutePath());
+		Timber.v("new File: %s", renamed.getAbsolutePath());
 
 		if (!file.renameTo(renamed)) {
 			if (!file.renameTo(renamed)) {
@@ -578,7 +565,7 @@ public class FileUtil {
 		if (deleteRecursivelyDirs(file)) {
 			return true;
 		}
-		Log.e(LOG_TAG, "Failed to delete directory: " + file.getAbsolutePath());
+		Timber.tag(LOG_TAG).e("Failed to delete directory: %s", file.getAbsolutePath());
 		return false;
 	}
 
@@ -598,7 +585,7 @@ public class FileUtil {
 			if (ok) {
 				ok = file.delete();
 				if (ok) {
-					Log.d(LOG_TAG, "File deleted: " + file.getAbsolutePath());
+					Timber.tag(LOG_TAG).d("File deleted: %s", file.getAbsolutePath());
 				}
 			}
 			return ok;

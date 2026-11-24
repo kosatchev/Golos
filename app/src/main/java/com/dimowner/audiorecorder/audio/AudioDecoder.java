@@ -56,7 +56,7 @@ public class AudioDecoder {
 
 	private Context documentContext;
 	private Uri documentUri;
-    private long documentSize;
+	private long documentSize;
 	private long duration;
 	private static final String TRASH_EXT = "del";
 
@@ -71,7 +71,7 @@ public class AudioDecoder {
 			if (!file.exists()) {
 				throw new java.io.FileNotFoundException(fileName);
 			}
-			String name = file.getName().toLowerCase();
+			String name = file.getName().toLowerCase(java.util.Locale.ROOT);
 			String[] components = name.split("\\.");
 			if (components.length < 2) {
 				throw new IOException();
@@ -86,19 +86,19 @@ public class AudioDecoder {
 		}
 	}
 
-    public static void decode(Context context, String path, AudioDecodingListener listener) {
-        if (!path.startsWith("content://")) { decode(path, listener); return; }
-        try {
-            AudioDecoder decoder = new AudioDecoder();
-            decoder.documentContext = context.getApplicationContext();
-            decoder.documentUri = Uri.parse(path);
-            try (android.database.Cursor cursor = context.getContentResolver().query(decoder.documentUri,
-                    new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) {
-                if (cursor != null && cursor.moveToFirst()) decoder.documentSize = cursor.getLong(0);
-            }
-            decoder.decodeFile(new File("document.wav"), listener, QUEUE_INPUT_BUFFER_EFFECTIVE);
-        } catch (Exception error) { listener.onError(error); }
-    }
+	public static void decode(Context context, String path, AudioDecodingListener listener) {
+		if (!path.startsWith("content://")) { decode(path, listener); return; }
+		try {
+			AudioDecoder decoder = new AudioDecoder();
+			decoder.documentContext = context.getApplicationContext();
+			decoder.documentUri = Uri.parse(path);
+			try (android.database.Cursor cursor = context.getContentResolver().query(decoder.documentUri,
+					new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) {
+				if (cursor != null && cursor.moveToFirst()) decoder.documentSize = cursor.getLong(0);
+			}
+			decoder.decodeFile(new File("document.wav"), listener, QUEUE_INPUT_BUFFER_EFFECTIVE);
+		} catch (Exception error) { listener.onError(error); }
+	}
 
 	private int calculateSamplesPerFrame() {
 		return (int)(sampleRate / dpPerSec);
@@ -111,8 +111,8 @@ public class AudioDecoder {
 		MediaFormat format = null;
 		int i;
 
-        if (documentUri != null) extractor.setDataSource(documentContext, documentUri, null);
-        else extractor.setDataSource(mInputFile.getPath());
+		if (documentUri != null) extractor.setDataSource(documentContext, documentUri, null);
+		else extractor.setDataSource(mInputFile.getPath());
 		int numTracks = extractor.getTrackCount();
 		// find and select the first audio track present in the file.
 		for (i = 0; i < numTracks; i++) {
@@ -179,9 +179,9 @@ public class AudioDecoder {
 				if (queueType == QUEUE_INPUT_BUFFER_EFFECTIVE) {
 					try {
 						AudioDecoder decoder = new AudioDecoder();
-                        decoder.documentContext = documentContext;
-                        decoder.documentUri = documentUri;
-                        decoder.documentSize = documentSize;
+						decoder.documentContext = documentContext;
+						decoder.documentUri = documentUri;
+						decoder.documentSize = documentSize;
 						decoder.decodeFile(mInputFile, decodeListener, QUEUE_INPUT_BUFFER_SIMPLE);
 					} catch (IllegalStateException | IOException | OutOfMemoryError e) {
 						decodeListener.onError(exception);
@@ -342,7 +342,7 @@ public class AudioDecoder {
 			if (!inputFile.exists()) {
 				throw new java.io.FileNotFoundException(inputFile.getAbsolutePath());
 			}
-			String name = inputFile.getName().toLowerCase();
+			String name = inputFile.getName().toLowerCase(java.util.Locale.ROOT);
 			String[] components = name.split("\\.");
 			if (components.length < 2) {
 				throw new IOException();
@@ -458,7 +458,7 @@ public class AudioDecoder {
 			if (!inputFile.exists()) {
 				throw new java.io.FileNotFoundException(inputFile.getAbsolutePath());
 			}
-			String name = inputFile.getName().toLowerCase();
+			String name = inputFile.getName().toLowerCase(java.util.Locale.ROOT);
 			String[] components = name.split("\\.");
 			if (components.length < 2) {
 				throw new IOException();
@@ -524,7 +524,7 @@ public class AudioDecoder {
 	}
 
 	private static String readFileFormat(File file, String mime) {
-		String name = file.getName().toLowerCase();
+		String name = file.getName().toLowerCase(java.util.Locale.ROOT);
 		if (name.contains(AppConstants.FORMAT_M4A) || (mime != null && mime.contains("audio") && mime.contains("mp4a"))) {
 			return AppConstants.FORMAT_M4A;
 		} else if (name.contains(AppConstants.FORMAT_WAV) || (mime != null && mime.contains("audio") && mime.contains("raw"))) {

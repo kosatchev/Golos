@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.app.records;
 
+import androidx.recyclerview.widget.DiffUtil;
+import com.dimowner.audiorecorder.v2.app.components.MutableListUpdates;
 import android.content.Context;
 import android.graphics.Typeface;
 
@@ -110,7 +112,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 							selected.remove(pos);
 							if (selected.size() == 0) {
 								isMultiSelectMode = !isMultiSelectMode;
-								notifyDataSetChanged();
+								notifyItemRangeChanged(0, data.size());
 								if (onMultiSelectModeListener != null) {
 									onMultiSelectModeListener.onMultiSelectMode(false);
 								}
@@ -128,7 +130,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 				}
 			}, position -> {
 				isMultiSelectMode = !isMultiSelectMode;
-				notifyDataSetChanged();
+				notifyItemRangeChanged(0, data.size());
 				if (onMultiSelectModeListener != null) {
 					onMultiSelectModeListener.onMultiSelectMode(isMultiSelectMode);
 				}
@@ -142,7 +144,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 					if (onMultiSelectModeListener != null) {
 						onMultiSelectModeListener.onMultiSelectMode(false);
 					}
-					notifyDataSetChanged();
+					notifyItemRangeChanged(0, data.size());
 				}
 				if (onMultiSelectModeListener != null) {
 					onMultiSelectModeListener.onSelectDeselect(selected.size());
@@ -289,16 +291,17 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 		return data.get(position).getType();
 	}
 
-	void setData(List<ListItem> d, int order) {
-		updateShowHeader(order);
-		if (showDateHeaders) {
-			data = addDateHeaders(d);
-		} else {
-			data = d;
-		}
-		data.add(0, ListItem.createHeaderItem());
-		notifyDataSetChanged();
-	}
+    void setData(List<ListItem> d, int order) {
+        updateShowHeader(order);
+        List<ListItem> next = showDateHeaders ? addDateHeaders(new ArrayList<>(d)) : new ArrayList<>(d);
+        next.add(0, ListItem.createHeaderItem());
+        DiffUtil.DiffResult updates = MutableListUpdates.calculate(data, next,
+                (oldRow, newRow) -> oldRow.getType() == newRow.getType()
+                        && oldRow.getId() == newRow.getId()
+                        && (oldRow.getType() != ListItem.ITEM_TYPE_DATE || oldRow.getAdded() == newRow.getAdded()));
+        data = next;
+        updates.dispatchUpdatesTo(this);
+    }
 
 //	public void addData(List<ListItem> d) {
 //		this.data.addAll(addDateHeaders(d));
@@ -362,7 +365,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 				data.remove(i);
 //				if (getAudioRecordsCount() == 0) {
 //					data.clear();
-//					notifyDataSetChanged();
+//					notifyItemRangeChanged(0, data.size());
 //				} else {
 					notifyItemRemoved(i);
 					//this line below gives you the animation and also updates the
@@ -457,28 +460,13 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 	}
 
 	private void updateInformation(TextView view, String format, int sampleRate, long size) {
-		if (format.equals(AppConstants.FORMAT_3GP)) {
-			view.setText(settingsMapper.formatSize(size) + AppConstants.SEPARATOR
-					+ settingsMapper.convertFormatsToString(format) + AppConstants.SEPARATOR
-					+ settingsMapper.convertSampleRateToString(sampleRate)
-			);
-		} else {
-			switch (format) {
-				case AppConstants.FORMAT_M4A:
-				case AppConstants.FORMAT_WAV:
-					view.setText(settingsMapper.formatSize(size) + AppConstants.SEPARATOR
-							+ settingsMapper.convertFormatsToString(format) + AppConstants.SEPARATOR
-							+ settingsMapper.convertSampleRateToString(sampleRate)// + AppConstants.SEPARATOR
-					);
-					break;
-				default:
-					view.setText(settingsMapper.formatSize(size) + AppConstants.SEPARATOR
-							+ format + AppConstants.SEPARATOR
-							+ settingsMapper.convertSampleRateToString(sampleRate) + AppConstants.SEPARATOR
-					);
-			}
-		}
-	}
+        String displayFormat = format.equals(AppConstants.FORMAT_3GP)
+                || format.equals(AppConstants.FORMAT_M4A) || format.equals(AppConstants.FORMAT_WAV)
+                ? settingsMapper.convertFormatsToString(format) : format;
+        view.setText(view.getContext().getString(R.string.record_information,
+                settingsMapper.formatSize(size), displayFormat,
+                settingsMapper.convertSampleRateToString(sampleRate)));
+    }
 
 	private boolean hasDateHeader(List<ListItem> data, long time) {
 		for (int i = data.size()-1; i>= 0; i--) {
@@ -565,7 +553,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 	public void cancelMultiSelect() {
 		selected.clear();
 		isMultiSelectMode = false;
-		notifyDataSetChanged();
+		notifyItemRangeChanged(0, data.size());
 		if (onMultiSelectModeListener != null) {
 			onMultiSelectModeListener.onMultiSelectMode(false);
 		}

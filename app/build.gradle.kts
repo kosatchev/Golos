@@ -104,7 +104,7 @@ android {
         )
     }
     lint {
-        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
     }
     testOptions {
         unitTests {

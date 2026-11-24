@@ -256,7 +256,7 @@ class MoveRecordsActivity : Activity() {
 		}
 		binding.btnMoveAll.isVisible = state.isMoveAllVisible
 		binding.txtEmpty.isVisible = state.isEmptyVisible
-		binding.txtTitle.text = getString(R.string.move_records, state.recordsCount)
+		binding.txtTitle.text = resources.getQuantityString(R.plurals.move_records, state.recordsCount, state.recordsCount)
 		adapter.showFooterProgress(state.showFooterProgressItem)
 		adapter.submitList(state.list)
 		adapter.activeItem = state.activeRecordPos
@@ -357,7 +357,7 @@ class MoveRecordsActivity : Activity() {
 	}
 
 	private fun checkStoragePermission(): Boolean {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		run {
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 				&& checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 			) {

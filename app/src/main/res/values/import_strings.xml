@@ -1,0 +1,8 @@
+<!-- Import controls currently support English and Russian; other locales use English. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="transcribe_on_save">Transcribe</string>
+    <string name="import_title">Import audio</string>
+    <string name="import_running">Importing audio…</string>
+    <string name="import_done">Audio imported and queued for transcription</string>
+    <string name="import_failed">Could not import this audio file</string>
+</resources>

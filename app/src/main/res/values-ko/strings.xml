@@ -16,20 +16,19 @@
 	<string name="version">버전 %s</string>
 
 	<plurals name="years">
-		<item quantity="other">년</item>
+		<item quantity="other">%d년</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="other">일</item>
+		<item quantity="other">%d일</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">녹음 \'%1$s\'이(가) 영구 삭제되었습니다</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">녹음 \'%1$s\'이(가) 휴지통으로 이동되었습니다</string>
 	<!-- Confirmation for sending to trash multiple records.
 		Param #1: How many items actually moved.
 	 	Param #2: Expected item count to be moved. -->
-	<string name="msg_few_recordings_moved_to_trash">%2$d개 중 %1$d개의 녹음이 휴지통으로 이동되었습니다</string>
+	<string name="msg_few_recordings_moved_to_trash">휴지통으로 이동: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">녹음을 휴지통으로 이동하지 못했습니다</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -47,7 +46,6 @@
 	<string name="msg_save_recording_failed">녹음 저장에 실패했습니다.</string>
 	<string name="msg_not_enough_storage_space">저장 공간이 부족합니다. 공간을 확보한 후 다시 시도해 주세요.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">파일 작업에 실패했습니다. 다시 시도해 주세요</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">이름을 입력해 주세요</string>
     <!-- Permission Messages -->
@@ -58,11 +56,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">작업에 실패했습니다</string>
 
-    <string name="recording_duration">녹음 시간</string>
-    <string name="recording_duration_subtitle">이 제한에 도달하면 자동으로 새 녹음 파일을 시작합니다</string>
     <string name="new_recording_part_started">새 녹음 파트가 시작되었습니다</string>
-    <string name="duration_picker_hint">시간과 분을 입력하세요</string>
-    <string name="error_duration_at_least_one_minute">시간은 최소 1분 이상으로 설정해 주세요</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">2시간을 초과하는 녹음은 오류 발생 시 모든 진행 상황이 손실될 수 있으므로 권장하지 않습니다</string>
 
@@ -106,7 +100,7 @@
 	<string name="recording_paused">일시 정지됨</string>
 	<string name="playback">재생 중: %s</string>
 	<string name="empty">비어 있음</string>
-	<string name="items_selected"> %d개 선택됨</string>
+	<string name="items_selected">선택: %d</string>
 	<string name="no_records">녹음이 없습니다</string>
 	<string name="no_bookmarks">북마크가 없습니다</string>
 	<string name="bookmarks">북마크</string>
@@ -126,7 +120,6 @@
 	<string name="restore">복원</string>
 	<string name="info">정보</string>
 	<string name="rename">이름 바꾸기</string>
-	<string name="dont_ask_again">다시 묻지 않기</string>
 	<string name="dont_show_next_time">다음에 표시하지 않기</string>
 	<string name="open_with">다른 앱으로 열기&#8230;</string>
 	<string name="save_as">다른 이름으로 저장&#8230;</string>
@@ -137,8 +130,6 @@
 	<plurals name="move_records_success_count">
 		<item quantity="other">%d개의 녹음이 성공적으로 이동되었습니다</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d개의 녹음이 성공적으로 복사되었고 %2$d개는 복사에 실패했습니다</string>
-	<string name="moving_records_success_and_fail_count">%1$d개의 녹음이 성공적으로 이동되었고 %2$d개는 이동에 실패했습니다</string>
 	<string name="downloading_success">%s이(가) \'다운로드\' 디렉토리에 복사되었습니다</string>
 	<string name="move_record_success">%s이(가) 앱의 개인 디렉토리로 이동되었습니다</string>
 	<plurals name="downloading_failed_count">
@@ -187,9 +178,7 @@
 	<string name="rec_description">설명</string>
 	<string name="rec_description_hint">이 녹음에 설명을 추가하세요</string>
 	<string name="edit_description">설명 편집</string>
-	<string name="add_description">설명 추가</string>
 	<string name="write_description_into_file">오디오 파일에 설명 쓰기</string>
-	<string name="save_description_to_file">오디오 파일에도 저장</string>
 	<string name="msg_saved_successfully">성공적으로 저장되었습니다</string>
 	<string name="naming">이름 지정:</string>
 	<string name="private_dir_warning">녹음은 다른 앱에서 볼 수 없는 앱의 개인 디렉토리에 저장됩니다</string>
@@ -203,8 +192,6 @@
 	<string name="found_in_the_app">앱에서 찾음</string>
 	<string name="not_found_in_the_app">앱에서 찾을 수 없음</string>
 	<string name="in_trash">휴지통에 있음</string>
-
-    <string name="recording_settings">녹음 설정</string>
 
     <string name="today">오늘</string>
 	<string name="yesterday">어제</string>
@@ -223,7 +210,6 @@
 	<string name="btn_get_started">시작하기</string>
 	<string name="btn_apply">적용</string>
 	<string name="btn_reset">초기화</string>
-	<string name="btn_recommended">추천</string>
     <string name="btn_dismiss">닫기</string>
     <string name="view">보기</string>
 	<string name="view_records">녹음 보기</string>
@@ -315,7 +301,9 @@
 	<string name="records_location">녹음 위치:\n%s</string>
 	<string name="feature_not_available_in_android_10">이 기능은 Android 10 이상에서는 사용할 수 없습니다.</string>
 	<string name="size">%s MB</string>
-	<string name="move_records">%d개의 녹음 이동</string>
+	<plurals name="move_records">
+        <item quantity="other">녹음 %d개 이동</item>
+    </plurals>
 
 	<string name="error_unknown">예상치 못한 오류가 발생했습니다</string>
 	<string name="error_cant_create_file">파일을 만들 수 없습니다</string>
@@ -330,8 +318,6 @@
 	<string name="error_permission_denied">권한이 거부되었습니다</string>
 	<string name="error_process_waveform">파형을 그릴 수 없습니다</string>
 	<string name="error_lost_records">일부 녹음이 삭제되거나 이동되었습니다</string>
-	<string name="local_storage_info_title">녹음은 기기에 저장됩니다</string>
-	<string name="local_storage_info_message">녹음은 클라우드에 백업되지 않습니다. 앱이나 앱 데이터를 삭제하면 영구적으로 삭제됩니다.</string>
 	<string name="broken_record_title">녹음이 중단되었습니다</string>
 	<string name="broken_record_message">녹음 \'%s\'이(가) 중단되었습니다 (기기 재시작으로 인한 것일 수 있습니다). 파일이 손상되었을 수 있습니다. 복원을 시도하시겠습니까?</string>
 	<string name="btn_restore">복원</string>
@@ -445,7 +431,7 @@
     <!-- Navigate back button description -->
     <string name="navigate_back">뒤로 가기</string>
     <!-- Dropdown menu button description -->
-    <string name="dropdown_menu">메뉴</string>
+    <string name="golos_dropdown_menu">메뉴</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">이름 형식 편집</string>

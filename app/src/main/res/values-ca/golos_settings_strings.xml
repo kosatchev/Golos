@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Enregistrament</string>
+    <string name="settings_files">Fitxers</string>
+    <string name="settings_appearance">Aparença i comportament</string>
+    <string name="settings_maintenance">Manteniment</string>
+    <string name="settings_start">Comença a utilitzar l’aplicació</string>
+    <string name="settings_restore_recording">Restaura els paràmetres d’enregistrament recomanats</string>
+    <string name="settings_not_set">No definit</string>
+    <string name="settings_hours">Hores</string>
+    <string name="settings_minutes">Minuts</string>
+    <string name="settings_duration_invalid">Hores: 0–23, minuts: 0–59. La durada ha de ser d’almenys un minut.</string>
+    <string name="settings_storage">Ubicació d’emmagatzematge</string>
+    <string name="settings_storage_folder">Carpeta d’enregistraments</string>
+    <string name="settings_storage_internal">A l’aplicació</string>
+    <string name="settings_storage_external">Carpeta seleccionada</string>
+    <string name="settings_source_default">Android tria la font d’àudio.</string>
+    <string name="settings_source_mic">Enregistra el micròfon del dispositiu o uns auriculars connectats.</string>
+    <string name="settings_source_voice">Processament per a comunicacions de veu; els resultats depenen del dispositiu.</string>
+    <string name="settings_source_raw">Sense processament, si el dispositiu ho admet.</string>
+    <string name="settings_source_system">Àudio d’altres aplicacions que permeten la captura. Android demana permís abans d’enregistrar.</string>
+    <string name="settings_duration_limit">Límit de durada</string>
+    <string name="settings_name_count">Número seqüencial</string>
+    <string name="settings_name_date">Data i hora</string>
+    <string name="settings_name_us">Data: format dels EUA</string>
+    <string name="settings_name_iso">Data: format ISO</string>
+    <string name="settings_name_long">Data: format llarg</string>
+    <string name="settings_name_timestamp">Marca de temps</string>
+    <string name="settings_name_custom">Plantilla personalitzada</string>
     <string name="player_repeat">Repeteix l’enregistrament</string>
     <string name="player_reset_ab">Restableix A–B</string>
 </resources>

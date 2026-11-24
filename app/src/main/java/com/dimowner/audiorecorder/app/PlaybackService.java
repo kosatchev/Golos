@@ -165,9 +165,7 @@ public class PlaybackService extends Service {
 	private void startForegroundService() {
 		notificationManager = NotificationManagerCompat.from(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			createNotificationChannel(CHANNEL_ID, CHANNEL_NAME);
-		}
+		createNotificationChannel(CHANNEL_ID, CHANNEL_NAME);
 
 		boolean isNightMode = ExtensionsKt.isUsingNightModeResources(getApplicationContext());
 
@@ -238,11 +236,7 @@ public class PlaybackService extends Service {
 		builder.setWhen(System.currentTimeMillis());
 		builder.setContentTitle(getResources().getString(R.string.app_name));
 		builder.setSmallIcon(R.drawable.ic_play_circle);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			builder.setPriority(NotificationManagerCompat.IMPORTANCE_LOW);
-		} else {
-			builder.setPriority(Notification.PRIORITY_LOW);
-		}
+		builder.setPriority(NotificationCompat.PRIORITY_LOW);
 		// Make head-up notification.
 		builder.setContentIntent(contentPendingIntent);
 		builder.setCustomContentView(remoteViewsSmall);
@@ -268,7 +262,6 @@ public class PlaybackService extends Service {
 		return PendingIntent.getBroadcast(context, 10, intent, AppConstants.PENDING_INTENT_FLAGS);
 	}
 
-	@RequiresApi(Build.VERSION_CODES.O)
 	private void createNotificationChannel(String channelId, String channelName) {
 		NotificationChannel channel = notificationManager.getNotificationChannel(channelId);
 		if (channel == null) {
@@ -293,7 +286,7 @@ public class PlaybackService extends Service {
 		remoteViewsBig.setTextViewText(R.id.txt_playback_progress,
 				getResources().getString(R.string.playback, TimeUtils.formatTimeIntervalHourMinSec2(mills)));
 
-			notificationManager.notify(NOTIF_ID, buildNotification());
+			com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 		}
 	}
 
@@ -311,7 +304,7 @@ public class PlaybackService extends Service {
 				}
 				remoteViewsSmall.setImageViewResource(R.id.btn_pause, R.drawable.ic_play_dark);
 			}
-			notificationManager.notify(NOTIF_ID, buildNotification());
+			com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 		}
 	}
 
@@ -329,7 +322,7 @@ public class PlaybackService extends Service {
 				}
 				remoteViewsSmall.setImageViewResource(R.id.btn_pause, R.drawable.ic_pause_dark);
 			}
-			notificationManager.notify(NOTIF_ID, buildNotification());
+			com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 		}
 	}
 

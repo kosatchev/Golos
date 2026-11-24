@@ -16,10 +16,10 @@
 
 package com.dimowner.audiorecorder.data.database;
 
+import timber.log.Timber;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-import android.util.Log;
 
 /**
  * SQLite database manager class.
@@ -39,8 +39,7 @@ public class SQLiteHelper extends SQLiteOpenHelper {
 
 	@Override
 	public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-		Log.d(SQLiteHelper.class.getName(),
-				"Upgrading database from version " + oldVersion + " to "
+		Timber.tag(SQLiteHelper.class.getName()).d("%s", "Upgrading database from version " + oldVersion + " to "
 						+ newVersion + ", which will destroy all old data");
 		if (newVersion == 1) {
 			db.execSQL("DROP TABLE IF EXISTS " + TABLE_RECORDS);

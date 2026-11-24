@@ -201,9 +201,7 @@ public class DownloadService extends Service {
 	private void startNotification() {
 		notificationManager = NotificationManagerCompat.from(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			createNotificationChannel(CHANNEL_ID, CHANNEL_NAME);
-		}
+		createNotificationChannel(CHANNEL_ID, CHANNEL_NAME);
 
 		// Create notification default intent.
 		Intent intent = new Intent(getApplicationContext(), MainActivity.class);
@@ -258,11 +256,7 @@ public class DownloadService extends Service {
 		builder.setWhen(System.currentTimeMillis());
 		builder.setContentTitle(getResources().getString(R.string.app_name));
 		builder.setSmallIcon(R.drawable.ic_save_alt);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			builder.setPriority(NotificationManagerCompat.IMPORTANCE_DEFAULT);
-		} else {
-			builder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
-		}
+		builder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
 		// Make head-up notification.
 		builder.setContentIntent(contentPendingIntent);
 		builder.setCustomContentView(buildRemoteViews());
@@ -303,7 +297,6 @@ public class DownloadService extends Service {
 		return PendingIntent.getBroadcast(context, 10, intent, AppConstants.PENDING_INTENT_FLAGS);
 	}
 
-	@RequiresApi(Build.VERSION_CODES.O)
 	private void createNotificationChannel(String channelId, String channelName) {
 		NotificationChannel channel = notificationManager.getNotificationChannel(channelId);
 		if (channel == null) {
@@ -326,12 +319,12 @@ public class DownloadService extends Service {
 		}
 		downloadProgress = percent;
 		notifiedProgress = percent;
-		notificationManager.notify(NOTIF_ID, buildNotification());
+		com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 	}
 
 	private void updateNotificationText(String text) {
 		downloadingRecordName = text;
-		notificationManager.notify(NOTIF_ID, buildNotification());
+		com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 	}
 
 	public static class StopDownloadReceiver extends BroadcastReceiver {

@@ -58,6 +58,7 @@
 			android:orientation="horizontal">
 
 		<Button
+                style="?android:attr/borderlessButtonStyle"
 				android:id="@+id/tab_private_dir"
 				android:layout_width="0dp"
 				android:layout_height="wrap_content"
@@ -70,6 +71,7 @@
 				android:textColor="@color/text_primary_light" />
 
 		<Button
+                style="?android:attr/borderlessButtonStyle"
 				android:id="@+id/tab_public_dir"
 				android:layout_width="0dp"
 				android:layout_height="wrap_content"

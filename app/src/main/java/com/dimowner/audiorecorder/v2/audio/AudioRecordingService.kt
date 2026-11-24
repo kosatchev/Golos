@@ -119,11 +119,7 @@ class AudioRecordingService : Service() {
                     putExtra(EXTRA_PROJECTION_DATA, projectionData)
                 }
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            context.startForegroundService(intent)
         }
     }
 
@@ -311,23 +307,22 @@ class AudioRecordingService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.notification_channel_recording_name),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = getString(R.string.notification_channel_recording_description)
-                setShowBadge(false)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setSound(null, null)
-                enableLights(false)
-                enableVibration(false)
-            }
-
-            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.notification_channel_recording_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.notification_channel_recording_description)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(null, null)
+            enableLights(false)
+            enableVibration(false)
         }
+
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.createNotificationChannel(channel)
+
     }
 
     private fun subscribeRecorderEvents() {
@@ -368,10 +363,10 @@ class AudioRecordingService : Service() {
                         updateNotification()
                     }
                     is RecorderEvent.OnStopRecording -> {
-                        handleRecordingStopped()
+                        recordingFinalizationLease(this@AudioRecordingService).use { handleRecordingStopped() }
                     }
                     is RecorderEvent.OnMaxDurationReached -> {
-                        handleMaxDurationReachedInternal()
+                        recordingFinalizationLease(this@AudioRecordingService).use { handleMaxDurationReachedInternal() }
                     }
                     is RecorderEvent.OnError -> {
                         Timber.e(event.exception, "AudioRecordingService: recorder error")
@@ -386,7 +381,7 @@ class AudioRecordingService : Service() {
                                 )
                             )
                         }
-                        handleRecorderError(event.exception)
+                        recordingFinalizationLease(this@AudioRecordingService).use { handleRecorderError(event.exception) }
                     }
                 }
             }

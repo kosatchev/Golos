@@ -59,16 +59,6 @@
 			android:orientation="horizontal">
 
 		<Button
-				style="@style/Widget.BorderlessButton"
-				android:id="@+id/dialog_ok_btn"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:textSize="@dimen/text_normal"
-				android:paddingStart="@dimen/spacing_normal"
-				android:paddingEnd="@dimen/spacing_normal"
-				android:text="@string/btn_ok" />
-
-		<Button
 				style="@style/Widget.RaisedButton"
 				android:id="@+id/dialog_details_btn"
 				android:layout_width="wrap_content"
@@ -78,6 +68,16 @@
 				android:paddingEnd="@dimen/spacing_normal"
 				android:layout_marginStart="@dimen/spacing_small"
 				android:text="@string/btn_details" />
+
+		<Button
+				style="@style/Widget.BorderlessButton"
+				android:id="@+id/dialog_ok_btn"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:textSize="@dimen/text_normal"
+				android:paddingStart="@dimen/spacing_normal"
+				android:paddingEnd="@dimen/spacing_normal"
+				android:text="@string/btn_ok" />
 
 	</LinearLayout>
 </LinearLayout>

@@ -1,0 +1,156 @@
+package com.dimowner.audiorecorder.v2.transcription
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.dimowner.audiorecorder.v2.data.PrefsV2
+import com.dimowner.audiorecorder.v2.data.room.AppDatabase
+import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import com.dimowner.audiorecorder.v2.library.LibraryMigrationStatus
+import com.dimowner.audiorecorder.v2.library.LibraryRepository
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = android.app.Application::class)
+class TranscriptPersistenceTest {
+    @get:Rule val temporary = TemporaryFolder()
+    private lateinit var db: AppDatabase
+    private lateinit var files: TranscriptFiles
+    private lateinit var library: LibraryRepository
+    private lateinit var audio: File
+    private var id = 0L
+    @Before fun setup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        audio = temporary.newFile("meeting.wav").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        id = db.recordDao().insertRecord(RecordEntity(name = "meeting", duration = 1000, created = 1, added = 1,
+            removed = Long.MAX_VALUE, path = audio.path, format = "wav", size = audio.length(), sampleRate = 16000,
+            channelCount = 1, bitrate = 0, isBookmarked = true, isWaveformProcessed = false,
+            isMovedToRecycle = false, amps = intArrayOf(), description = "Keep note"))
+        files = TranscriptFiles(context, db)
+        val prefs = mockk<PrefsV2>(relaxed = true)
+        every { prefs.recordedRecordId } returns -1
+        val migration = mockk<LibraryMigrationStatus>()
+        every { migration.complete() } returns true
+        library = LibraryRepository(context, db, prefs, migration)
+    }
+    @After fun close() { db.close() }
+    private fun completed() { db.transcriptDao().save(Transcript(id, state = Transcript.DONE, text = "Привет, world!", progress = 100)) }
+
+    @Test fun cancellationRetainsCheckpointAndRejectsLateCompletion() {
+        val dao = db.transcriptDao()
+        dao.save(Transcript(id))
+        assertEquals(1, dao.start(id, "hash"))
+        dao.checkpoint(id, "Начало", 16000, 25)
+        dao.cancel(id)
+        assertEquals(0, dao.complete(id, "Too late"))
+        dao.recover()
+        assertEquals(Transcript.CANCELLED, dao.get(id)!!.state)
+        assertEquals("Начало", dao.get(id)!!.text)
+        assertEquals(16000L, dao.get(id)!!.completedSamples)
+    }
+    @Test fun changingEngineResetsCheckpointEvenForIdenticalSourceBytes() {
+        val dao = db.transcriptDao()
+        dao.save(Transcript(id, text = "partial", completedSamples = 8000, progress = 50,
+            sourceHash = "same", engineId = "different-model", audioDurationMs = 1000))
+        assertEquals(1, dao.start(id, "same"))
+        val started = dao.get(id)!!
+        assertEquals("", started.text)
+        assertEquals(0L, started.completedSamples)
+        assertEquals(RecognitionModel.bundled.id, started.engineId)
+        assertEquals(1000L, started.audioDurationMs)
+    }
+    @Test fun recoveryKeepsMatchingCheckpointAndResetsChangedAudio() {
+        val dao = db.transcriptDao()
+        dao.save(Transcript(id, state = Transcript.RUNNING, text = "Checkpoint", completedSamples = 16000, sourceHash = "old"))
+        dao.recover(); dao.start(id, "old")
+        assertEquals("Checkpoint", dao.get(id)!!.text)
+        dao.recover(); dao.start(id, "new")
+        assertEquals("", dao.get(id)!!.text)
+        assertEquals(0L, dao.get(id)!!.completedSamples)
+    }
+    @Test fun failureBeforeOpeningAudioDoesNotLeaveAnEndlessQueue() {
+        val dao = db.transcriptDao()
+        dao.save(Transcript(id))
+        dao.fail(id, "Audio unavailable")
+        assertTrue(dao.pending().isEmpty())
+        assertEquals(Transcript.FAILED, dao.get(id)!!.state)
+        dao.cancelAll()
+        assertEquals(Transcript.FAILED, dao.get(id)!!.state)
+    }
+    @Test fun savesUtf8BesideAudioAndRenamesBothWithoutLosingMetadata() = runBlocking {
+        completed(); files.ensure(id)
+        assertEquals("Привет, world!", File(temporary.root, "meeting.txt").readText())
+        assertTrue(library.renameRecord(id, "Переименовано"))
+        assertTrue(File(temporary.root, "Переименовано.wav").exists())
+        assertEquals("Привет, world!", File(temporary.root, "Переименовано.txt").readText())
+        assertFalse(File(temporary.root, "meeting.txt").exists())
+        assertTrue(db.recordDao().getRecordById(id)!!.isBookmarked)
+        assertEquals("Keep note", db.recordDao().getRecordById(id)!!.description)
+        assertEquals("Привет, world!", files.read(id))
+    }
+    @Test fun refusesToOverwriteAnUnrelatedTxtAndRetainsTranscriptInDatabase() {
+        completed()
+        val userText = temporary.newFile("meeting.txt").apply { writeText("User text") }
+        assertThrows(Exception::class.java) { files.ensure(id) }
+        assertEquals("User text", userText.readText())
+        assertEquals("Привет, world!", files.read(id))
+    }
+    @Test fun retryOffersTheExistingTxtAndKeepingItLinksReadsAndRenamesWithAudio() = runBlocking {
+        completed()
+        val existing = temporary.newFile("meeting.txt").apply { writeText("Текст из существующего файла") }
+        val conflict = library.saveTranscriptFile(id) as TranscriptFileSaveResult.Conflict
+        assertEquals(existing.path, conflict.path)
+        assertEquals("Текст из существующего файла", existing.readText())
+        assertEquals("Привет, world!", files.read(id))
+        assertEquals(TranscriptFileSaveResult.Saved, library.keepExistingTranscriptFile(id, conflict.path))
+        assertEquals("Текст из существующего файла", files.read(id))
+        assertEquals("Текст из существующего файла", db.transcriptDao().get(id)!!.text)
+        assertTrue(library.renameRecord(id, "Существующий текст"))
+        assertFalse(existing.exists())
+        assertTrue(File(temporary.root, "Существующий текст.wav").exists())
+        assertEquals("Текст из существующего файла", File(temporary.root, "Существующий текст.txt").readText())
+        assertEquals("Текст из существующего файла", files.read(id))
+    }
+    @Test fun audioRenameCollisionRollsBackTxtName() = runBlocking {
+        completed(); files.ensure(id)
+        temporary.newFile("occupied.wav").writeText("Unrelated")
+        try { library.renameRecord(id, "occupied"); fail("Must reject collision") } catch (_: IllegalArgumentException) {}
+        assertTrue(audio.exists())
+        assertTrue(File(temporary.root, "meeting.txt").exists())
+        assertFalse(File(temporary.root, "occupied.txt").exists())
+        assertEquals("meeting", db.recordDao().getRecordById(id)!!.name)
+        assertEquals("Привет, world!", files.read(id))
+    }
+    @Test fun permanentDeleteRemovesBothFilesAndTranscriptRow() = runBlocking {
+        completed(); files.ensure(id)
+        assertTrue(library.deleteRecord(id))
+        assertFalse(audio.exists())
+        assertFalse(File(temporary.root, "meeting.txt").exists())
+        assertNull(db.transcriptDao().get(id))
+    }
+    @Test fun movingAudioCarriesTheEditedSidecarAndRemovesItsOldCopy() {
+        completed(); files.ensure(id)
+        File(temporary.root, "meeting.txt").writeText("Edited outside the app")
+        val destination = File(temporary.newFolder("category"), "meeting.wav")
+        assertTrue(audio.renameTo(destination))
+        db.recordDao().updateLocation(id, destination.path)
+        files.ensure(id)
+        assertFalse(File(temporary.root, "meeting.txt").exists())
+        assertEquals("Edited outside the app", File(destination.parentFile, "meeting.txt").readText())
+        assertEquals("Edited outside the app", files.read(id))
+        assertEquals("", db.transcriptDao().get(id)!!.previousSidecarPath)
+    }
+}

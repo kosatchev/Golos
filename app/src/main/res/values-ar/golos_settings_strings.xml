@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">التسجيل</string>
+    <string name="settings_files">الملفات</string>
+    <string name="settings_appearance">المظهر والسلوك</string>
+    <string name="settings_maintenance">الصيانة</string>
+    <string name="settings_start">بدء استخدام التطبيق</string>
+    <string name="settings_restore_recording">استعادة إعدادات التسجيل الموصى بها</string>
+    <string name="settings_not_set">غير محدد</string>
+    <string name="settings_hours">الساعات</string>
+    <string name="settings_minutes">الدقائق</string>
+    <string name="settings_duration_invalid">الساعات: 0–23، الدقائق: 0–59. يجب ألا تقل المدة عن دقيقة واحدة.</string>
+    <string name="settings_storage">موقع التخزين</string>
+    <string name="settings_storage_folder">مجلد التسجيلات</string>
+    <string name="settings_storage_internal">داخل التطبيق</string>
+    <string name="settings_storage_external">المجلد المحدد</string>
+    <string name="settings_source_default">يختار Android مصدر الصوت.</string>
+    <string name="settings_source_mic">تسجيل ميكروفون الجهاز أو سماعة الرأس المتصلة.</string>
+    <string name="settings_source_voice">معالجة للاتصالات الصوتية؛ تعتمد النتائج على الجهاز.</string>
+    <string name="settings_source_raw">بدون معالجة، إذا كان الجهاز يدعم ذلك.</string>
+    <string name="settings_source_system">صوت التطبيقات الأخرى التي تسمح بالتقاطه. يطلب Android الإذن قبل التسجيل.</string>
+    <string name="settings_duration_limit">الحد الأقصى للمدة</string>
+    <string name="settings_name_count">رقم تسلسلي</string>
+    <string name="settings_name_date">التاريخ والوقت</string>
+    <string name="settings_name_us">التاريخ: التنسيق الأمريكي</string>
+    <string name="settings_name_iso">التاريخ: تنسيق ISO</string>
+    <string name="settings_name_long">التاريخ: التنسيق الطويل</string>
+    <string name="settings_name_timestamp">الطابع الزمني</string>
+    <string name="settings_name_custom">قالب مخصص</string>
     <string name="player_repeat">تكرار التسجيل</string>
     <string name="player_reset_ab">إعادة ضبط A–B</string>
 </resources>

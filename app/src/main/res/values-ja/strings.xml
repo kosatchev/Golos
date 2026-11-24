@@ -16,22 +16,19 @@
 	<string name="version">バージョン %s</string>
 
 	<plurals name="years">
-		<item quantity="one">年</item>
-		<item quantity="other">年</item>
+		<item quantity="other">%d年</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">日</item>
-		<item quantity="other">日</item>
+		<item quantity="other">%d日</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">録音\'%1$s\'を完全に削除しました</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">録音\'%1$s\'をゴミ箱に移動しました</string>
 	<!-- Confirmation for sending to trash multiple records.
 		Param #1: How many items actually moved.
 	 	Param #2: Expected item count to be moved. -->
-	<string name="msg_few_recordings_moved_to_trash">%2$d件中%1$d件の録音をゴミ箱に移動しました</string>
+	<string name="msg_few_recordings_moved_to_trash">ゴミ箱へ移動：%1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">録音をゴミ箱に移動できませんでした</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -49,7 +46,6 @@
 	<string name="msg_save_recording_failed">録音の保存に失敗しました。</string>
 	<string name="msg_not_enough_storage_space">ストレージの空き容量が不足しています。空き容量を確保してから再度お試しください。</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">ファイル操作に失敗しました。もう一度お試しください</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">名前を入力してください</string>
     <!-- Permission Messages -->
@@ -60,11 +56,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">操作に失敗しました</string>
 
-    <string name="recording_duration">録音時間</string>
-    <string name="recording_duration_subtitle">この制限に達すると自動的に新しい録音ファイルを開始します</string>
     <string name="new_recording_part_started">新しい録音パートが開始されました</string>
-    <string name="duration_picker_hint">時間と分を入力してください</string>
-    <string name="error_duration_at_least_one_minute">時間は1分以上に設定してください</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">2時間を超える録音はエラー発生時にすべての進捗が失われる可能性があるため、推奨されません</string>
 
@@ -87,11 +79,9 @@
     <string name="delete_record">録音%sを削除しますか？</string>
     <string name="delete_record_forever">録音%sを完全に削除しますか？</string>
 	<plurals name="delete_selected_records">
-		<item quantity="one">選択した%d件の録音をゴミ箱に移動しますか？</item>
 		<item quantity="other">選択した%d件の録音をゴミ箱に移動しますか？</item>
 	</plurals>
 	<plurals name="download_selected_records">
-		<item quantity="one">選択した%d件の録音を\'ダウンロード\'ディレクトリにコピーしますか？</item>
 		<item quantity="other">選択した%d件の録音を\'ダウンロード\'ディレクトリにコピーしますか？</item>
 	</plurals>
 	<string name="start_recording">録音を開始する</string>
@@ -110,13 +100,12 @@
 	<string name="recording_paused">一時停止中</string>
 	<string name="playback">再生中：%s</string>
 	<string name="empty">空</string>
-	<string name="items_selected"> %d件選択中</string>
+	<string name="items_selected">選択数：%d</string>
 	<string name="no_records">録音がありません</string>
 	<string name="no_bookmarks">ブックマークがありません</string>
 	<string name="bookmarks">ブックマーク</string>
 	<string name="share_record">録音を共有：%s</string>
 	<plurals name="share_records_count">
-		<item quantity="one">%d件の録音を共有する</item>
 		<item quantity="other">%d件の録音を共有する</item>
 	</plurals>
 	<string name="import_progress">オーディオファイルをインポート中&#8230;</string>
@@ -131,29 +120,22 @@
 	<string name="restore">復元</string>
 	<string name="info">情報</string>
 	<string name="rename">名前を変更する</string>
-	<string name="dont_ask_again">次回から表示しない</string>
 	<string name="dont_show_next_time">次回は表示しない</string>
 	<string name="open_with">アプリで開く&#8230;</string>
 	<string name="save_as">名前を付けて保存&#8230;</string>
 	<string name="downloading">ダウンロード中：%s</string>
 	<plurals name="downloading_success_count">
-		<item quantity="one">%d件の録音を正常にコピーしました</item>
 		<item quantity="other">%d件の録音を正常にコピーしました</item>
 	</plurals>
 	<plurals name="move_records_success_count">
-		<item quantity="one">%d件の録音を正常に移動しました</item>
 		<item quantity="other">%d件の録音を正常に移動しました</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d件の録音を正常にコピーし、%2$d件のコピーに失敗しました</string>
-	<string name="moving_records_success_and_fail_count">%1$d件の録音を正常に移動し、%2$d件の移動に失敗しました</string>
 	<string name="downloading_success">%sを\'ダウンロード\'ディレクトリにコピーしました</string>
 	<string name="move_record_success">%sをアプリのプライベートディレクトリに移動しました</string>
 	<plurals name="downloading_failed_count">
-		<item quantity="one">%d件の録音のコピーに失敗しました</item>
 		<item quantity="other">%d件の録音のコピーに失敗しました</item>
 	</plurals>
 	<plurals name="move_records_failed_count">
-		<item quantity="one">%d件の録音の移動に失敗しました</item>
 		<item quantity="other">%d件の録音の移動に失敗しました</item>
 	</plurals>
 	<string name="record_will_be_copied_into_downloads">録音を\'ダウンロード\'ディレクトリにコピーします</string>
@@ -196,9 +178,7 @@
 	<string name="rec_description">説明</string>
 	<string name="rec_description_hint">この録音に説明を追加</string>
 	<string name="edit_description">説明を編集</string>
-	<string name="add_description">説明を追加</string>
 	<string name="write_description_into_file">オーディオファイルに説明を書き込む</string>
-	<string name="save_description_to_file">オーディオファイルにも保存</string>
 	<string name="msg_saved_successfully">正常に保存されました</string>
 	<string name="naming">命名：</string>
 	<string name="private_dir_warning">録音はアプリのプライベートディレクトリに保存されるため、他のアプリからは見えません</string>
@@ -212,8 +192,6 @@
 	<string name="found_in_the_app">アプリ内で見つかりました</string>
 	<string name="not_found_in_the_app">アプリ内で見つかりません</string>
 	<string name="in_trash">ゴミ箱内</string>
-
-    <string name="recording_settings">録音設定</string>
 
     <string name="today">今日</string>
 	<string name="yesterday">昨日</string>
@@ -232,7 +210,6 @@
 	<string name="btn_get_started">始める</string>
 	<string name="btn_apply">適用</string>
 	<string name="btn_reset">リセット</string>
-	<string name="btn_recommended">推奨</string>
     <string name="btn_dismiss">閉じる</string>
     <string name="view">表示</string>
 	<string name="view_records">録音を表示する</string>
@@ -324,7 +301,9 @@
 	<string name="records_location">録音の場所：\n%s</string>
 	<string name="feature_not_available_in_android_10">この機能はAndroid 10以降では利用できません。</string>
 	<string name="size">%s MB</string>
-	<string name="move_records">%d件の録音を移動する</string>
+	<plurals name="move_records">
+        <item quantity="other">録音%d件を移動</item>
+    </plurals>
 
 	<string name="error_unknown">予期しないエラーが発生しました</string>
 	<string name="error_cant_create_file">ファイルを作成できません</string>
@@ -339,8 +318,6 @@
 	<string name="error_permission_denied">権限が拒否されました</string>
 	<string name="error_process_waveform">波形を描画できません</string>
 	<string name="error_lost_records">一部の録音が削除または移動されました</string>
-	<string name="local_storage_info_title">録音はデバイスに保存されます</string>
-	<string name="local_storage_info_message">録音はクラウドにバックアップされません。アプリまたはそのデータを削除すると、完全に消去されます。</string>
 	<string name="broken_record_title">録音が中断されました</string>
 	<string name="broken_record_message">録音\'%s\'が中断されました（デバイスの再起動が原因の可能性があります）。ファイルが破損している可能性があります。復元を試みますか？</string>
 	<string name="btn_restore">復元</string>
@@ -453,7 +430,7 @@
     <string name="status_recording_paused">録音が一時停止中です</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">前の画面に戻る</string>
-    <string name="dropdown_menu">メニュー</string>
+    <string name="golos_dropdown_menu">メニュー</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">名前の形式を編集</string>

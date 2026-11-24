@@ -16,7 +16,6 @@
 
 package com.dimowner.audiorecorder.util;
 import android.animation.Animator;
-import android.annotation.TargetApi;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 
@@ -24,7 +23,6 @@ public class AnimationUtil {
 
 	private AnimationUtil() {}
 
-	@TargetApi(21)
 	public static void viewElevationAnimation(final View view, float val, Animator.AnimatorListener listener) {
 		view.animate()
 				.translationZ(val)
@@ -35,7 +33,6 @@ public class AnimationUtil {
 				.start();
 	}
 
-	@TargetApi(21)
 	public static void viewAnimationX(final View view, float val, Animator.AnimatorListener listener) {
 		view.animate()
 				.translationX(val)
@@ -46,7 +43,6 @@ public class AnimationUtil {
 				.start();
 	}
 
-	@TargetApi(21)
 	public static void viewAnimationY(final View view, float val, Animator.AnimatorListener listener) {
 		view.animate()
 				.translationY(val)

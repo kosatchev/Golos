@@ -22,6 +22,8 @@ import com.dimowner.audiorecorder.v2.app.DropDownMenuItem
 fun getHomeDroDownMenuItems(): List<DropDownMenuItem<HomeDropDownMenuItemId>> {
     return HomeDropDownMenuItemId.entries.map {
         when (it) {
+            HomeDropDownMenuItemId.EDIT_AUDIO -> DropDownMenuItem(it, R.string.edit_title, R.drawable.ic_pencil)
+            HomeDropDownMenuItemId.RESET_AB -> DropDownMenuItem(it, R.string.player_reset_ab, R.drawable.ic_reset_ab)
             HomeDropDownMenuItemId.SHARE -> DropDownMenuItem(
                 id = it, textResId = R.string.share, imageResId = R.drawable.ic_share
             )
@@ -41,7 +43,7 @@ fun getHomeDroDownMenuItems(): List<DropDownMenuItem<HomeDropDownMenuItemId>> {
                 id = it, textResId = R.string.save_as, imageResId = R.drawable.ic_save_alt
             )
             HomeDropDownMenuItemId.DELETE -> DropDownMenuItem(
-                id = it, textResId = R.string.delete, imageResId = R.drawable.ic_delete_forever
+                id = it, textResId = R.string.delete, imageResId = R.drawable.ic_delete_forever, destructive = true
             )
         }
     }

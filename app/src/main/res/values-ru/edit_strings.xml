@@ -1,11 +1,7 @@
 <resources>
     <string name="edit_title">Редактировать аудио</string>
     <string name="edit_split">Разделить здесь</string>
-    <string name="edit_before">Удалить до</string>
-    <string name="edit_after">Удалить после</string>
     <string name="edit_restore">Восстановить оригинал</string>
-    <string name="edit_original_suffix">\u0020(оригинал)</string>
-    <string name="edit_confirm">Изменить запись на отметке %1$s? Исходное аудио и расшифровка будут сохранены для восстановления.</string>
     <string name="edit_restore_help">Восстановить эту запись из первого оригинала? Текущие аудио и расшифровка будут заменены.</string>
     <string name="edit_working">Редактирование аудио. Оригинал сохраняется…</string>
     <string name="edit_failed">Не удалось изменить запись. Оригинал сохранён. Проверьте доступ к папке и свободное место.</string>

@@ -27,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
@@ -54,6 +56,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +86,7 @@ import com.dimowner.audiorecorder.v2.app.isDescriptionFileWriteSupported
 import com.dimowner.audiorecorder.v2.app.components.BluetoothMicSelector
 import com.dimowner.audiorecorder.v2.app.components.KeepScreenOn
 import com.dimowner.audiorecorder.v2.app.components.MAX_CONTENT_WIDTH_NARROW
+import com.dimowner.audiorecorder.v2.app.components.PlaybackWaveform
 import com.dimowner.audiorecorder.v2.app.components.WaveformComposeView
 import com.dimowner.audiorecorder.v2.app.components.WaveformState
 import com.dimowner.audiorecorder.v2.app.components.rememberSafePainterResource
@@ -105,7 +109,8 @@ internal fun HomeScreen(
     showLostRecordsScreen: (Record) -> Unit,
     uiState: HomeScreenState,
     event: SharedFlow<HomeScreenEvent?>,
-    onAction: (HomeScreenAction) -> Unit
+    onAction: (HomeScreenAction) -> Unit,
+    showAudioEditorScreen: (String, Long) -> Unit = { _, _ -> },
 ) {
 
     ComposableLifecycle { _, lifecycleEvent ->
@@ -124,9 +129,11 @@ internal fun HomeScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val transcribeAfterSave = remember { mutableStateOf(false) }
     val showRenameDialog = remember { mutableStateOf(false) }
     val showDeleteDialog = remember { mutableStateOf(false) }
     val showSaveAsDialog = remember { mutableStateOf(false) }
+    com.dimowner.audiorecorder.v2.editing.AudioEditFeedback { onAction(HomeScreenAction.ReloadEditedRecord) }
 
     val context = LocalContext.current
 
@@ -278,12 +285,19 @@ internal fun HomeScreen(
     val windowLayout = rememberWindowLayout()
 
     val topBar: @Composable () -> Unit = {
+        val libraryVm = if (androidx.compose.ui.platform.LocalInspectionMode.current) null else
+            androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.dimowner.audiorecorder.v2.library.LibraryViewModel>()
+        val externalMode = libraryVm?.library?.snapshot?.collectAsState()?.value?.externalMode ?: false
         TopAppBar(
+            canSaveAs = !externalMode && !com.dimowner.audiorecorder.v2.transcription.isSharedRecording(uiState.recordPath,
+                com.dimowner.audiorecorder.v2.transcription.privateRecordingDirectories(LocalContext.current)),
             onImportClick = {
                 launcher.launch("audio/*")
             },
             onHomeMenuItemClick = {
                 when (it) {
+                    HomeDropDownMenuItemId.EDIT_AUDIO -> showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills)
+                    HomeDropDownMenuItemId.RESET_AB -> onAction(HomeScreenAction.ResetPlaybackMarkers)
                     HomeDropDownMenuItemId.SHARE -> {
                         onAction(HomeScreenAction.ShareActiveRecord)
                     }
@@ -313,6 +327,8 @@ internal fun HomeScreen(
                     }
                 }
             },
+            canResetAB = uiState.playbackInterval?.hasMarkers == true,
+            canEditAudio = !uiState.isShowRecordProcessing && uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
             showImportButton = !uiState.isRecording(),
             showMenuButton = !uiState.isRecording() && uiState.isShowWaveform
         )
@@ -354,6 +370,9 @@ internal fun HomeScreen(
             if (uiState.isShowLoadingProgress) {
                 //Show nothing because of progress takes very short period of time
             } else if (uiState.isShowWaveform) {
+                if (!uiState.isRecording() && uiState.waveformState.durationMills > 0) {
+                    PlaybackWaveform(uiState, waveformHeight, onAction)
+                } else {
                 WaveformComposeView(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -370,6 +389,7 @@ internal fun HomeScreen(
                         onAction(HomeScreenAction.OnSeekEnd(mills))
                     }
                 )
+                }
                 if (!uiState.isRecording()) {
                     PlayPanel(
                         // Wraps its content on purpose: the panel keeps a constant width and is
@@ -380,6 +400,8 @@ internal fun HomeScreen(
                         showPause = uiState.showPause,
                         showStop = uiState.showStop,
                         selectedSpeed = uiState.playbackSpeed,
+                        repeat = uiState.playbackInterval?.repeat == true,
+                        onRepeat = { onAction(HomeScreenAction.TogglePlaybackRepeat) },
                         onPlayClick = { onAction(HomeScreenAction.OnPlayClick) },
                         onStopClick = { onAction(HomeScreenAction.OnStopClick) },
                         onPauseClick = { onAction(HomeScreenAction.OnPauseClick) },
@@ -401,6 +423,15 @@ internal fun HomeScreen(
             }
         }
     }
+    val editPanel: @Composable () -> Unit = {
+        if (!uiState.isRecording() && uiState.isShowWaveform) {
+            androidx.compose.material3.FilledTonalButton(
+                onClick = { showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills) },
+                enabled = !uiState.isShowRecordProcessing &&
+                    uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
+            ) { Text(stringResource(R.string.edit_title)) }
+        }
+    }
     val timePanel: @Composable () -> Unit = {
         TimePanel(
             uiState.recordName,
@@ -414,7 +445,7 @@ internal fun HomeScreen(
             !uiState.isRecording() && uiState.isShowWaveform,
             onRenameClick = { showRenameDialog.value = true },
             onDescriptionClick = { onAction(HomeScreenAction.ShowDescriptionDialog) },
-            onProgressChange = { onAction(HomeScreenAction.OnProgressBarStateChange(it)) }
+            onProgressChange = { onAction(HomeScreenAction.OnProgressBarStateChange(it)) },
         )
     }
     val bottomBar: @Composable () -> Unit = {
@@ -490,6 +521,8 @@ internal fun HomeScreen(
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
+                            editPanel()
+                            Spacer(modifier = Modifier.height(12.dp))
                             timePanel()
                             Spacer(modifier = Modifier.height(16.dp))
                             bottomBar()
@@ -503,30 +536,36 @@ internal fun HomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     topBar()
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // Keep these panels readable on large screens...
-                        Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
-                            statusPanels()
-                        }
-                        Spacer(
-                            modifier = Modifier
-                                .weight(1f)
-                                .wrapContentHeight()
-                        )
-                        // ...but let the waveform span the full screen width.
-                        waveformPanel(200.dp)
-                        Spacer(
-                            modifier = Modifier
-                                .weight(1f)
-                                .wrapContentHeight()
-                        )
-                        Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
-                            timePanel()
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .heightIn(min = maxHeight),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            // Keep these panels readable on large screens...
+                            Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
+                                statusPanels()
+                            }
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(2f)
+                                    .wrapContentHeight()
+                            )
+                            // ...but let the waveform span the full screen width.
+                            waveformPanel(200.dp)
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .wrapContentHeight()
+                            )
+                            Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
+                                editPanel()
+                            }
+                            Spacer(modifier = Modifier.weight(1f).wrapContentHeight())
+                            Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
+                                timePanel()
+                            }
                         }
                     }
                 }
@@ -594,8 +633,9 @@ internal fun HomeScreen(
                         recordName = uiState.recordName,
                         recordDescription = uiState.recordDescription,
                         isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.recordFormat, uiState.recordPath),
+                        onTranscribe = { transcribeAfterSave.value = it },
                         onAcceptClick = { newName, newDescription, writeToFile ->
-                            onAction(HomeScreenAction.UpdateActiveRecordNameAndDescription(newName, newDescription, writeToFile))
+                            onAction(HomeScreenAction.UpdateActiveRecordNameAndDescription(newName, newDescription, writeToFile, transcribeAfterSave.value))
                         },
                         onDismissClick = {
                             //Do nothing, onDontAskAgain triggers, it will dismiss the dialog

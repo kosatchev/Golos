@@ -15,20 +15,19 @@
 	<string name="version">Sürüm %s</string>
 
 	<plurals name="years">
-		<item quantity="one">yıl</item>
-		<item quantity="other">yıl</item>
+		<item quantity="one">%dyıl</item>
+		<item quantity="other">%dyıl</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">gün</item>
-		<item quantity="other">gün</item>
+		<item quantity="one">%dgün</item>
+		<item quantity="other">%dgün</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">\'%1$s\' kaydı kalıcı olarak silindi</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">\'%1$s\' kaydı çöp kutusuna taşındı</string>
 	<!-- Confirmation for sending to trash multiple records. -->
-	<string name="msg_few_recordings_moved_to_trash">%2$d kayıttan %1$d tanesi çöp kutusuna taşındı</string>
+	<string name="msg_few_recordings_moved_to_trash">Çöp kutusuna taşıma: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">Kayıt çöp kutusuna taşınamadı</string>
 	<!-- Error message when moving multiple recordings to Trash fails -->
@@ -46,7 +45,6 @@
 	<string name="msg_save_recording_failed">Kayıt kaydedilemedi.</string>
 	<string name="msg_not_enough_storage_space">Yeterli depolama alanı yok. Biraz yer açın ve tekrar deneyin.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">Dosya işlemi başarısız. Lütfen tekrar deneyin</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">İsim boş bırakılamaz</string>
 	<!-- Permission Messages -->
@@ -57,11 +55,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">İşlem başarısız</string>
 
-    <string name="recording_duration">Kayıt süresi</string>
-    <string name="recording_duration_subtitle">Bu sreye ulaşıldığında otomatik olarak yeni bir kayıt dosyası başlat</string>
     <string name="new_recording_part_started">Yeni kayıt bölümü başlatıldı</string>
-    <string name="duration_picker_hint">Saat ve dakika girin</string>
-    <string name="error_duration_at_least_one_minute">Süre en az 1 dakika olmalıdır</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">2 saatten uzun kayıtlar önerilmez, bir hata oluşursa tüm kaydınızı kaybedebilirsiniz</string>
 
@@ -107,7 +101,7 @@
 	<string name="recording_paused">Duraklatıldı</string>
 	<string name="playback">Oynat: %s</string>
 	<string name="empty">Boş</string>
-	<string name="items_selected"> %d seçildi</string>
+	<string name="items_selected">Seçim: %d</string>
 	<string name="no_records">Kayıtlar boş</string>
 	<string name="no_bookmarks">Yer imleri boş</string>
 	<string name="bookmarks">Yer imleri</string>
@@ -128,7 +122,6 @@
 	<string name="restore">Geri Yükle</string>
 	<string name="info">Bilgi</string>
 	<string name="rename">Yeniden adlandır</string>
-	<string name="dont_ask_again">Bir daha sorma</string>
 	<string name="dont_show_next_time">Bir dahaki sefere gösterme</string>
 	<string name="open_with">Birlikte aç&#8230;</string>
 	<string name="save_as">Farklı kaydet&#8230;</string>
@@ -141,8 +134,6 @@
 		<item quantity="one">%d kayıt taşındı</item>
 		<item quantity="other">%d kayıt taşındı</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d kayıt kopyalandı ve %2$d kayıt kopyalanamadı</string>
-	<string name="moving_records_success_and_fail_count">%1$d kayıt taşındı ve %2$d kayıt taşınamadı</string>
 	<string name="downloading_success">%s \'Downloads\' dizinine kaydedildi</string>
 	<string name="move_record_success">%s uygulama dizinine taşındı</string>
 	<plurals name="downloading_failed_count">
@@ -193,9 +184,7 @@
 	<string name="rec_description">Açıklama</string>
 	<string name="rec_description_hint">Bu kayıt için bir açıklama ekleyin</string>
 	<string name="edit_description">Açıklamayı düzenle</string>
-	<string name="add_description">Açıklama ekle</string>
 	<string name="write_description_into_file">Açıklamayı ses dosyasına yaz</string>
-	<string name="save_description_to_file">Ses dosyasına da kaydet</string>
 	<string name="msg_saved_successfully">Başarıyla kaydedildi</string>
 	<string name="naming">İsimlendirme:</string>
 	<string name="private_dir_warning">Kayıtlar diğer uygulamalar tarafından görülemeyen uygulamanın kendi dizininde saklanır</string>
@@ -209,8 +198,6 @@
 	<string name="found_in_the_app">Uygulama içinde bulundu</string>
 	<string name="not_found_in_the_app">Uygulama içinde bulunamadı</string>
 	<string name="in_trash">Çöp kutusunda</string>
-
-    <string name="recording_settings">Kayıt ayarları</string>
 
     <string name="today">Bugün</string>
 	<string name="yesterday">Dün</string>
@@ -229,7 +216,6 @@
 	<string name="btn_get_started">Başlayalım</string>
 	<string name="btn_apply">Uygula</string>
 	<string name="btn_reset">Temizle</string>
-	<string name="btn_recommended">Önerilen</string>
     <string name="btn_dismiss">Kapat</string>
     <string name="view">Görüntüle</string>
 	<string name="view_records">Kayıtları görüntüle</string>
@@ -320,7 +306,10 @@
 	<string name="records_location">Kayıt konumu:\n%s</string>
 	<string name="feature_not_available_in_android_10">Bu özellik Android 10 ve üstünde aktif değil.</string>
 	<string name="size">%s Mb</string>
-	<string name="move_records">%d Kaydı taşı</string>
+	<plurals name="move_records">
+        <item quantity="one">%d kaydı taşı</item>
+        <item quantity="other">%d kaydı taşı</item>
+    </plurals>
 
 	<string name="error_unknown">Beklenmeyen hata</string>
 	<string name="error_cant_create_file">Dosya oluşturulamadı</string>
@@ -335,8 +324,6 @@
 	<string name="error_permission_denied">İzin reddedildi</string>
 	<string name="error_process_waveform">Dalga biçimi çizilemedi</string>
 	<string name="error_lost_records">Bazı kayıtlarınız silinmiş veya taşınmış</string>
-	<string name="local_storage_info_title">Kayıtlar cihazda saklanır</string>
-	<string name="local_storage_info_message">Kayıtlar buluta yedeklenmez. Uygulamayı veya verilerini silmek onları kalıcı olarak siler.</string>
 	<string name="broken_record_title">Kayıt kesildi</string>
 	<string name="broken_record_message">\'%s\' kaydı (muhtemelen cihaz yeniden başlatılması nedeniyle) kesintiye uğradı ve dosyası bozulmuş olabilir. Geri yüklemeyi denemek ister misiniz?</string>
 	<string name="btn_restore">Geri Yükle</string>
@@ -445,7 +432,7 @@
     <string name="status_recording_paused">Kayıt duraklatıldı</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Geri git</string>
-    <string name="dropdown_menu">Menü</string>
+    <string name="golos_dropdown_menu">Menü</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Ad biçimini düzenle</string>

@@ -38,6 +38,8 @@
 
 	<EditText
 			android:id="@+id/input_name"
+            android:hint="@string/update_record_name"
+            android:importantForAutofill="no"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:textSize="@dimen/text_xmedium"

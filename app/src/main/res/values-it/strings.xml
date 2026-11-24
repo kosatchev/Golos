@@ -15,22 +15,23 @@
 	<string name="version">Versione %s</string>
 
 	<plurals name="years">
-		<item quantity="one">anno</item>
-		<item quantity="other">anni</item>
+		<item quantity="one">%danno</item>
+		<item quantity="other">%danni</item>
+			<item quantity="many">%danni</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">giorno</item>
-		<item quantity="other">giorni</item>
+		<item quantity="one">%dgiorno</item>
+		<item quantity="other">%dgiorni</item>
+			<item quantity="many">%dgiorni</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">Registrazione \'%1$s\' eliminata definitivamente</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">Registrazione \'%1$s\' spostata nel Cestino</string>
 	<!-- Confirmation for sending to trash multiple records.
 		Param #1: How many items actually moved.
 	 	Param #2: Expected item count to be moved. -->
-	<string name="msg_few_recordings_moved_to_trash">%1$d di %2$d registrazioni spostate nel Cestino</string>
+	<string name="msg_few_recordings_moved_to_trash">Nel cestino: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">Impossibile spostare la registrazione nel Cestino</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -48,7 +49,6 @@
 	<string name="msg_save_recording_failed">Impossibile salvare la registrazione.</string>
 	<string name="msg_not_enough_storage_space">Spazio di archiviazione insufficiente. Libera spazio e riprova.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">Operazione sul file non riuscita. Riprova</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">Il nome non può essere vuoto</string>
     <!-- Permission Messages -->
@@ -59,11 +59,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">Operazione non riuscita</string>
 
-    <string name="recording_duration">Durata della registrazione</string>
-    <string name="recording_duration_subtitle">Avvia automaticamente un nuovo file di registrazione al raggiungimento di questo limite</string>
     <string name="new_recording_part_started">Nuova parte di registrazione avviata</string>
-    <string name="duration_picker_hint">Inserisci ore e minuti</string>
-    <string name="error_duration_at_least_one_minute">La durata deve essere di almeno 1 minuto</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">Le registrazioni superiori a 2 ore non sono consigliate: un errore potrebbe causare la perdita di tutti i dati registrati</string>
 
@@ -88,10 +84,12 @@
 	<plurals name="delete_selected_records">
 		<item quantity="one">Sposta nel Cestino %d registrazione selezionata?</item>
 		<item quantity="other">Sposta nel Cestino %d registrazioni selezionate?</item>
+			<item quantity="many">Sposta nel Cestino %d registrazioni selezionate?</item>
 	</plurals>
 	<plurals name="download_selected_records">
 		<item quantity="one">Copiare %d registrazione selezionata nella cartella \'Download\'?</item>
 		<item quantity="other">Copiare %d registrazioni selezionate nella cartella \'Download\'?</item>
+			<item quantity="many">Copiare %d registrazioni selezionate nella cartella \'Download\'?</item>
 	</plurals>
 	<string name="start_recording">Avvia registrazione</string>
 	<string name="recording_feature_disabled">Funzione di registrazione disabilitata</string>
@@ -109,7 +107,7 @@
 	<string name="recording_paused">In pausa</string>
 	<string name="playback">Riproduzione: %s</string>
 	<string name="empty">Vuoto</string>
-	<string name="items_selected"> %d selezionati</string>
+	<string name="items_selected">Selezione: %d</string>
 	<string name="no_records">Nessuna registrazione</string>
 	<string name="no_bookmarks">Nessun segnalibro</string>
 	<string name="bookmarks">Segnalibri</string>
@@ -117,6 +115,7 @@
 	<plurals name="share_records_count">
 		<item quantity="one">Condividi %d registrazione</item>
 		<item quantity="other">Condividi %d registrazioni</item>
+			<item quantity="many">Condividi %d registrazioni</item>
 	</plurals>
 	<string name="import_progress">Importazione file audio&#8230;</string>
 	<string name="btn_import">Importa</string>
@@ -130,7 +129,6 @@
 	<string name="restore">Ripristina</string>
 	<string name="info">Informazioni</string>
 	<string name="rename">Rinomina</string>
-	<string name="dont_ask_again">Non chiedere più</string>
 	<string name="dont_show_next_time">Non mostrare la prossima volta</string>
 	<string name="open_with">Apri con&#8230;</string>
 	<string name="save_as">Salva come&#8230;</string>
@@ -138,22 +136,24 @@
 	<plurals name="downloading_success_count">
 		<item quantity="one">%d registrazione copiata con successo</item>
 		<item quantity="other">%d registrazioni copiate con successo</item>
+			<item quantity="many">%d registrazioni copiate con successo</item>
 	</plurals>
 	<plurals name="move_records_success_count">
 		<item quantity="one">%d registrazione spostata con successo</item>
 		<item quantity="other">%d registrazioni spostate con successo</item>
+			<item quantity="many">%d registrazioni spostate con successo</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d registrazioni copiate con successo e %2$d non riuscite</string>
-	<string name="moving_records_success_and_fail_count">%1$d registrazioni spostate con successo e %2$d non riuscite</string>
 	<string name="downloading_success">%s copiato nella cartella \'Download\'</string>
 	<string name="move_record_success">%s spostato nella cartella privata dell\'app</string>
 	<plurals name="downloading_failed_count">
 		<item quantity="one">Impossibile copiare %d registrazione</item>
 		<item quantity="other">Impossibile copiare %d registrazioni</item>
+			<item quantity="many">Impossibile copiare %d registrazioni</item>
 	</plurals>
 	<plurals name="move_records_failed_count">
 		<item quantity="one">Impossibile spostare %d registrazione</item>
 		<item quantity="other">Impossibile spostare %d registrazioni</item>
+			<item quantity="many">Impossibile spostare %d registrazioni</item>
 	</plurals>
 	<string name="record_will_be_copied_into_downloads">La registrazione verrà copiata nella cartella \'Download\'</string>
 	<string name="record_name_will_be_copied_into_downloads">La registrazione \'%s\' verrà copiata nella cartella \'Download\'</string>
@@ -195,9 +195,7 @@
 	<string name="rec_description">Descrizione</string>
 	<string name="rec_description_hint">Aggiungi una descrizione per questa registrazione</string>
 	<string name="edit_description">Modifica descrizione</string>
-	<string name="add_description">Aggiungi descrizione</string>
 	<string name="write_description_into_file">Scrivi la descrizione nel file audio</string>
-	<string name="save_description_to_file">Salva anche nel file audio</string>
 	<string name="msg_saved_successfully">Salvato con successo</string>
 	<string name="naming">Denominazione:</string>
 	<string name="private_dir_warning">Le registrazioni verranno salvate nella cartella privata dell\'app, non visibile alle altre app</string>
@@ -212,15 +210,13 @@
 	<string name="not_found_in_the_app">Non trovata nell\'app</string>
 	<string name="in_trash">Nel Cestino</string>
 
-    <string name="recording_settings">Impostazioni di registrazione</string>
-
     <string name="today">Oggi</string>
 	<string name="yesterday">Ieri</string>
 
 	<string name="btn_save">Salva</string>
 	<string name="btn_cancel">Annulla</string>
 	<string name="btn_yes">Sì</string>
-	<string name="btn_ok">Ok</string>
+	<string name="btn_ok">OK</string>
 	<string name="btn_got_it">Capito</string>
 	<string name="btn_no">No</string>
 	<string name="btn_play">Riproduci</string>
@@ -231,7 +227,6 @@
 	<string name="btn_get_started">Inizia</string>
 	<string name="btn_apply">Applica</string>
 	<string name="btn_reset">Reimposta</string>
-	<string name="btn_recommended">Consigliato</string>
     <string name="btn_dismiss">Chiudi</string>
     <string name="view">Visualizza</string>
 	<string name="view_records">Visualizza registrazioni</string>
@@ -323,7 +318,11 @@
 	<string name="records_location">Posizione registrazioni:\n%s</string>
 	<string name="feature_not_available_in_android_10">Questa funzione non è più disponibile su Android 10 o versioni successive.</string>
 	<string name="size">%s Mb</string>
-	<string name="move_records">Sposta %d registrazioni</string>
+	<plurals name="move_records">
+        <item quantity="one">Sposta %d registrazione</item>
+        <item quantity="other">Sposta %d registrazioni</item>
+        <item quantity="many">Sposta %d registrazioni</item>
+    </plurals>
 
 	<string name="error_unknown">Errore imprevisto</string>
 	<string name="error_cant_create_file">Impossibile creare il file</string>
@@ -338,8 +337,6 @@
 	<string name="error_permission_denied">Permesso negato</string>
 	<string name="error_process_waveform">Impossibile disegnare la forma d\'onda</string>
 	<string name="error_lost_records">Alcune registrazioni sono state eliminate o spostate</string>
-	<string name="local_storage_info_title">Le registrazioni sono memorizzate sul dispositivo</string>
-	<string name="local_storage_info_message">Le registrazioni non vengono salvate nel cloud. L\'eliminazione dell\'app o dei suoi dati le cancellerà definitivamente.</string>
 	<string name="broken_record_title">Registrazione interrotta</string>
 	<string name="broken_record_message">La registrazione \'%s\' è stata interrotta (probabilmente a causa di un riavvio del dispositivo) e il file potrebbe essere danneggiato. Vuoi tentare il ripristino?</string>
 	<string name="btn_restore">Ripristina</string>
@@ -452,7 +449,7 @@
     <string name="status_recording_paused">Registrazione in pausa</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Torna indietro</string>
-    <string name="dropdown_menu">Menu</string>
+    <string name="golos_dropdown_menu">Menu</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Modifica formato nome</string>

@@ -1,0 +1,34 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="speech_settings">Recognition settings</string>
+    <string name="speech_gigaam_hint">Russian speech recognition.</string>
+    <string name="speech_parakeet_hint">The language is detected automatically.</string>
+    <string name="speech_model_hint">Model: %1$s</string>
+    <string name="speech_cpu">Processor (CPU)</string>
+    <string name="speech_vulkan">Graphics (Vulkan, experimental)</string>
+    <string name="speech_threads">CPU threads</string>
+    <string name="speech_backend_hint">Changes apply to the next recognition run. Vulkan is available on ARM64; the app falls back to CPU on failure. Compare speed and quality on your recordings.</string>
+    <string name="transcription_preparing">Preparing audio and model…</string>
+    <string name="transcription_notification_progress">%1$d%% · Speed: %2$s</string>
+    <string name="transcription_title">Transcript</string>
+    <string name="transcription_notification">Recognizing recordings on this device</string>
+    <string name="transcription_cancel_all">Cancel all recognition</string>
+    <string name="transcription_failed">Recognition failed. Tap Recognize to retry.</string>
+    <string name="transcription_export_failed">Could not read or export the transcript.</string>
+    <string name="transcription_file_failed">Could not save TXT beside the audio. The text is retained in the app.</string>
+    <string name="transcription_file_exists">“%1$s” already exists beside the audio. Tap Retry saving TXT to keep and link it or replace it.</string>
+    <string name="transcription_replace_title">TXT already exists</string>
+    <string name="transcription_replace_help">“%1$s” already exists beside the audio. You can link this file to the recording or replace it with the transcript from the app.</string>
+    <string name="transcription_keep_existing">Keep and link existing TXT</string>
+    <string name="transcription_replace_file">Replace TXT</string>
+    <string name="transcription_file_pending">Saving TXT beside the audio…</string>
+    <string name="transcription_read">Read</string>
+    <string name="transcription_recognize">Recognize</string>
+    <string name="transcription_cancel">Cancel</string>
+    <string name="transcription_share">Share text</string>
+    <string name="transcription_save">Save text as</string>
+    <string name="transcription_no_speech">No speech detected</string>
+    <string name="transcription_retry_file">Retry saving TXT</string>
+    <string name="transcription_delete">Delete recognized text</string>
+    <string name="transcription_collapse">Collapse text</string>
+    <string name="playback_expand">Expand player</string>
+</resources>

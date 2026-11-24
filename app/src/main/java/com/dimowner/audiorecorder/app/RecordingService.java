@@ -172,11 +172,9 @@ public class RecordingService extends Service {
 	}
 
 	public void showNoSpaceNotification() {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			createNotificationChannel(CHANNEL_ID_ERRORS, CHANNEL_NAME_ERRORS);
-		}
+		createNotificationChannel(CHANNEL_ID_ERRORS, CHANNEL_NAME_ERRORS);
 		NotificationCompat.Builder builder =
-				new NotificationCompat.Builder(getApplicationContext(), CHANNEL_ID)
+				new NotificationCompat.Builder(getApplicationContext(), CHANNEL_ID_ERRORS)
 						.setSmallIcon(R.drawable.ic_record_rec)
 						.setContentTitle(getApplicationContext().getString(R.string.app_name))
 						.setContentText(getApplicationContext().getString(R.string.error_no_available_space))
@@ -188,7 +186,7 @@ public class RecordingService extends Service {
 						.setPriority(NotificationCompat.PRIORITY_MAX);
 
 		NotificationManagerCompat notificationManager = NotificationManagerCompat.from(getApplicationContext());
-		notificationManager.notify(303, builder.build());
+		com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, 303, builder.build());
 	}
 
 	@Override
@@ -234,9 +232,7 @@ public class RecordingService extends Service {
 	private void startForegroundService() {
 		notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			createNotificationChannel(CHANNEL_ID, CHANNEL_NAME);
-		}
+		createNotificationChannel(CHANNEL_ID, CHANNEL_NAME);
 
 		boolean isNightMode = ExtensionsKt.isUsingNightModeResources(getApplicationContext());
 
@@ -303,11 +299,7 @@ public class RecordingService extends Service {
 
 		builder.setWhen(System.currentTimeMillis());
 		builder.setSmallIcon(R.drawable.ic_record_rec);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			builder.setPriority(NotificationManager.IMPORTANCE_MAX);
-		} else {
-			builder.setPriority(Notification.PRIORITY_MAX);
-		}
+		builder.setPriority(NotificationCompat.PRIORITY_MAX);
 		// Make head-up notification.
 		builder.setContentIntent(contentPendingIntent);
 		builder.setCustomContentView(remoteViewsSmall);
@@ -340,7 +332,6 @@ public class RecordingService extends Service {
 		return PendingIntent.getBroadcast(context, 10, intent, AppConstants.PENDING_INTENT_FLAGS);
 	}
 
-	@RequiresApi(Build.VERSION_CODES.O)
 	private void createNotificationChannel(String channelId, String channelName) {
 		NotificationChannel channel = notificationManager.getNotificationChannel(channelId);
 		if (channel == null) {
@@ -374,7 +365,7 @@ public class RecordingService extends Service {
 				}
 			}
 
-			notificationManager.notify(NOTIF_ID, buildNotification());
+			com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 		}
 	}
 
@@ -397,7 +388,7 @@ public class RecordingService extends Service {
 				}
 			}
 
-			notificationManager.notify(NOTIF_ID, buildNotification());
+			com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 		}
 	}
 
@@ -411,7 +402,7 @@ public class RecordingService extends Service {
 						getResources().getString(R.string.recording, TimeUtils.formatTimeIntervalHourMinSec2(mills)));
 			}
 
-			notificationManager.notify(NOTIF_ID, buildNotification());
+			com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification());
 		}
 	}
 

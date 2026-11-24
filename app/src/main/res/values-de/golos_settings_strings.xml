@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Aufnahme</string>
+    <string name="settings_files">Dateien</string>
+    <string name="settings_appearance">Darstellung und Verhalten</string>
+    <string name="settings_maintenance">Wartung</string>
+    <string name="settings_start">App verwenden</string>
+    <string name="settings_restore_recording">Empfohlene Aufnahmeeinstellungen wiederherstellen</string>
+    <string name="settings_not_set">Nicht festgelegt</string>
+    <string name="settings_hours">Stunden</string>
+    <string name="settings_minutes">Minuten</string>
+    <string name="settings_duration_invalid">Stunden: 0–23, Minuten: 0–59. Die Dauer muss mindestens eine Minute betragen.</string>
+    <string name="settings_storage">Speicherort</string>
+    <string name="settings_storage_folder">Aufnahmeordner</string>
+    <string name="settings_storage_internal">In der App</string>
+    <string name="settings_storage_external">Ausgewählter Ordner</string>
+    <string name="settings_source_default">Android wählt die Audioquelle.</string>
+    <string name="settings_source_mic">Mikrofon des Geräts oder ein angeschlossenes Headset aufnehmen.</string>
+    <string name="settings_source_voice">Sprachverarbeitung für Kommunikation; Ergebnisse hängen vom Gerät ab.</string>
+    <string name="settings_source_raw">Ohne Verarbeitung, sofern vom Gerät unterstützt.</string>
+    <string name="settings_source_system">Audio anderer Apps, die die Aufnahme erlauben. Android fragt vor der Aufnahme nach der Berechtigung.</string>
+    <string name="settings_duration_limit">Zeitlimit</string>
+    <string name="settings_name_count">Fortlaufende Nummer</string>
+    <string name="settings_name_date">Datum und Uhrzeit</string>
+    <string name="settings_name_us">Datum: US-Format</string>
+    <string name="settings_name_iso">Datum: ISO-Format</string>
+    <string name="settings_name_long">Datum: Langformat</string>
+    <string name="settings_name_timestamp">Zeitstempel</string>
+    <string name="settings_name_custom">Eigene Vorlage</string>
     <string name="player_repeat">Aufnahme wiederholen</string>
     <string name="player_reset_ab">A–B zurücksetzen</string>
 </resources>

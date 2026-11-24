@@ -15,28 +15,27 @@
 	<string name="version">الإصدار %s</string>
 
 	<plurals name="years">
-		<item quantity="zero">سنة</item>
-		<item quantity="one">سنة</item>
-		<item quantity="two">سنتان</item>
-		<item quantity="few">سنوات</item>
-		<item quantity="many">سنة</item>
-		<item quantity="other">سنة</item>
+		<item quantity="zero">%dسنة</item>
+		<item quantity="one">%dسنة</item>
+		<item quantity="two">%dسنتان</item>
+		<item quantity="few">%dسنوات</item>
+		<item quantity="many">%dسنة</item>
+		<item quantity="other">%dسنة</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="zero">يوم</item>
-		<item quantity="one">يوم</item>
-		<item quantity="two">يومان</item>
-		<item quantity="few">أيام</item>
-		<item quantity="many">يومًا</item>
-		<item quantity="other">يوم</item>
+		<item quantity="zero">%dيوم</item>
+		<item quantity="one">%dيوم</item>
+		<item quantity="two">%dيومان</item>
+		<item quantity="few">%dأيام</item>
+		<item quantity="many">%dيومًا</item>
+		<item quantity="other">%dيوم</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">تم حذف التسجيل \'%1$s\' نهائيًا</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">تم نقل التسجيل \'%1$s\' إلى سلة المهملات</string>
 	<!-- Confirmation for sending to trash multiple records. -->
-	<string name="msg_few_recordings_moved_to_trash">تم نقل %1$d من %2$d من التسجيلات إلى سلة المهملات</string>
+	<string name="msg_few_recordings_moved_to_trash">إلى سلة المهملات: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">فشل نقل التسجيل إلى سلة المهملات</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -55,7 +54,6 @@
     <!-- Error message shown when an operation fails because the device is out of storage space -->
 	<string name="msg_not_enough_storage_space">لا توجد مساحة تخزين كافية. حرِّر بعض المساحة وحاول مرة أخرى.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">فشلت عملية الملف. يرجى المحاولة مرة أخرى</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">لا يمكن أن يكون الاسم فارغًا</string>
     <!-- Permission Messages -->
@@ -66,11 +64,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">فشلت العملية</string>
 
-    <string name="recording_duration">مدة التسجيل</string>
-    <string name="recording_duration_subtitle">بدء ملف تسجيل جديد تلقائيًا عند الوصول إلى هذا الحد</string>
     <string name="new_recording_part_started">بدأ جزء تسجيل جديد</string>
-    <string name="duration_picker_hint">أدخل الساعات والدقائق</string>
-    <string name="error_duration_at_least_one_minute">يجب أن تكون المدة دقيقة واحدة على الأقل</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">لا يُنصح بالتسجيلات الأطول من ساعتين، إذ قد تفقد كل ما سجّلته في حال حدوث خطأ</string>
 
@@ -124,7 +118,7 @@
 	<string name="recording_paused">متوقف مؤقتًا</string>
 	<string name="playback">التشغيل: %s</string>
 	<string name="empty">فارغ</string>
-	<string name="items_selected"> تم تحديد %d</string>
+	<string name="items_selected">التحديد: %d</string>
 	<string name="no_records">لا توجد تسجيلات</string>
 	<string name="no_bookmarks">لا توجد إشارات مرجعية</string>
 	<string name="bookmarks">الإشارات المرجعية</string>
@@ -149,7 +143,6 @@
 	<string name="restore">استعادة</string>
 	<string name="info">معلومات</string>
 	<string name="rename">إعادة تسمية</string>
-	<string name="dont_ask_again">عدم السؤال مرة أخرى</string>
 	<string name="dont_show_next_time">عدم الإظهار في المرة القادمة</string>
 	<string name="open_with">فتح باستخدام&#8230;</string>
 	<string name="save_as">حفظ باسم&#8230;</string>
@@ -170,8 +163,6 @@
 		<item quantity="many">تم نقل %d تسجيلاً بنجاح</item>
 		<item quantity="other">تم نقل %d تسجيل بنجاح</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">تم نسخ %1$d من التسجيلات بنجاح وفشل نسخ %2$d</string>
-	<string name="moving_records_success_and_fail_count">تم نقل %1$d من التسجيلات بنجاح وفشل نقل %2$d</string>
 	<string name="downloading_success">تم نسخ %s إلى مجلد \'التنزيلات\'</string>
 	<string name="move_record_success">تم نقل %s إلى المجلد الخاص بالتطبيق</string>
 	<plurals name="downloading_failed_count">
@@ -230,9 +221,7 @@
 	<string name="rec_description">الوصف</string>
 	<string name="rec_description_hint">أضف وصفًا لهذا التسجيل</string>
 	<string name="edit_description">تعديل الوصف</string>
-	<string name="add_description">إضافة وصف</string>
 	<string name="write_description_into_file">كتابة الوصف داخل الملف الصوتي</string>
-	<string name="save_description_to_file">الحفظ أيضًا في الملف الصوتي</string>
 	<string name="msg_saved_successfully">تم الحفظ بنجاح</string>
 	<string name="naming">التسمية:</string>
 	<string name="private_dir_warning">سيتم حفظ التسجيلات في المجلد الخاص بالتطبيق وهو غير مرئي للتطبيقات الأخرى</string>
@@ -246,8 +235,6 @@
 	<string name="found_in_the_app">موجود في التطبيق</string>
 	<string name="not_found_in_the_app">غير موجود في التطبيق</string>
 	<string name="in_trash">في سلة المهملات</string>
-
-    <string name="recording_settings">إعدادات التسجيل</string>
 
     <string name="today">اليوم</string>
 	<string name="yesterday">أمس</string>
@@ -267,7 +254,6 @@
 	<string name="btn_get_started">ابدأ</string>
 	<string name="btn_apply">تطبيق</string>
 	<string name="btn_reset">إعادة تعيين</string>
-	<string name="btn_recommended">موصى به</string>
     <string name="btn_dismiss">إغلاق</string>
     <string name="view">عرض</string>
 	<string name="view_records">عرض التسجيلات</string>
@@ -359,7 +345,14 @@
 	<string name="records_location">موقع التسجيلات:\n%s</string>
 	<string name="feature_not_available_in_android_10">لم تعد هذه الميزة متاحة في أندرويد 10 أو أحدث.</string>
 	<string name="size">%s م.ب</string>
-	<string name="move_records">نقل %d من التسجيلات</string>
+	<plurals name="move_records">
+        <item quantity="one">نقل تسجيل واحد (%d)</item>
+        <item quantity="other">نقل %d تسجيل</item>
+        <item quantity="zero">نقل %d تسجيل</item>
+        <item quantity="two">نقل تسجيلَين (%d)</item>
+        <item quantity="few">نقل %d تسجيلات</item>
+        <item quantity="many">نقل %d تسجيلاً</item>
+    </plurals>
 
 	<string name="error_unknown">خطأ غير متوقع</string>
 	<string name="error_cant_create_file">تعذّر إنشاء الملف</string>
@@ -374,8 +367,6 @@
 	<string name="error_permission_denied">تم رفض الإذن</string>
 	<string name="error_process_waveform">يتعذر رسم الموجة الصوتية</string>
 	<string name="error_lost_records">بعض تسجيلاتك حُذفت أو نُقلت</string>
-	<string name="local_storage_info_title">تُحفظ التسجيلات على الجهاز</string>
-	<string name="local_storage_info_message">لا يتم نسخ التسجيلات احتياطيًا إلى السحابة. حذف التطبيق أو بياناته سيمحوها نهائيًا.</string>
 	<string name="broken_record_title">انقطع التسجيل</string>
 	<string name="broken_record_message">انقطع التسجيل \'%s\' (ربما بسبب إعادة تشغيل الجهاز) وقد يكون ملفه تالفًا. هل تريد محاولة استعادته؟</string>
 	<string name="btn_restore">استعادة</string>
@@ -483,7 +474,7 @@
     <!-- Navigate back button description -->
     <string name="navigate_back">الرجوع</string>
     <!-- Dropdown menu button description -->
-    <string name="dropdown_menu">القائمة</string>
+    <string name="golos_dropdown_menu">القائمة</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">تعديل تنسيق الاسم</string>

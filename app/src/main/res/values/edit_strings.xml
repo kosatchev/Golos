@@ -1,11 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="edit_title">Edit audio</string>
     <string name="edit_split">Split here</string>
-    <string name="edit_before">Delete before</string>
-    <string name="edit_after">Delete after</string>
     <string name="edit_restore">Restore original</string>
-    <string name="edit_original_suffix">\u0020(original)</string>
-    <string name="edit_confirm">Edit at %1$s? The original audio and transcript will be retained for recovery.</string>
     <string name="edit_restore_help">Restore this recording from its first original? The current audio and transcript will be replaced.</string>
     <string name="edit_working">Editing audio. Retaining the original…</string>
     <string name="edit_failed">Could not edit the recording. The original has been retained. Check storage access and available space.</string>

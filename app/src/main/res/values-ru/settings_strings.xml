@@ -1,0 +1,29 @@
+<resources>
+    <string name="settings_recording">Запись</string>
+    <string name="settings_files">Файлы</string>
+    <string name="settings_appearance">Оформление и поведение</string>
+    <string name="settings_maintenance">Обслуживание</string>
+    <string name="settings_start">Начать работу</string>
+    <string name="settings_restore_recording">Восстановить рекомендуемые параметры записи</string>
+    <string name="settings_not_set">Не указано</string>
+    <string name="settings_hours">Часы</string>
+    <string name="settings_minutes">Минуты</string>
+    <string name="settings_duration_invalid">Часы: 0–23, минуты: 0–59. Длительность — не менее минуты.</string>
+    <string name="settings_storage">Место сохранения</string>
+    <string name="settings_storage_folder">Папка записи</string>
+    <string name="settings_storage_internal">В приложении</string>
+    <string name="settings_storage_external">Выбранная папка</string>
+    <string name="settings_source_default">Источник выбирает Android.</string>
+    <string name="settings_source_mic">Запись с микрофона устройства или подключённой гарнитуры.</string>
+    <string name="settings_source_voice">Обработка голоса для связи; результат зависит от устройства.</string>
+    <string name="settings_source_raw">Без обработки, если устройство её отключение поддерживает.</string>
+    <string name="settings_source_system">Звук других приложений, которые разрешают захват. Перед записью Android запросит разрешение.</string>
+    <string name="settings_duration_limit">Ограничение длительности</string>
+    <string name="settings_name_count">По порядку</string>
+    <string name="settings_name_date">Дата и время</string>
+    <string name="settings_name_us">Дата: формат США</string>
+    <string name="settings_name_iso">Дата: ISO</string>
+    <string name="settings_name_long">Дата: длинный формат</string>
+    <string name="settings_name_timestamp">Метка времени</string>
+    <string name="settings_name_custom">Свой шаблон</string>
+</resources>

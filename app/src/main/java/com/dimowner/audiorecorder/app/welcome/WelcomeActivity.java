@@ -60,7 +60,8 @@ public class WelcomeActivity extends Activity implements WelcomeContract.View {
 
 		View space = findViewById(R.id.navigation_height);
 		final ViewGroup.LayoutParams params = space.getLayoutParams();
-		params.height = AndroidUtils.getNavigationBarHeight(getApplicationContext());
+		// System bar space is supplied by applyWindowInsets, including gesture navigation.
+		params.height = 0;
 		space.setLayoutParams(params);
 	}
 

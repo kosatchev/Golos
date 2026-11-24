@@ -15,16 +15,16 @@
 	<string name="version">Версія %s</string>
 
 	<plurals name="years">
-		<item quantity="one">рік</item>
-		<item quantity="few">роки</item>
-		<item quantity="many">років</item>
-		<item quantity="other">років</item>
+		<item quantity="one">%dрік</item>
+		<item quantity="few">%dроки</item>
+		<item quantity="many">%dроків</item>
+		<item quantity="other">%dроків</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">день</item>
-		<item quantity="few">дні</item>
-		<item quantity="many">днів</item>
-		<item quantity="other">днів</item>
+		<item quantity="one">%dдень</item>
+		<item quantity="few">%dдні</item>
+		<item quantity="many">%dднів</item>
+		<item quantity="other">%dднів</item>
 	</plurals>
 
 	<string name="keep_screen_on">Залишати екран увімкненим під час запису</string>
@@ -42,9 +42,8 @@
 	<string name="details_file_is_not_available">На жаль, додаток більше не має доступу до загальнодоступного сховища Android.\nВи можете знайти файл запису на вашому смартфоні за такою адресою:\n%s</string>
 	<string name="warning">Увага!</string>
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">Запис \'%1$s\' остаточно видалено</string>
 	<string name="msg_recording_moved_to_trash">Запис \'%1$s\' переміщено до кошика</string>
-	<string name="msg_few_recordings_moved_to_trash">%1$d з %2$d записів переміщено до кошика</string>
+	<string name="msg_few_recordings_moved_to_trash">До кошика: %1$d / %2$d</string>
 	<string name="msg_move_to_trash_failed">Не вдалося перемістити запис до кошика</string>
 	<string name="msg_multiple_move_to_trash_failed">Не вдалося перемістити записи до кошика.</string>
 	<string name="msg_recording_canceled">Скасований запис переміщено до кошика</string>
@@ -53,18 +52,13 @@
 	<string name="msg_recording_saved_with_name">Запис збережено з назвою: %s</string>
 	<string name="msg_save_recording_failed">Не вдалося зберегти запис.</string>
 	<string name="msg_not_enough_storage_space">Недостатньо місця для зберігання. Звільніть місце та спробуйте ще раз.</string>
-	<string name="msg_file_operation_failed">Операція з файлом не вдалася. Спробуйте ще раз</string>
 	<string name="msg_name_cannot_be_empty">Назва не може бути порожньою</string>
 	<string name="msg_permission_microphone_denied">Для запису звуку необхідний дозвіл на використання мікрофона. Надайте дозвіл, щоб скористатися цією функцією.</string>
 	<string name="msg_permission_system_audio_denied">Дозвіл на запис системного звуку не надано. Надайте його, щоб записувати звук з інших застосунків.</string>
 	<string name="action_undo">СКАСУВАТИ</string>
 	<string name="msg_operation_failed_generic">Операція не вдалася</string>
 
-	<string name="recording_duration">Тривалість запису</string>
-	<string name="recording_duration_subtitle">Автоматично починати новий файл запису після досягнення цього ліміту</string>
 	<string name="new_recording_part_started">Розпочато нову частину запису</string>
-	<string name="duration_picker_hint">Введіть години та хвилини</string>
-	<string name="error_duration_at_least_one_minute">Тривалість повинна бути не менше 1 хвилини</string>
 	<string name="warning_duration_limit_recommended">Записи довші за 2 години не рекомендуються, оскільки при виникненні помилки всі дані запису можуть бути втрачені</string>
 
     <string name="move_record_to_trash">Перемістити в кошик %s?</string>
@@ -98,7 +92,7 @@
 	<string name="recording_paused">Пауза</string>
 	<string name="playback">Відтворення: %s</string>
 	<string name="empty">Пусто</string>
-	<string name="items_selected">%d вибрано</string>
+	<string name="items_selected">Вибрано: %d</string>
 	<string name="no_records">Нема записів</string>
 	<string name="no_bookmarks">Закладки порожні</string>
 	<string name="bookmarks">Закладки</string>
@@ -121,7 +115,6 @@
 	<string name="restore">Відновити</string>
 	<string name="info">Інформація</string>
 	<string name="rename">Перейменувати</string>
-	<string name="dont_ask_again">Більше не показувати</string>
 	<string name="dont_show_next_time">Не показувати наступного разу</string>
 	<string name="open_with">Відкрити з допомогою&#8230;</string>
 	<string name="save_as">Зберегти як&#8230;</string>
@@ -138,8 +131,6 @@
 		<item quantity="few">%d записи успішно переміщено</item>
 		<item quantity="many">%d записів успішно переміщено</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d записів успішно скопійовано, та %2$d не вдалося скопіювати</string>
-	<string name="moving_records_success_and_fail_count">%1$d записів успішно переміщено, та %2$d не вдалося перемістити</string>
 	<string name="downloading_success">%s скопійовано в папку \'Downloads\'</string>
 	<string name="move_record_success">%s переміщено в приватну папку додатка</string>
 	<plurals name="downloading_failed_count">
@@ -194,9 +185,7 @@
 	<string name="rec_description">Опис</string>
 	<string name="rec_description_hint">Додати опис для цього запису</string>
 	<string name="edit_description">Редагувати опис</string>
-	<string name="add_description">Додати опис</string>
 	<string name="write_description_into_file">Записати опис в аудіофайл</string>
-	<string name="save_description_to_file">Також зберегти в аудіофайл</string>
 	<string name="msg_saved_successfully">Успішно збережено</string>
 	<string name="naming">Іменування:</string>
 	<string name="private_dir_warning">Записи будуть зберігатись в приватній директорії додатка, невидимій для інших додатків.</string>
@@ -210,8 +199,6 @@
 	<string name="found_in_the_app">Є в додатку</string>
 	<string name="not_found_in_the_app">Не знайдено в додатку</string>
 	<string name="in_trash">В кошику</string>
-
-    <string name="recording_settings">Налаштування запису</string>
 
     <string name="today">Сьогодні</string>
 	<string name="yesterday">Вчора</string>
@@ -230,7 +217,6 @@
 	<string name="btn_get_started">Почати</string>
 	<string name="btn_apply">Застосувати</string>
 	<string name="btn_reset">Скинути</string>
-	<string name="btn_recommended">Рекомендовано</string>
 	<string name="btn_dismiss">Закрити</string>
     <string name="view">Переглянути</string>
 	<string name="view_records">Переглянути записи</string>
@@ -320,7 +306,12 @@
 	<string name="records_location">Розташування записів:\n%s</string>
 	<string name="feature_not_available_in_android_10">Ця функція більше недоступна в Android 10 або вище. </string>
 	<string name="size">%s Мб</string>
-	<string name="move_records">Перемістити %d записів</string>
+	<plurals name="move_records">
+        <item quantity="one">Перемістити %d запис</item>
+        <item quantity="other">Перемістити %d записів</item>
+        <item quantity="few">Перемістити %d записи</item>
+        <item quantity="many">Перемістити %d записів</item>
+    </plurals>
 
 	<string name="error_unknown">Неочікувана помилка</string>
 	<string name="error_cant_create_file">Не вдалося створити файл</string>
@@ -335,8 +326,6 @@
 	<string name="error_permission_denied">Доступ заборонено</string>
 	<string name="error_process_waveform">Не вдалося відобразити аудіофайл</string>
 	<string name="error_lost_records">Деякі ваші записи були видалені або переміщені</string>
-	<string name="local_storage_info_title">Записи зберігаються на пристрої</string>
-	<string name="local_storage_info_message">Записи не резервуються в хмарі. Видалення додатка або його даних призведе до їх безповоротного видалення.</string>
 	<string name="error_no_available_space">Немає доступної пам\'яті</string>
 	<string name="error_failed_access_to_storage">Не вдалося отримати доступ до сховища файлів</string>
 	<string name="error_on_recording">Помилка при запису</string>
@@ -444,7 +433,7 @@
     <string name="duration_days_hours_minutes">%1$dд %2$dг %3$dхв</string>
     <string name="duration_hours_and_minutes">%1$dг %2$dхв</string>
     <string name="duration_minutes">%1$dхв</string>
-    <string name="dropdown_menu">Меню</string>
+    <string name="golos_dropdown_menu">Меню</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Змінити формат назви</string>

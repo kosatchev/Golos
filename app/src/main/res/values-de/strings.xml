@@ -15,22 +15,21 @@
 	<string name="version">Version %s</string>
 
 	<plurals name="years">
-		<item quantity="one">Jahr</item>
-		<item quantity="other">Jahre</item>
+		<item quantity="one">%dJahr</item>
+		<item quantity="other">%dJahre</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">Tag</item>
-		<item quantity="other">Tage</item>
+		<item quantity="one">%dTag</item>
+		<item quantity="other">%dTage</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">Aufnahme \'%1$s\' dauerhaft gelöscht</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">Aufnahme \'%1$s\' in den Papierkorb verschoben</string>
 	<!-- Confirmation for sending to trash multiple records.
 		Param #1: How many items actually moved.
 	 	Param #2: Expected item count to be moved. -->
-	<string name="msg_few_recordings_moved_to_trash">%1$d von %2$d Aufnahmen in den Papierkorb verschoben</string>
+	<string name="msg_few_recordings_moved_to_trash">In den Papierkorb: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">Aufnahme konnte nicht in den Papierkorb verschoben werden</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -48,7 +47,6 @@
 	<string name="msg_save_recording_failed">Aufnahme konnte nicht gespeichert werden.</string>
 	<string name="msg_not_enough_storage_space">Nicht genügend Speicherplatz. Geben Sie Speicherplatz frei und versuchen Sie es erneut.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">Dateivorgang fehlgeschlagen. Bitte erneut versuchen</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">Name darf nicht leer sein</string>
     <!-- Permission Messages -->
@@ -59,11 +57,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">Vorgang fehlgeschlagen</string>
 
-    <string name="recording_duration">Aufnahmedauer</string>
-    <string name="recording_duration_subtitle">Automatisch eine neue Aufnahmedatei starten, wenn dieses Limit erreicht wird</string>
     <string name="new_recording_part_started">Neuer Aufnahmeabschnitt gestartet</string>
-    <string name="duration_picker_hint">Stunden und Minuten eingeben</string>
-    <string name="error_duration_at_least_one_minute">Die Dauer muss mindestens 1 Minute betragen</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">Aufnahmen länger als 2 Stunden werden nicht empfohlen, da bei einem Fehler der gesamte Fortschritt verloren gehen kann</string>
 
@@ -109,7 +103,7 @@
 	<string name="recording_paused">Pausiert</string>
 	<string name="playback">Wiedergabe: %s</string>
 	<string name="empty">Leer</string>
-	<string name="items_selected"> %d ausgewählt</string>
+	<string name="items_selected">Ausgewählt: %d</string>
 	<string name="no_records">Keine Aufnahmen vorhanden</string>
 	<string name="no_bookmarks">Keine Lesezeichen vorhanden</string>
 	<string name="bookmarks">Lesezeichen</string>
@@ -130,7 +124,6 @@
 	<string name="restore">Wiederherstellen</string>
 	<string name="info">Informationen</string>
 	<string name="rename">Umbenennen</string>
-	<string name="dont_ask_again">Nicht mehr fragen</string>
 	<string name="dont_show_next_time">Beim nächsten Mal nicht anzeigen</string>
 	<string name="open_with">Öffnen mit&#8230;</string>
 	<string name="save_as">Speichern unter&#8230;</string>
@@ -143,8 +136,6 @@
 		<item quantity="one">%d Aufnahme erfolgreich verschoben</item>
 		<item quantity="other">%d Aufnahmen erfolgreich verschoben</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d Aufnahmen erfolgreich kopiert und %2$d fehlgeschlagen</string>
-	<string name="moving_records_success_and_fail_count">%1$d Aufnahmen erfolgreich verschoben und %2$d fehlgeschlagen</string>
 	<string name="downloading_success">%s in das Verzeichnis \'Downloads\' kopiert</string>
 	<string name="move_record_success">%s in das private Verzeichnis der App verschoben</string>
 	<plurals name="downloading_failed_count">
@@ -195,9 +186,7 @@
 	<string name="rec_description">Beschreibung</string>
 	<string name="rec_description_hint">Beschreibung für diese Aufnahme hinzufügen</string>
 	<string name="edit_description">Beschreibung bearbeiten</string>
-	<string name="add_description">Beschreibung hinzufügen</string>
 	<string name="write_description_into_file">Beschreibung in die Audiodatei schreiben</string>
-	<string name="save_description_to_file">Auch in Audiodatei speichern</string>
 	<string name="msg_saved_successfully">Erfolgreich gespeichert</string>
 	<string name="naming">Benennung:</string>
 	<string name="private_dir_warning">Aufnahmen werden im privaten Verzeichnis der App gespeichert, das für andere Apps nicht sichtbar ist</string>
@@ -212,15 +201,13 @@
 	<string name="not_found_in_the_app">In der App nicht gefunden</string>
 	<string name="in_trash">Im Papierkorb</string>
 
-    <string name="recording_settings">Aufnahmeeinstellungen</string>
-
     <string name="today">Heute</string>
 	<string name="yesterday">Gestern</string>
 
 	<string name="btn_save">Speichern</string>
 	<string name="btn_cancel">Abbrechen</string>
 	<string name="btn_yes">Ja</string>
-	<string name="btn_ok">Ok</string>
+	<string name="btn_ok">OK</string>
 	<string name="btn_got_it">Verstanden</string>
 	<string name="btn_no">Nein</string>
 	<string name="btn_play">Abspielen</string>
@@ -231,7 +218,6 @@
 	<string name="btn_get_started">Loslegen</string>
 	<string name="btn_apply">Anwenden</string>
 	<string name="btn_reset">Zurücksetzen</string>
-	<string name="btn_recommended">Empfohlen</string>
     <string name="btn_dismiss">Schließen</string>
     <string name="view">Anzeigen</string>
 	<string name="view_records">Aufnahmen anzeigen</string>
@@ -323,7 +309,10 @@
 	<string name="records_location">Speicherort der Aufnahmen:\n%s</string>
 	<string name="feature_not_available_in_android_10">Diese Funktion ist in Android 10 oder höher nicht mehr verfügbar.</string>
 	<string name="size">%s MB</string>
-	<string name="move_records">%d Aufnahmen verschieben</string>
+	<plurals name="move_records">
+        <item quantity="one">%d Aufnahme verschieben</item>
+        <item quantity="other">%d Aufnahmen verschieben</item>
+    </plurals>
 
 	<string name="error_unknown">Unerwarteter Fehler</string>
 	<string name="error_cant_create_file">Datei kann nicht erstellt werden</string>
@@ -338,8 +327,6 @@
 	<string name="error_permission_denied">Berechtigung verweigert</string>
 	<string name="error_process_waveform">Wellenform kann nicht gezeichnet werden</string>
 	<string name="error_lost_records">Einige Ihrer Aufnahmen wurden gelöscht oder verschoben</string>
-	<string name="local_storage_info_title">Aufnahmen werden auf dem Gerät gespeichert</string>
-	<string name="local_storage_info_message">Aufnahmen werden nicht in der Cloud gesichert. Das Löschen der App oder ihrer Daten entfernt sie dauerhaft.</string>
 	<string name="broken_record_title">Aufnahme unterbrochen</string>
 	<string name="broken_record_message">Die Aufnahme \'%s\' wurde unterbrochen (möglicherweise durch einen Geräteneustart) und die Datei könnte beschädigt sein. Möchten Sie versuchen, sie wiederherzustellen?</string>
 	<string name="btn_restore">Wiederherstellen</string>
@@ -452,7 +439,7 @@
     <string name="status_recording_paused">Aufnahme pausiert</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Zurck navigieren</string>
-    <string name="dropdown_menu">Menü</string>
+    <string name="golos_dropdown_menu">Menü</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Namensformat bearbeiten</string>

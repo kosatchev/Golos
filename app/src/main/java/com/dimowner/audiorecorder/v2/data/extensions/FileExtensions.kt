@@ -200,7 +200,7 @@ fun getPrivateMusicStorageDir(context: Context, directoryName: String): File? {
  * belonging to other apps (as needed) to meet request.
  * */
 fun requestAllocateSpace(context: Context, file: File, requiredSpace: Long) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    run {
         val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as StorageManager
         val parcelFileDescriptor: ParcelFileDescriptor? =
             context.contentResolver.openFileDescriptor(file.toUri(), "r")

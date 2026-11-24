@@ -145,45 +145,6 @@ public class AndroidUtils {
 		return (int) (1000 * px / pxPerSecond);
 	}
 
-	// A method to find height of the status bar
-	public static int getStatusBarHeight(Context context) {
-		int result = 0;
-		int resourceId = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
-		if (resourceId > 0) {
-			result = context.getResources().getDimensionPixelSize(resourceId);
-		}
-		return result;
-	}
-
-	// A method to find height of the navigation bar
-	public static int getNavigationBarHeight(Context context) {
-		int result = 0;
-		try {
-			if (hasNavBar(context)) {
-				int resourceId = context.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-				if (resourceId > 0) {
-					result = context.getResources().getDimensionPixelSize(resourceId);
-				}
-			}
-		} catch (Resources.NotFoundException e) {
-			Timber.e(e);
-			return 0;
-		}
-		return result;
-	}
-
-	//This method works not correctly
-	public static boolean hasNavBar (Context context) {
-//		int id = context.getResources().getIdentifier("config_showNavigationBar", "bool", "android");
-//		return id > 0 && context.getResources().getBoolean(id);
-//		boolean hasMenuKey = ViewConfiguration.get(context).hasPermanentMenuKey();
-//		boolean hasBackKey = KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_BACK);
-//		return !hasMenuKey && !hasBackKey;
-
-		boolean hasBackKey = KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_BACK);
-		boolean hasHomeKey = KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_HOME);
-		return !hasHomeKey && !hasBackKey;
-	}
 
 	public static void setTranslucent(Activity activity, boolean translucent) {
 		Window w = activity.getWindow();
@@ -601,7 +562,7 @@ public class AndroidUtils {
 			final Dialog dialog = new Dialog(activity);
 			dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 			dialog.setCancelable(false);
-			View view = activity.getLayoutInflater().inflate(R.layout.dialog_lost_records_layout, null, false);
+			View view = activity.getLayoutInflater().inflate(R.layout.dialog_lost_records_layout, new android.widget.FrameLayout(activity), false);
 			Button negativeBtn = view.findViewById(R.id.dialog_ok_btn);
 			negativeBtn.setOnClickListener(v -> dialog.dismiss());
 			Button positiveBtn = view.findViewById(R.id.dialog_details_btn);

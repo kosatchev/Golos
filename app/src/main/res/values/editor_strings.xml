@@ -16,7 +16,6 @@
     <string name="editor_rename_failed">Could not rename the recording. Check the name, folder access and whether a file with that name already exists.</string>
     <string name="editor_loop">Loop</string>
     <string name="editor_tools">Editing tools</string>
-    <string name="editor_save_range">Keep %1$s – %2$s and remove the rest? The original audio and transcript will be retained for recovery.</string>
     <string name="editor_discard_title">Discard changes?</string>
     <string name="editor_discard_help">The selected boundaries and pending operation have not been saved.</string>
     <string name="editor_discard">Discard</string>
@@ -30,7 +29,6 @@
     <string name="editor_split_first">First file name</string>
     <string name="editor_split_second">Second file name</string>
     <string name="editor_split_part">%1$s – %2$s · Duration: %3$s</string>
-    <string name="editor_split_confirm">Split</string>
     <string name="editor_split_names_invalid">Enter two different valid file names ending in .%1$s.</string>
     <string name="editor_split_name_conflict">“%1$s” already exists. Choose another name for the part.</string>
     <string name="editor_apply_split">Apply to working track</string>
@@ -40,11 +38,8 @@
     <string name="editor_delete_selection">Delete selection and join edges</string>
     <string name="editor_gain">Selection level</string>
     <string name="editor_gain_db">%1$+.1f dB</string>
-    <string name="editor_gain_checking">Checking level…</string>
     <string name="editor_gain_check_failed">Could not check the level. Check access to the audio file.</string>
     <string name="editor_gain_clipping">The level exceeds the limit: audio will be clipped and may sound distorted.</string>
-    <string name="editor_gain_safe">The level stays within the permitted range.</string>
-    <string name="editor_gain_listen">Listen to selection</string>
     <string name="editor_gain_apply">Apply</string>
     <string name="editor_save_working">Save the working track (%1$s)? The original audio and transcript will be kept for restoration.</string>
     <string name="editor_pcm_output">The result will be saved as WAV without lossy re-encoding.</string>

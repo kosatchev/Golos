@@ -50,6 +50,7 @@ fun TouchPanel(
     onBookmarkClick: () -> Unit = {},
     onPrevClick: () -> Unit = {},
     onNextClick: () -> Unit = {},
+    onExpandClick: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     // State to keep track of the Card position
@@ -167,6 +168,7 @@ fun TouchPanel(
                 onBookmarkClick = onBookmarkClick,
                 onPrevClick = onPrevClick,
                 onNextClick = onNextClick,
+                onExpandClick = onExpandClick,
             )
         }
     }

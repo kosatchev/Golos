@@ -38,7 +38,8 @@ import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.window.OnBackInvokedCallback;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.AppConstants;
@@ -65,7 +66,7 @@ import java.util.List;
 
 import timber.log.Timber;
 
-public class RecordsActivity extends Activity implements RecordsContract.View, View.OnClickListener {
+public class RecordsActivity extends ComponentActivity implements RecordsContract.View, View.OnClickListener {
 
 	public static final int REQ_CODE_READ_EXTERNAL_STORAGE_PLAYBACK = 406;
 	public static final int REQ_CODE_READ_EXTERNAL_STORAGE_DOWNLOAD = 407;
@@ -105,7 +106,6 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 
 	final private List<String> downloadRecords = new ArrayList<>();
 
-	private OnBackInvokedCallback backInvokedCallback;
 
 	public static Intent getStartIntent(Context context) {
 		Intent intent = new Intent(context, RecordsActivity.class);
@@ -123,13 +123,12 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 
 		AndroidUtils.applyWindowInsets(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			backInvokedCallback = () -> {
+		getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+			@Override public void handleOnBackPressed() {
 				ARApplication.getInjector().releaseRecordsPresenter();
 				finish();
-			};
-			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, backInvokedCallback);
-		}
+			}
+		});
 
 		toolbar = findViewById(R.id.toolbar);
 //		AndroidUtils.setTranslucent(this, true);
@@ -233,7 +232,7 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 			public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
 				super.onScrolled(rv, dx, dy);
 				handleToolbarScroll(dy);
-				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+				{
 					if (isListOnTop()) {
 						AnimationUtil.viewElevationAnimation(toolbar, 0f, new Animator.AnimatorListener() {
 							@Override public void onAnimationStart(Animator animation) { }
@@ -467,7 +466,7 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 							recyclerView.scrollToPosition(pos);
 							int o = recyclerView.computeVerticalScrollOffset();
 							if (o > 0) {
-								if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+								{
 									toolbar.setTranslationZ(getResources().getDimension(R.dimen.toolbar_elevation));
 									toolbar.setBackgroundResource(colorMap.getPrimaryColorRes());
 								}
@@ -651,16 +650,8 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 	@Override
 	protected void onDestroy() {
 		super.onDestroy();
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
-		}
 	}
 
-	@Override
-	public void onBackPressed() {
-		super.onBackPressed();
-		ARApplication.getInjector().releaseRecordsPresenter();
-	}
 
 	private void handleToolbarScroll(int dy) {
 		float inset = toolbar.getTranslationY() - dy;
@@ -669,7 +660,7 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 
 		if (inset < -height) {
 			inset = -height;
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+			{
 				toolbar.setTranslationZ(getResources().getDimension(R.dimen.toolbar_elevation));
 				toolbar.setBackgroundResource(colorMap.getPrimaryColorRes());
 			}
@@ -945,7 +936,7 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 	}
 
 	private boolean checkStoragePermission(int requestCode) {
-		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 					&& checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 				requestPermissions(
@@ -961,11 +952,12 @@ public class RecordsActivity extends Activity implements RecordsContract.View, V
 
 	@Override
 	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-		if (requestCode == REQ_CODE_READ_EXTERNAL_STORAGE_PLAYBACK && grantResults.length > 0
+		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+		if (requestCode == REQ_CODE_READ_EXTERNAL_STORAGE_PLAYBACK && grantResults.length > 1
 				&& grantResults[0] == PackageManager.PERMISSION_GRANTED
 				&& grantResults[1] == PackageManager.PERMISSION_GRANTED) {
 			presenter.startPlayback();
-		} else if (requestCode == REQ_CODE_READ_EXTERNAL_STORAGE_DOWNLOAD && grantResults.length > 0
+		} else if (requestCode == REQ_CODE_READ_EXTERNAL_STORAGE_DOWNLOAD && grantResults.length > 1
 			&& grantResults[0] == PackageManager.PERMISSION_GRANTED
 				&& grantResults[1] == PackageManager.PERMISSION_GRANTED) {
 			if (!downloadRecords.isEmpty()) {

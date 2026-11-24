@@ -416,7 +416,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun setMaxRecordingDuration(durationMinutes: Int) {
-        if (durationMinutes > 0) {
+        if (durationMinutes in 1..MAX_DURATION_MINUTES) {
             prefs.maxRecordingDurationMills = durationMinutes * 60 * 1000
             _state.value = _state.value.copy(maxRecordingDurationMinutes = durationMinutes)
         }

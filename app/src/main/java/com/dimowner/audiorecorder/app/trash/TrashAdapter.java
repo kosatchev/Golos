@@ -19,6 +19,8 @@ package com.dimowner.audiorecorder.app.trash;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.DiffUtil;
+import com.dimowner.audiorecorder.v2.app.components.MutableListUpdates;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -46,12 +48,13 @@ public class TrashAdapter extends RecyclerView.Adapter<TrashAdapter.ItemViewHold
 	}
 
 	public void setData(List<RecordItem> list) {
-		if (!data.isEmpty()) {
-			data.clear();
-		}
-		data.addAll(list);
-		notifyDataSetChanged();
-	}
+        List<RecordItem> next = new ArrayList<>(list);
+        DiffUtil.DiffResult updates = MutableListUpdates.calculate(data, next,
+                (oldRow, newRow) -> oldRow.getId() == newRow.getId());
+        data.clear();
+        data.addAll(next);
+        updates.dispatchUpdatesTo(this);
+    }
 
 	void removeItem(int id) {
 		int pos = -1;
@@ -66,13 +69,14 @@ public class TrashAdapter extends RecyclerView.Adapter<TrashAdapter.ItemViewHold
 			notifyItemRemoved(pos);
 			//this line below gives you the animation and also updates the
 			//list items after the deleted item
-			notifyItemRangeChanged(pos, getItemCount());
+			notifyItemRangeChanged(pos, getItemCount() - pos);
 		}
 	}
 
 	void clearData() {
+		int count = data.size();
 		data.clear();
-		notifyDataSetChanged();
+		notifyItemRangeRemoved(0, count);
 	}
 
 	public List<RecordItem> getData() {

@@ -5,6 +5,7 @@ import android.os.Looper;
 import android.os.Message;
 
 import java.util.concurrent.CountDownLatch;
+import java.lang.ref.WeakReference;
 
 import timber.log.Timber;
 
@@ -57,19 +58,32 @@ public class BackgroundQueue extends Thread {
 	}
 
 	public void close() {
-		handler.getLooper().quit();
+        try {
+            countDownLatch.await();
+            handler.getLooper().quit();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            Timber.w(interrupted, "Interrupted while closing background queue");
+        }
 	}
 
 	@Override
 	public void run() {
 		Looper.prepare();
-		handler = new Handler() {
-			@Override
-			public void handleMessage(Message msg) {
-				BackgroundQueue.this.handleMessage(msg);
-			}
-		};
+		handler = new QueueHandler(Looper.myLooper(), this);
 		countDownLatch.countDown();
 		Looper.loop();
 	}
+    private static final class QueueHandler extends Handler {
+        private final WeakReference<BackgroundQueue> owner;
+        QueueHandler(Looper looper, BackgroundQueue queue) {
+            super(looper);
+            owner = new WeakReference<>(queue);
+        }
+        @Override public void handleMessage(Message message) {
+            BackgroundQueue queue = owner.get();
+            if (queue != null) queue.handleMessage(message);
+        }
+    }
+
 }

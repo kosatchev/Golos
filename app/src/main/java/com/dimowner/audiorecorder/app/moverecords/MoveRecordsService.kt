@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.app.moverecords
 
+import com.dimowner.audiorecorder.v2.data.extensions.formatTransferResult
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -201,7 +202,7 @@ class MoveRecordsService : Service() {
 		} else if (failed == size) {
 			applicationContext.resources.getQuantityString(R.plurals.move_records_failed_count, failed, failed)
 		} else if (copied > 0 && failed > 0) {
-			applicationContext.getString(R.string.moving_records_success_and_fail_count, copied, failed)
+			applicationContext.formatTransferResult(copied, failed, moving = true)
 		} else {
 			applicationContext.resources.getString(R.string.move_record_failed, name)
 		}
@@ -216,9 +217,7 @@ class MoveRecordsService : Service() {
 	@SuppressLint("WrongConstant")
 	private fun startNotification() {
 		notificationManager = NotificationManagerCompat.from(this)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
-		}
+		createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
 		// Create notification default intent.
 		val intent = Intent(applicationContext, MainActivity::class.java)
 		intent.flags = Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP
@@ -229,11 +228,7 @@ class MoveRecordsService : Service() {
 		builder.setWhen(System.currentTimeMillis())
 		builder.setContentTitle(resources.getString(R.string.app_name))
 		builder.setSmallIcon(R.drawable.ic_drive_file_move)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			builder.priority = NotificationManagerCompat.IMPORTANCE_DEFAULT
-		} else {
-			builder.priority = NotificationCompat.PRIORITY_DEFAULT
-		}
+		builder.priority = NotificationCompat.PRIORITY_DEFAULT
 		// Make head-up notification.
 		builder.setContentIntent(pendingIntent)
 		builder.setOngoing(true)
@@ -309,7 +304,6 @@ class MoveRecordsService : Service() {
 		return PendingIntent.getBroadcast(context, 318, intent, AppConstants.PENDING_INTENT_FLAGS)
 	}
 
-	@RequiresApi(Build.VERSION_CODES.O)
 	private fun createNotificationChannel(channelId: String, channelName: String) {
 		val channel = notificationManager.getNotificationChannel(channelId)
 		if (channel == null) {
@@ -330,12 +324,12 @@ class MoveRecordsService : Service() {
 		if (percent == notifiedProgress) return
 		moveProgress = percent
 		notifiedProgress = percent
-		notificationManager.notify(NOTIF_ID, buildNotification())
+		com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification())
 	}
 
 	private fun updateNotificationText(text: String) {
 		downloadingRecordName = text
-		notificationManager.notify(NOTIF_ID, buildNotification())
+		com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification())
 	}
 
 	class StopMoveRecordsReceiver : BroadcastReceiver() {

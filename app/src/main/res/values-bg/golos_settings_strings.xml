@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Запис</string>
+    <string name="settings_files">Файлове</string>
+    <string name="settings_appearance">Изглед и поведение</string>
+    <string name="settings_maintenance">Поддръжка</string>
+    <string name="settings_start">Започнете да използвате приложението</string>
+    <string name="settings_restore_recording">Възстановяване на препоръчаните настройки за запис</string>
+    <string name="settings_not_set">Не е зададено</string>
+    <string name="settings_hours">Часове</string>
+    <string name="settings_minutes">Минути</string>
+    <string name="settings_duration_invalid">Часове: 0–23, минути: 0–59. Продължителността трябва да е поне една минута.</string>
+    <string name="settings_storage">Място за съхранение</string>
+    <string name="settings_storage_folder">Папка за записи</string>
+    <string name="settings_storage_internal">В приложението</string>
+    <string name="settings_storage_external">Избрана папка</string>
+    <string name="settings_source_default">Android избира аудиоизточника.</string>
+    <string name="settings_source_mic">Запис от микрофона на устройството или свързани слушалки с микрофон.</string>
+    <string name="settings_source_voice">Обработка за гласова комуникация; резултатите зависят от устройството.</string>
+    <string name="settings_source_raw">Без обработка, ако устройството го поддържа.</string>
+    <string name="settings_source_system">Звук от други приложения, които разрешават записването му. Android иска разрешение преди записа.</string>
+    <string name="settings_duration_limit">Ограничение на продължителността</string>
+    <string name="settings_name_count">Пореден номер</string>
+    <string name="settings_name_date">Дата и час</string>
+    <string name="settings_name_us">Дата: формат за САЩ</string>
+    <string name="settings_name_iso">Дата: формат ISO</string>
+    <string name="settings_name_long">Дата: дълъг формат</string>
+    <string name="settings_name_timestamp">Времеви отпечатък</string>
+    <string name="settings_name_custom">Персонализиран шаблон</string>
     <string name="player_repeat">Повтаряне на записа</string>
     <string name="player_reset_ab">Нулиране на A–B</string>
 </resources>

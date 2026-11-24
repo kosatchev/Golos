@@ -28,6 +28,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
 import com.dimowner.audiorecorder.AppConstants
 import com.dimowner.audiorecorder.exception.AppException
 import com.dimowner.audiorecorder.exception.PlayerDataSourceException
@@ -62,6 +63,7 @@ private const val MAX_EXTENSION_LENGTH = 5
 class ExoAudioPlayer(
 	context: Context,
 	private val analyticsTracker: AnalyticsTracker,
+	factory: (Context) -> ExoPlayer = { ExoPlayer.Builder(it).setLooper(Looper.getMainLooper()).build() },
 ) : PlayerContractNew.Player {
 
 	private val actionsListeners = CopyOnWriteArrayList<PlayerContractNew.PlayerCallback>()
@@ -79,6 +81,41 @@ class ExoAudioPlayer(
 	private var playbackSpeed: Float = NORMAL_PLAYBACK_SPEED
 
 	private var prevPosMills: Long = 0
+	@Volatile private var requestedInterval: PlaybackInterval? = null
+	private var activeInterval: PlaybackInterval? = null
+	private var activePath: String? = null
+	private var activeUri: Uri? = null
+	private val intervalStart get() = activeInterval?.start ?: 0L
+	private fun absolutePosition() = intervalStart + exoPlayer.currentPosition
+	private fun relativePosition(position: Long): Long = (position - intervalStart).coerceAtLeast(0)
+	private fun mediaItem(uri: Uri): MediaItem = MediaItem.Builder().setUri(uri).apply {
+		activeInterval?.takeIf { it.hasMarkers }?.let { bounds -> setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
+			.setStartPositionMs(bounds.start).setEndPositionMs(bounds.end).build()) }
+	}.build()
+
+	override fun getPlaybackInterval(): PlaybackInterval? = requestedInterval
+	override fun setPlaybackInterval(interval: PlaybackInterval?) {
+		requestedInterval = interval
+		runOnPlayerThread {
+			if (interval != null && interval.path != activePath || activePath == null) return@runOnPlayerThread
+			val previousPosition = if (playerState == PlayerState.STOPPED) pauseTimeMills else absolutePosition()
+			val wasPlaying = playerState == PlayerState.PLAYING || isPreparing && exoPlayer.playWhenReady
+			if (activeInterval?.start == interval?.start && activeInterval?.end == interval?.end && activeInterval?.hasMarkers == interval?.hasMarkers) {
+				activeInterval = interval
+				exoPlayer.repeatMode = if (interval?.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+				return@runOnPlayerThread
+			}
+			activeInterval = interval
+			exoPlayer.repeatMode = if (interval?.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+			pauseTimeMills = interval?.seekPosition(previousPosition) ?: previousPosition
+			resetPositionInterpolation(); prevPosMills = 0
+			if (playerState != PlayerState.STOPPED || isPreparing) activeUri?.let { uri ->
+				exoPlayer.setMediaItem(mediaItem(uri), relativePosition(pauseTimeMills))
+				exoPlayer.playWhenReady = wasPlaying
+				exoPlayer.prepare()
+			}
+		}
+	}
 
 	/**
 	 * Anchor used to interpolate the playback position between ExoPlayer readings, see
@@ -105,16 +142,21 @@ class ExoAudioPlayer(
 				Player.STATE_READY -> if (isPreparing) {
 					isPreparing = false
 					preparingPath = null
-					pauseTimeMills = 0
-					prevPosMills = 0
+					pauseTimeMills = absolutePosition()
+					prevPosMills = pauseTimeMills
 					resetPositionInterpolation()
-					playerState = PlayerState.PLAYING
-					onStartPlay()
-					schedulePlaybackTimeUpdate()
+					playerState = if (exoPlayer.playWhenReady) PlayerState.PLAYING else PlayerState.PAUSED
+					if (playerState == PlayerState.PLAYING) { onStartPlay(); schedulePlaybackTimeUpdate() }
+					else onPausePlay()
 				}
 				Player.STATE_ENDED -> stop()
 				else -> { /* STATE_IDLE and STATE_BUFFERING need no handling */ }
 			}
+		}
+
+		override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+			prevPosMills = 0
+			resetPositionInterpolation()
 		}
 
 		override fun onPlayerError(error: PlaybackException) {
@@ -155,9 +197,7 @@ class ExoAudioPlayer(
 
 	// Built eagerly with an explicit looper, so that constructing the player from a background
 	// thread (Hilt may instantiate the singleton anywhere) is safe.
-	private val exoPlayer: ExoPlayer = ExoPlayer.Builder(appContext)
-		.setLooper(Looper.getMainLooper())
-		.build()
+	private val exoPlayer: ExoPlayer = factory(appContext)
 		.apply {
 			setAudioAttributes(
 				AudioAttributes.Builder()
@@ -196,7 +236,14 @@ class ExoAudioPlayer(
 				playerState = PlayerState.STOPPED
 				isPreparing = true
 				preparingPath = filePath
-				exoPlayer.setMediaItem(MediaItem.fromUri(uri), pauseTimeMills)
+				val interval = requestedInterval?.takeIf { it.path == filePath }
+				if (activePath != null && activePath != filePath && interval == null) pauseTimeMills = 0
+				if (requestedInterval != null && interval == null) { requestedInterval = null; pauseTimeMills = 0 }
+				activeInterval = interval
+				activePath = filePath; activeUri = uri
+				pauseTimeMills = interval?.playPosition(pauseTimeMills) ?: pauseTimeMills
+				exoPlayer.repeatMode = if (interval?.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+				exoPlayer.setMediaItem(mediaItem(uri), relativePosition(pauseTimeMills))
 				exoPlayer.setPlaybackSpeed(playbackSpeed)
 				exoPlayer.playWhenReady = true
 				exoPlayer.prepare()
@@ -216,12 +263,12 @@ class ExoAudioPlayer(
 
 	override fun seek(mills: Long) {
 		runOnPlayerThread {
-			pauseTimeMills = mills
+			pauseTimeMills = (if (playerState == PlayerState.STOPPED) requestedInterval else activeInterval)?.seekPosition(mills) ?: mills
 			prevPosMills = 0
 			resetPositionInterpolation()
 			if (playerState == PlayerState.PLAYING || playerState == PlayerState.PAUSED) {
-				exoPlayer.seekTo(mills)
-				onSeek(mills)
+				exoPlayer.seekTo(relativePosition(pauseTimeMills))
+				onSeek(pauseTimeMills)
 			}
 		}
 	}
@@ -229,7 +276,12 @@ class ExoAudioPlayer(
 	override fun pause() {
 		runOnPlayerThread {
 			stopPlaybackTimeUpdate()
-			if (playerState == PlayerState.PLAYING) {
+			if (isPreparing) {
+				exoPlayer.pause()
+				pauseTimeMills = absolutePosition()
+				playerState = PlayerState.PAUSED
+				onPausePlay()
+			} else if (playerState == PlayerState.PLAYING) {
 				// Sampled before pausing and taken no lower than the last reported progress:
 				// ExoPlayer's own position lags behind what the UI has already shown (see
 				// [currentPositionMills]), so resuming from it would visibly rewind the waveform.
@@ -247,7 +299,8 @@ class ExoAudioPlayer(
 	override fun unpause() {
 		runOnPlayerThread {
 			if (playerState == PlayerState.PAUSED) {
-				exoPlayer.seekTo(pauseTimeMills)
+				pauseTimeMills = activeInterval?.playPosition(pauseTimeMills) ?: pauseTimeMills
+				exoPlayer.seekTo(relativePosition(pauseTimeMills))
 				exoPlayer.setPlaybackSpeed(playbackSpeed)
 				exoPlayer.play()
 				resetPositionInterpolation()
@@ -267,7 +320,7 @@ class ExoAudioPlayer(
 			exoPlayer.stop()
 			exoPlayer.clearMediaItems()
 			playerState = PlayerState.STOPPED
-			pauseTimeMills = 0
+			pauseTimeMills = intervalStart
 			prevPosMills = 0
 			resetPositionInterpolation()
 			onStopPlay()
@@ -385,7 +438,7 @@ class ExoAudioPlayer(
 	 * reported position can never run away from the audio that is being heard.
 	 */
 	private fun currentPositionMills(): Long {
-		val raw = exoPlayer.currentPosition
+		val raw = absolutePosition()
 		val now = SystemClock.elapsedRealtime()
 		val isRendering = exoPlayer.isPlaying
 		if (raw != lastRawPosMills || !isRendering) {
@@ -399,7 +452,7 @@ class ExoAudioPlayer(
 		return if (durationMills == C.TIME_UNSET) {
 			interpolated
 		} else {
-			interpolated.coerceAtMost(durationMills)
+			interpolated.coerceAtMost(intervalStart + durationMills)
 		}
 	}
 

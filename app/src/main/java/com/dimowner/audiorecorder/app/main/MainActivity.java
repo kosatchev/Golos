@@ -84,7 +84,7 @@ import dagger.hilt.android.EntryPointAccessors;
 import timber.log.Timber;
 
 public class MainActivity extends Activity implements MainContract.View, View.OnClickListener {
-    private boolean decodeServiceBound = false;
+	private boolean decodeServiceBound = false;
 
 	public static final int REQ_CODE_REC_AUDIO_AND_WRITE_EXTERNAL = 101;
 	public static final int REQ_CODE_RECORD_AUDIO = 303;
@@ -310,12 +310,12 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 			}
 		}
 
-        // The launcher still enters this legacy Activity. Route before V1 touches
-        // a Room record whose location may now be a document URI.
-        if (prefs.isAppV2()) {
-            showAppV2();
-            return;
-        }
+		// The launcher still enters this legacy Activity. Route before V1 touches
+		// a Room record whose location may now be a document URI.
+		if (prefs.isAppV2()) {
+			showAppV2();
+			return;
+		}
 		presenter.bindView(this);
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 			//This is needed for scoped storage support
@@ -335,9 +335,9 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 	protected void onStop() {
 		super.onStop();
 		if (decodeServiceBound) {
-            unbindService(connection);
-            decodeServiceBound = false;
-        }
+			unbindService(connection);
+			decodeServiceBound = false;
+		}
 		if (presenter != null) {
 			presenter.unbindView();
 		}
@@ -729,6 +729,7 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 	}
 
 	@Override
+	@androidx.annotation.OptIn(markerClass = kotlinx.coroutines.ExperimentalCoroutinesApi.class)
 	public void showMigratePublicStorageWarning() {
 		AndroidUtils.showDialog(
 				this,
@@ -861,7 +862,7 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 	}
 
 	private boolean checkStoragePermissionDownload() {
-		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 					&& checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 				requestPermissions(
@@ -877,7 +878,7 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 
 	private boolean checkStoragePermissionImport() {
 		if (presenter.isStorePublic()) {
-			if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+			{
 				if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 						&& checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 					requestPermissions(
@@ -893,7 +894,7 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 	}
 
 	private boolean checkStoragePermissionPlayback() {
-		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 					&& checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 				requestPermissions(
@@ -908,7 +909,7 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 	}
 
 	private boolean checkRecordPermission2() {
-		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
 				requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_CODE_RECORD_AUDIO);
 				return false;
@@ -929,7 +930,7 @@ public class MainActivity extends Activity implements MainContract.View, View.On
 
 	private boolean checkStoragePermission2() {
 		if (presenter.isStorePublic()) {
-			if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+			{
 				if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 					AndroidUtils.showDialog(this, R.string.warning, R.string.need_write_permission,
 							v -> requestPermissions(

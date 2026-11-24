@@ -558,10 +558,12 @@ fun UpdateNameAndDescriptionDialog(
     onDismissClick: () -> Unit,
     onDontAskAgain: (Boolean) -> Unit = {},
     showDontAskAgain: Boolean = false,
+    onTranscribe: ((Boolean) -> Unit)? = null,
 ) {
     val nameValue = remember { mutableStateOf(recordName) }
     val descriptionValue = remember { mutableStateOf(recordDescription) }
     val writeToFile = remember { mutableStateOf(isWriteToFileSupported) }
+    val transcribe = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val dontAskAgainChecked = remember { mutableStateOf(false) }
     val effectiveWriteToFile = isWriteToFileSupported && writeToFile.value
     val isNameEmpty = nameValue.value.isBlank()
@@ -593,7 +595,7 @@ fun UpdateNameAndDescriptionDialog(
         },
         text = {
             val localFocusManager = LocalFocusManager.current
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = nameValue.value,
@@ -656,6 +658,13 @@ fun UpdateNameAndDescriptionDialog(
                         },
                     )
                 }
+                if (onTranscribe != null) {
+                    Row(Modifier.fillMaxWidth().clickable { transcribe.value = !transcribe.value },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = transcribe.value, onCheckedChange = { transcribe.value = it })
+                        Text(stringResource(R.string.transcribe_on_save))
+                    }
+                }
                 if (showDontAskAgain) {
                     Row(
                         modifier = Modifier
@@ -686,6 +695,7 @@ fun UpdateNameAndDescriptionDialog(
             TextButton(
                 enabled = !isNameEmpty,
                 onClick = {
+                    onTranscribe?.invoke(transcribe.value)
                     onAcceptClick(nameValue.value, descriptionValue.value, effectiveWriteToFile)
                     if (showDontAskAgain) {
                         onDontAskAgain(dontAskAgainChecked.value)
@@ -900,17 +910,10 @@ fun <T> RecordsDropDownMenu(
     ) {
         items.forEach { item ->
             DropdownMenuItem(
-                onClick = {},
-                text = {
-                    DropDownMenuItem(
-                        text = stringResource(id = item.textResId),
-                        iconRes = item.imageResId,
-                        onClick = {
-                            onItemClick(item.id)
-                            expanded.value = false
-                        }
-                    )
-                }
+                onClick = { expanded.value = false; onItemClick(item.id) },
+                text = { Text(stringResource(item.textResId)) },
+                leadingIcon = { Icon(painterResource(item.imageResId), null,
+                    tint = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) },
             )
         }
     }
@@ -968,6 +971,7 @@ fun SaveAsDialogPreview() {
 data class DropDownMenuItem<T>(
     val id: T,
     val textResId: Int,
-    val imageResId: Int
+    val imageResId: Int,
+    val destructive: Boolean = false,
 )
 

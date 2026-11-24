@@ -2,13 +2,13 @@
     <string name="library_title">Хранение записей</string>
     <string name="library_migration_pending">Дождитесь завершения переноса старых записей в новую базу и повторите операцию.</string>
     <string name="library_private">Папка приложения</string>
-    <string name="library_external">Выбранная папка</string>
     <string name="library_choose">Выбрать папку</string>
     <string name="library_all">Все записи</string>
     <string name="library_pending">Не перенесены</string>
     <string name="library_tree">Папки</string>
     <string name="library_new_folder">Создать папку</string>
     <string name="library_record_here">Новые записи сюда</string>
+    <string name="library_recording_folder">Папка для новых записей</string>
     <string name="library_create_folder">Создать</string>
     <string name="library_folder_parent">Внутри: %1$s</string>
     <string name="library_delete_empty_folder">Удалить пустую папку</string>
@@ -31,7 +31,6 @@
     <string name="library_transfer_failed">Перенос не завершён. Исходник сохранён. Проверьте папку и свободное место, затем повторите перенос.</string>
     <string name="library_move">Переместить в папку</string>
     <string name="library_error">Не удалось выполнить операцию. Проверьте доступ к папке, название и свободное место.</string>
-    <string name="library_storage_help">Готовые записи переносятся автоматически. Старые остаются на прежнем месте. Поддерживаемые файлы, добавленные в выбранную папку вручную, появляются после обновления.</string>
     <string name="library_legacy_blocked">Работа с выбранной папкой требует нового интерфейса.</string>
     <string name="library_expand">Развернуть или свернуть папку</string>
     <string name="library_done">Готово</string>

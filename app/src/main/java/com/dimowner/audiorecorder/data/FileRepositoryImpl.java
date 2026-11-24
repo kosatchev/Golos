@@ -201,8 +201,8 @@ public class FileRepositoryImpl implements FileRepository {
 					recordDirectory = FileUtil.getPrivateRecordsDir(context);
 				} catch (FileNotFoundException e) {
 					Timber.e(e);
-					//If nothing helped then hardcode recording dir
-					recordDirectory = new File("/data/data/" + ARApplication.appPackage() + "/files");
+					//Use the actual app directory, including secondary-user installations.
+					recordDirectory = context.getFilesDir();
 				}
 			}
 		} else {
@@ -212,8 +212,8 @@ public class FileRepositoryImpl implements FileRepository {
 				Timber.e(e);
 				//Try to init public dir
 				//App dir now is not available.
-				//If nothing helped then hardcode recording dir
-				recordDirectory = new File("/data/data/" + ARApplication.appPackage() + "/files");
+				//Use the actual app directory, including secondary-user installations.
+				recordDirectory = context.getFilesDir();
 			}
 		}
 	}

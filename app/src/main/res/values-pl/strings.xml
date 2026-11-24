@@ -16,26 +16,25 @@
 	<string name="version">Wersja %s</string>
 
 	<plurals name="years">
-		<item quantity="one">rok</item>
-		<item quantity="few">lata</item>
-		<item quantity="many">lat</item>
-		<item quantity="other">roku</item>
+		<item quantity="one">%drok</item>
+		<item quantity="few">%dlata</item>
+		<item quantity="many">%dlat</item>
+		<item quantity="other">%droku</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">dzień</item>
-		<item quantity="few">dni</item>
-		<item quantity="many">dni</item>
-		<item quantity="other">dnia</item>
+		<item quantity="one">%ddzień</item>
+		<item quantity="few">%ddni</item>
+		<item quantity="many">%ddni</item>
+		<item quantity="other">%ddnia</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">Nagranie \'%1$s\' zostało trwale usunięte</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">Nagranie \'%1$s\' zostało przeniesione do kosza</string>
 	<!-- Confirmation for sending to trash multiple records.
 		Param #1: How many items actually moved.
 	 	Param #2: Expected item count to be moved. -->
-	<string name="msg_few_recordings_moved_to_trash">%1$d z %2$d nagrań zostało przeniesionych do kosza</string>
+	<string name="msg_few_recordings_moved_to_trash">Do kosza: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">Nie udało się przenieść nagrania do kosza</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -53,7 +52,6 @@
 	<string name="msg_save_recording_failed">Nie udało się zapisać nagrania.</string>
 	<string name="msg_not_enough_storage_space">Za mało miejsca w pamięci. Zwolnij trochę miejsca i spróbuj ponownie.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">Operacja na pliku nie powiodła się. Spróbuj ponownie</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">Nazwa nie może być pusta</string>
     <!-- Permission Messages -->
@@ -64,11 +62,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">Operacja nie powiodła się</string>
 
-    <string name="recording_duration">Czas trwania nagrania</string>
-    <string name="recording_duration_subtitle">Automatycznie rozpocznij nowy plik nagrania po osiągnięciu tego limitu</string>
     <string name="new_recording_part_started">Rozpoczęto nową część nagrania</string>
-    <string name="duration_picker_hint">Podaj godziny i minuty</string>
-    <string name="error_duration_at_least_one_minute">Czas trwania musi wynosić co najmniej 1 minutę</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">Nagrania dłuższe niż 2 godziny nie są zalecane — w przypadku błędu możesz utracić cały postęp nagrania</string>
 
@@ -118,7 +112,7 @@
 	<string name="recording_paused">Wstrzymano</string>
 	<string name="playback">Odtwarzanie: %s</string>
 	<string name="empty">Puste</string>
-	<string name="items_selected"> %d zaznaczono</string>
+	<string name="items_selected">Zaznaczenie: %d</string>
 	<string name="no_records">Brak nagrań</string>
 	<string name="no_bookmarks">Brak zakładek</string>
 	<string name="bookmarks">Zakładki</string>
@@ -141,7 +135,6 @@
 	<string name="restore">Przywróć</string>
 	<string name="info">Informacje</string>
 	<string name="rename">Zmień nazwę</string>
-	<string name="dont_ask_again">Nie pytaj ponownie</string>
 	<string name="dont_show_next_time">Nie pokazuj następnym razem</string>
 	<string name="open_with">Otwórz za pomocą&#8230;</string>
 	<string name="save_as">Zapisz jako&#8230;</string>
@@ -158,8 +151,6 @@
 		<item quantity="many">%d nagrań zostało pomyślnie przeniesionych</item>
 		<item quantity="other">%d nagrania zostały pomyślnie przeniesione</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d nagrań skopiowano pomyślnie, %2$d nie udało się skopiować</string>
-	<string name="moving_records_success_and_fail_count">%1$d nagrań przeniesiono pomyślnie, %2$d nie udało się przenieść</string>
 	<string name="downloading_success">%s skopiowano do katalogu \'Pobrane\'</string>
 	<string name="move_record_success">%s przeniesiono do prywatnego katalogu aplikacji</string>
 	<plurals name="downloading_failed_count">
@@ -214,9 +205,7 @@
 	<string name="rec_description">Opis</string>
 	<string name="rec_description_hint">Dodaj opis do tego nagrania</string>
 	<string name="edit_description">Edytuj opis</string>
-	<string name="add_description">Dodaj opis</string>
 	<string name="write_description_into_file">Zapisz opis w pliku audio</string>
-	<string name="save_description_to_file">Zapisz również w pliku audio</string>
 	<string name="msg_saved_successfully">Zapisano pomyślnie</string>
 	<string name="naming">Nazewnictwo:</string>
 	<string name="private_dir_warning">Nagrania będą przechowywane w prywatnym katalogu aplikacji, który nie jest widoczny dla innych aplikacji</string>
@@ -230,8 +219,6 @@
 	<string name="found_in_the_app">Znalezione w aplikacji</string>
 	<string name="not_found_in_the_app">Nie znalezione w aplikacji</string>
 	<string name="in_trash">W koszu</string>
-
-    <string name="recording_settings">Ustawienia nagrywania</string>
 
     <string name="today">Dzisiaj</string>
 	<string name="yesterday">Wczoraj</string>
@@ -250,7 +237,6 @@
 	<string name="btn_get_started">Rozpocznij</string>
 	<string name="btn_apply">Zastosuj</string>
 	<string name="btn_reset">Resetuj</string>
-	<string name="btn_recommended">Zalecane</string>
     <string name="btn_dismiss">Odrzuć</string>
     <string name="view">Widok</string>
 	<string name="view_records">Wyświetl nagrania</string>
@@ -342,7 +328,12 @@
 	<string name="records_location">Lokalizacja nagrań:\n%s</string>
 	<string name="feature_not_available_in_android_10">Ta funkcja nie jest już dostępna w systemie Android 10 lub nowszym.</string>
 	<string name="size">%s MB</string>
-	<string name="move_records">Przenieś %d nagrań</string>
+	<plurals name="move_records">
+        <item quantity="one">Przenieś %d nagranie</item>
+        <item quantity="other">Przenieś %d nagrania</item>
+        <item quantity="few">Przenieś %d nagrania</item>
+        <item quantity="many">Przenieś %d nagrań</item>
+    </plurals>
 
 	<string name="error_unknown">Nieoczekiwany błąd</string>
 	<string name="error_cant_create_file">Nie można utworzyć pliku</string>
@@ -357,8 +348,6 @@
 	<string name="error_permission_denied">Odmowa uprawnień</string>
 	<string name="error_process_waveform">Nie można narysować przebiegu fali</string>
 	<string name="error_lost_records">Niektóre nagrania zostały usunięte lub przeniesione</string>
-	<string name="local_storage_info_title">Nagrania są przechowywane na urządzeniu</string>
-	<string name="local_storage_info_message">Nagrania nie są archiwizowane w chmurze. Usunięcie aplikacji lub jej danych trwale je skasuje.</string>
 	<string name="broken_record_title">Nagranie przerwane</string>
 	<string name="broken_record_message">Nagranie \'%s\' zostało przerwane (prawdopodobnie z powodu ponownego uruchomienia urządzenia) i plik może być uszkodzony. Czy chcesz spróbować go przywrócić?</string>
 	<string name="btn_restore">Przywróć</string>
@@ -471,7 +460,7 @@
     <string name="status_recording_paused">Nagrywanie wstrzymane</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Przejdź wstecz</string>
-    <string name="dropdown_menu">Menu</string>
+    <string name="golos_dropdown_menu">Menu</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Edytuj format nazwy</string>

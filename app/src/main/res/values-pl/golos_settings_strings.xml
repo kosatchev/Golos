@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Nagrywanie</string>
+    <string name="settings_files">Pliki</string>
+    <string name="settings_appearance">Wygląd i zachowanie</string>
+    <string name="settings_maintenance">Konserwacja</string>
+    <string name="settings_start">Zacznij korzystać z aplikacji</string>
+    <string name="settings_restore_recording">Przywróć zalecane ustawienia nagrywania</string>
+    <string name="settings_not_set">Nie ustawiono</string>
+    <string name="settings_hours">Godziny</string>
+    <string name="settings_minutes">Minuty</string>
+    <string name="settings_duration_invalid">Godziny: 0–23, minuty: 0–59. Czas trwania musi wynosić co najmniej minutę.</string>
+    <string name="settings_storage">Miejsce zapisu</string>
+    <string name="settings_storage_folder">Folder nagrań</string>
+    <string name="settings_storage_internal">W aplikacji</string>
+    <string name="settings_storage_external">Wybrany folder</string>
+    <string name="settings_source_default">Android wybiera źródło dźwięku.</string>
+    <string name="settings_source_mic">Nagrywaj z mikrofonu urządzenia lub podłączonego zestawu słuchawkowego.</string>
+    <string name="settings_source_voice">Przetwarzanie do komunikacji głosowej; wyniki zależą od urządzenia.</string>
+    <string name="settings_source_raw">Bez przetwarzania, jeśli urządzenie to obsługuje.</string>
+    <string name="settings_source_system">Dźwięk z innych aplikacji zezwalających na przechwytywanie. Android prosi o zgodę przed nagrywaniem.</string>
+    <string name="settings_duration_limit">Limit czasu</string>
+    <string name="settings_name_count">Numer kolejny</string>
+    <string name="settings_name_date">Data i godzina</string>
+    <string name="settings_name_us">Data: format amerykański</string>
+    <string name="settings_name_iso">Data: format ISO</string>
+    <string name="settings_name_long">Data: format długi</string>
+    <string name="settings_name_timestamp">Znacznik czasu</string>
+    <string name="settings_name_custom">Własny szablon</string>
     <string name="player_repeat">Zapętl nagranie</string>
     <string name="player_reset_ab">Resetuj A–B</string>
 </resources>

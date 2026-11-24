@@ -377,3 +377,11 @@ fun isDurationLongerThanTwoHours(hours: Int, minutes: Int): Boolean {
     val durationMinutes = hours * 60 + minutes
     return durationMinutes > 120
 }
+
+/** Preview the actual selected output extension without changing the stored naming template. */
+internal fun nameExampleForFormat(example: String, format: RecordingFormat): String =
+    example.substringBeforeLast('.') + when (format) {
+        RecordingFormat.M4a -> ".m4a"
+        RecordingFormat.Wav -> ".wav"
+        RecordingFormat.ThreeGp -> ".3gp"
+    }

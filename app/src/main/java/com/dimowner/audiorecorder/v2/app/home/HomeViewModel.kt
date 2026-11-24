@@ -16,8 +16,6 @@
 
 package com.dimowner.audiorecorder.v2.app.home
 
-import android.animation.TypeEvaluator
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
@@ -28,7 +26,6 @@ import android.content.ServiceConnection
 import android.net.Uri
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
-import android.view.animation.DecelerateInterpolator
 import androidx.annotation.StringRes
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +35,7 @@ import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.ARApplication
 import com.dimowner.audiorecorder.AppConstantsV2
 import com.dimowner.audiorecorder.AppConstantsV2.RECORDING_GRID_STEP
+import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.app.DecodeService
 import com.dimowner.audiorecorder.app.DecodeServiceListener
@@ -91,9 +89,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 
-private const val ANIMATION_DURATION = 330L //mills.
 private const val RECORDING_PROGRESS_UPDATE_INTERVAL = 1000L //mills.
 
 @SuppressWarnings("LongParameterList")
@@ -110,12 +108,11 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
 ) : AndroidViewModel(context as Application) {
 
+    @Inject lateinit var transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
+
     private val externalWaveforms = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
     private var recordingStateJob: Job? = null
     private var recordingEventJob: Job? = null
-
-    // Started/cancelled on the main thread only (see moveToStart)
-    private var moveAnimator: ValueAnimator? = null
 
     // Guards the "always use Bluetooth mic" auto-enable so it runs once per availability period
     private var bluetoothAutoEnableRequested = false
@@ -127,10 +124,15 @@ class HomeViewModel @Inject constructor(
     private val _event = MutableSharedFlow<HomeScreenEvent?>()
     val event: SharedFlow<HomeScreenEvent?> = _event
 
+    private var isDecodeServiceBound = false
+    private var decodeServiceReference: WeakReference<DecodeService>? = null
+    private var cleared = false
     private val connection: ServiceConnection = object : ServiceConnection {
         override fun onServiceConnected(className: ComponentName, service: IBinder) {
+            if (cleared) return
             val binder = service as DecodeService.LocalBinder
             val decodeService = binder.getService()
+            decodeServiceReference = WeakReference(decodeService)
             decodeService.setDecodeListener(object : DecodeServiceListener {
                 override fun onStartProcessing() {
                     _state.value = _state.value.copy(isShowRecordProcessing = true)
@@ -158,12 +160,16 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private var playbackService: AudioPlaybackService? = null
+    private var playbackServiceReference: WeakReference<AudioPlaybackService>? = null
+    private var playbackService: AudioPlaybackService?
+        get() = playbackServiceReference?.get()
+        set(value) { playbackServiceReference = value?.let { WeakReference(it) } }
     private var isPlaybackServiceBound = false
 
     private val playbackServiceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             Timber.d("HomeViewModel onServiceConnected: $name")
+            if (cleared) return
             val binder = service as? AudioPlaybackService.ServiceBinder
             playbackService = binder?.getService()
             isPlaybackServiceBound = true
@@ -172,16 +178,19 @@ class HomeViewModel @Inject constructor(
         override fun onServiceDisconnected(name: ComponentName?) {
             Timber.d("HomeViewModel onServiceDisconnected: $name")
             playbackService = null
-            isPlaybackServiceBound = false
         }
     }
 
-    private var recordingService: AudioRecordingService? = null
+    private var recordingServiceReference: WeakReference<AudioRecordingService>? = null
+    private var recordingService: AudioRecordingService?
+        get() = recordingServiceReference?.get()
+        set(value) { recordingServiceReference = value?.let { WeakReference(it) } }
     private var isRecordingServiceBound = false
 
     private val recordingServiceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             Timber.d("HomeViewModel onServiceConnected: $name")
+            if (cleared) return
             val binder = service as? AudioRecordingService.ServiceBinder
             recordingService = binder?.getService()
             isRecordingServiceBound = true
@@ -251,7 +260,7 @@ class HomeViewModel @Inject constructor(
     private fun bindPlaybackService() {
         val context: Context = getApplication<Application>().applicationContext
         val intent = Intent(context, AudioPlaybackService::class.java)
-        context.bindService(intent, playbackServiceConnection, Context.BIND_AUTO_CREATE)
+        isPlaybackServiceBound = context.bindService(intent, playbackServiceConnection, Context.BIND_AUTO_CREATE)
     }
 
     private fun unbindPlaybackService() {
@@ -266,7 +275,7 @@ class HomeViewModel @Inject constructor(
     private fun bindRecordingService() {
         val context: Context = getApplication<Application>().applicationContext
         val intent = Intent(context, AudioRecordingService::class.java)
-        context.bindService(intent, recordingServiceConnection, Context.BIND_AUTO_CREATE)
+        isRecordingServiceBound = context.bindService(intent, recordingServiceConnection, Context.BIND_AUTO_CREATE)
     }
 
     private fun unbindRecordingService() {
@@ -284,7 +293,6 @@ class HomeViewModel @Inject constructor(
         recordingEventJob?.cancel()
         recordingEventJob = null
         recordingService = null
-        isRecordingServiceBound = false
     }
 
     private fun subscribeRecordingServiceState(service: AudioRecordingService) {
@@ -614,7 +622,7 @@ class HomeViewModel @Inject constructor(
 
         val context: Context = getApplication<Application>().applicationContext
         val intent = Intent(context, DecodeService::class.java)
-        context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        if (!isDecodeServiceBound) isDecodeServiceBound = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
 
     private fun onStop() {
@@ -646,20 +654,34 @@ class HomeViewModel @Inject constructor(
             } else {
                 null
             }
-            if (activeRecord.path.startsWith("content://") && !activeRecord.isWaveformProcessed &&
+            if ((activeRecord.path.startsWith("content://") || File(activeRecord.path).parentFile ==
+                    File(context.filesDir, com.dimowner.audiorecorder.v2.library.LibraryRepository.IMPORT_DIRECTORY)) && !activeRecord.isWaveformProcessed &&
                 activeRecord.amps.isEmpty() && activeRecord.durationMills < com.dimowner.audiorecorder.AppConstants.DECODE_DURATION &&
                 externalWaveforms.add(activeRecord.id)) {
                 decodeRecord(activeRecord.id, activeRecord.path, activeRecord.durationMills)
             }
             withContext(mainDispatcher) {
+                val previousRange = _state.value.playbackInterval
+                val bounds = if (activeRecord.durationMills > 0) previousRange?.takeIf {
+                    it.path == activeRecord.path && it.duration == activeRecord.durationMills
+                } ?: audioPlayer.getPlaybackInterval()?.takeIf {
+                    it.path == activeRecord.path && it.duration == activeRecord.durationMills
+                } ?: PlaybackInterval(activeRecord.path, activeRecord.durationMills) else null
+                val sameSource = previousRange?.path == bounds?.path && previousRange?.duration == bounds?.duration
+                val position = if (resetPlayProgress || !sameSource) bounds?.start ?: 0L else
+                    _state.value.waveformState.progressMills.coerceIn(0, activeRecord.durationMills.coerceAtLeast(0))
                 _state.value = _state.value.copy(
+                    time = TimeUtils.formatTimeIntervalHourMinSec2(position),
+                    progress = millsToProgress(position, activeRecord.durationMills),
+                    playbackInterval = bounds,
+                    playbackZoom = if (sameSource) _state.value.playbackZoom else 0f,
                     waveformState = _state.value.waveformState.copy(
                         widthScale = calculateScale(
                             activeRecord.durationMills,
                             defaultWidthScale = AppConstantsV2.DEFAULT_WIDTH_SCALE
                         ),
                         durationMills = activeRecord.durationMills,
-                        progressMills = if (resetPlayProgress) 0L else _state.value.waveformState.progressMills,
+                        progressMills = position,
                         waveformData = adjustWaveformHeights(activeRecord.amps),
                         durationSample = activeRecord.amps.size,
                         gridStepMills = calculateGridStep(activeRecord.durationMills),
@@ -678,6 +700,7 @@ class HomeViewModel @Inject constructor(
                     showLostRecordsDialog = lostRecord != null,
                     lostRecord = lostRecord,
                 )
+                audioPlayer.setPlaybackInterval(bounds)
             }
         } else {
             // If the recording service hasn't connected yet (binding is async) but we know
@@ -752,7 +775,7 @@ class HomeViewModel @Inject constructor(
                     val bluetoothState = audioManagerHelper.bluetoothMicState.value
                     _state.value = HomeScreenState(
                         bottomBarState = bottomBarState,
-                        waveformState = WaveformState(),
+                        waveformState = WaveformState(), playbackInterval = null, playbackZoom = 0f,
                         isBluetoothMicAvailable = bluetoothState.isAvailable,
                         isBluetoothMicEnabled = bluetoothState.isEnabled,
                         bluetoothDeviceName = bluetoothState.deviceName,
@@ -954,12 +977,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun performRenameActiveRecord(newName: String, activeRecord: Record) {
+    private suspend fun performRenameActiveRecord(newName: String, activeRecord: Record): Boolean {
         val currentFile = File(activeRecord.path)
         // Skip rename if the name hasn't changed
         if (currentFile.nameWithoutExtension == newName) {
             showLoadingProgress(false)
-            return
+            return true
         }
         // Check if a file with the new name already exists on disk
         val extension = currentFile.extension
@@ -972,12 +995,12 @@ class HomeViewModel @Inject constructor(
                 )
             )
             showLoadingProgress(false)
-            return
+            return false
         } else {
             if (!recordsDataSource.renameRecord(activeRecord, newName)) {
                 handleError(getApplication<Application>().getString(R.string.library_error))
                 showLoadingProgress(false)
-                return
+                return false
             }
             val context: Context = getApplication<Application>().applicationContext
             emitEvent(
@@ -986,20 +1009,38 @@ class HomeViewModel @Inject constructor(
                 )
             )
         }
+        return true
     }
 
     private fun updateActiveRecordNameAndDescription(
         newName: String,
         newDescription: String,
-        writeToFile: Boolean
+        writeToFile: Boolean,
+        transcribe: Boolean = false,
     ) {
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
             val activeRecord = recordsDataSource.getActiveRecord()
             if (activeRecord != null) {
-                performRenameActiveRecord(newName, activeRecord)
-                recordsDataSource.updateRecordDescription(activeRecord.id, newDescription, writeToFile)
+                if (!performRenameActiveRecord(newName, activeRecord)) return@launch
+                if (!recordsDataSource.updateRecordDescription(activeRecord.id, newDescription, writeToFile)) {
+                    showLoadingProgress(false)
+                    handleError(getApplication<Application>().getString(R.string.library_error))
+                    return@launch
+                }
                 updateState(false)
+                if (transcribe) {
+                    try {
+                        transcription.enqueue(activeRecord.id)
+                        val context = getApplication<Application>()
+                        if (!com.dimowner.audiorecorder.v2.transcription.TranscriptionService.request(context)) transcription.startFailed()
+                        else transcription.watchServiceStart()
+                    } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+                    } catch (error: Exception) {
+                        Timber.e(error)
+                        handleError(getApplication<Application>().getString(R.string.transcription_start_failed))
+                    }
+                }
             }
         }
     }
@@ -1117,7 +1158,8 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    fun handleSeekEnd(mills: Long) {
+    fun handleSeekEnd(value: Long) {
+        val mills = if (audioPlayer.isPlaying()) _state.value.playbackInterval?.seekPosition(value) ?: value else value
         _state.value = _state.value.copy(
             time = TimeUtils.formatTimeIntervalHourMinSec2(mills),
             progress = millsToProgress(mills, _state.value.waveformState.durationMills),
@@ -1137,6 +1179,12 @@ class HomeViewModel @Inject constructor(
 
     fun handleProgressBarStateChange(value: Float) {
         val mills = (_state.value.waveformState.durationMills * value).toLong()
+        seekToTime(mills)
+    }
+
+    private fun seekToTime(value: Long) {
+        if (_state.value.isRecording()) return
+        val mills = value.coerceIn(0L, _state.value.waveformState.durationMills.coerceAtLeast(0))
         _state.value = _state.value.copy(
             time = TimeUtils.formatTimeIntervalHourMinSec2(mills),
             progress = millsToProgress(mills, _state.value.waveformState.durationMills),
@@ -1148,12 +1196,45 @@ class HomeViewModel @Inject constructor(
     }
 
     private var playbackStartJob: Job? = null
+    private var boundaryDragging = false
+    fun setPlaybackMarker(value: Long, start: Boolean, moveCursor: Boolean = false) {
+        if (_state.value.isRecording()) return
+        val before = _state.value.playbackInterval ?: return
+        val next = before.marker(value, start) ?: run { showInfoMessage(R.string.editor_range_invalid); return }
+        audioPlayer.pause()
+        _state.value = _state.value.copy(playbackInterval = next, showPause = false, showStop = true)
+        if (!boundaryDragging) audioPlayer.setPlaybackInterval(next)
+        if (moveCursor) seekToTime(value)
+    }
+    fun beginBoundaryDrag() { boundaryDragging = true; audioPlayer.pause() }
+    fun endBoundaryDrag() { boundaryDragging = false; audioPlayer.setPlaybackInterval(_state.value.playbackInterval) }
+    fun togglePlaybackRepeat() {
+        val bounds = _state.value.playbackInterval ?: return
+        val next = bounds.copy(repeat = !bounds.repeat)
+        _state.value = _state.value.copy(playbackInterval = next)
+        audioPlayer.setPlaybackInterval(next)
+    }
+    fun resetPlaybackMarkers() {
+        val bounds = _state.value.playbackInterval ?: return
+        val next = bounds.reset()
+        _state.value = _state.value.copy(playbackInterval = next)
+        audioPlayer.setPlaybackInterval(next)
+    }
+    fun setPlaybackViewport(position: Long, zoom: Float) {
+        _state.value = _state.value.copy(playbackZoom = zoom)
+        handleSeekProgress(position.coerceIn(0, _state.value.waveformState.durationMills))
+    }
 
     suspend fun handlePlayClick() {
         if (!audioPlayer.isPlaying()) {
             val activeRecord = recordsDataSource.getActiveRecord()
             if (activeRecord != null) {
                 withContext(mainDispatcher) {
+                    val bounds = _state.value.playbackInterval?.takeIf { it.path == activeRecord.path }
+                    audioPlayer.setPlaybackInterval(bounds)
+                    val position = bounds?.playPosition(_state.value.waveformState.progressMills) ?: _state.value.waveformState.progressMills
+                    handleSeekProgress(position)
+                    audioPlayer.seek(position)
                     //Start playback in Audio Playback Service
                     val context: Context = getApplication<Application>().applicationContext
                     AudioPlaybackService.startServiceForeground(
@@ -1264,23 +1345,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun moveToStart() {
-        // Player callbacks are delivered on the thread that called the player (which may be an
-        // IO coroutine), and ValueAnimator may only be started on a Looper thread.
         viewModelScope.launch(mainDispatcher) {
-            moveAnimator?.cancel()
-            moveAnimator = ValueAnimator.ofObject(
-                LongEvaluator(),
-                _state.value.waveformState.progressMills,
-                0L
-            ).apply {
-                interpolator = DecelerateInterpolator()
-                duration = ANIMATION_DURATION
-                addUpdateListener { animation: ValueAnimator ->
-                    val moveValMills = animation.animatedValue as Long
-                    handleSeekProgress(moveValMills)
-                }
-                start()
-            }
+            handleSeekProgress(_state.value.playbackInterval?.takeIf { it.path == _state.value.recordPath }?.start ?: 0L)
         }
     }
 
@@ -1312,20 +1378,29 @@ class HomeViewModel @Inject constructor(
                 }
             }
             is HomeScreenAction.UpdateActiveRecordNameAndDescription -> {
-                updateActiveRecordNameAndDescription(action.newName, action.newDescription, action.writeToFile)
+                updateActiveRecordNameAndDescription(action.newName, action.newDescription, action.writeToFile, action.transcribe)
             }
             HomeScreenAction.OnSeekStart -> handleSeekStart()
             is HomeScreenAction.OnSeekProgress -> handleSeekProgress(action.mills)
             is HomeScreenAction.OnSeekEnd -> handleSeekEnd(action.mills)
             is HomeScreenAction.OnProgressBarStateChange -> handleProgressBarStateChange(action.value)
+            is HomeScreenAction.SeekToTime -> seekToTime(action.millis)
+            HomeScreenAction.ReloadEditedRecord -> viewModelScope.launch(ioDispatcher) { externalWaveforms.clear(); updateState() }
             HomeScreenAction.OnPauseClick -> handlePlaybackPauseClick()
             HomeScreenAction.OnPlayClick -> {
+                _state.value = _state.value.copy(showStop = true)
                 playbackStartJob?.cancel()
                 playbackStartJob = viewModelScope.launch(ioDispatcher) {
                     handlePlayClick()
                 }
             }
             HomeScreenAction.OnStopClick -> handlePlaybackStopClick()
+            HomeScreenAction.TogglePlaybackRepeat -> togglePlaybackRepeat()
+            HomeScreenAction.ResetPlaybackMarkers -> resetPlaybackMarkers()
+            is HomeScreenAction.SetPlaybackMarker -> setPlaybackMarker(action.time, action.start, action.moveCursor)
+            is HomeScreenAction.SetPlaybackViewport -> setPlaybackViewport(action.position, action.zoom)
+            HomeScreenAction.BeginBoundaryDrag -> beginBoundaryDrag()
+            HomeScreenAction.EndBoundaryDrag -> endBoundaryDrag()
             is HomeScreenAction.OnPlaybackSpeedClick -> handlePlaybackSpeedClick(action.speed)
             //Recording
             is HomeScreenAction.OnStartRecordingClick -> {
@@ -1489,9 +1564,7 @@ class HomeViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
-        moveAnimator?.cancel()
-        moveAnimator = null
+        cleared = true
         try {
             // AudioManagerHelper is a singleton and the recording foreground service keeps
             // capturing from the Bluetooth mic after the UI is destroyed. A full release()
@@ -1510,6 +1583,12 @@ class HomeViewModel @Inject constructor(
         }
         unbindPlaybackService()
         unbindRecordingService()
+        decodeServiceReference?.get()?.setDecodeListener(null)
+        decodeServiceReference = null
+        if (isDecodeServiceBound) {
+            getApplication<Application>().unbindService(connection)
+            isDecodeServiceBound = false
+        }
     }
 }
 
@@ -1539,6 +1618,8 @@ data class HomeScreenState(
     val showStop: Boolean = false,
     /** The playback rate selected in the speed menu and applied to the player. */
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
+    val playbackInterval: PlaybackInterval? = null,
+    val playbackZoom: Float = 0f,
     val isSeek: Boolean = false,
     val isDeleteRecordingProgressRequested: Boolean = false,
     // Bluetooth mic state
@@ -1584,6 +1665,8 @@ enum class BottomBarState {
 }
 
 sealed class HomeScreenAction {
+    data class SeekToTime(val millis: Long) : HomeScreenAction()
+    data object ReloadEditedRecord : HomeScreenAction()
     data object OnStartHomeScreen : HomeScreenAction()
     data object LoadActiveRecordAndPlay : HomeScreenAction()
     data object OnStopHomeScreen : HomeScreenAction()
@@ -1595,9 +1678,15 @@ sealed class HomeScreenAction {
     data class RestoreRecordFromRecycle(val recordId: Long) : HomeScreenAction()
     data object SaveActiveRecordAs : HomeScreenAction()
     data class RenameActiveRecord(val newName: String) : HomeScreenAction()
-    data class UpdateActiveRecordNameAndDescription(val newName: String, val newDescription: String, val writeToFile: Boolean) : HomeScreenAction()
+    data class UpdateActiveRecordNameAndDescription(val newName: String, val newDescription: String, val writeToFile: Boolean, val transcribe: Boolean = false) : HomeScreenAction()
     data object OnSeekStart : HomeScreenAction()
     data object OnPlayClick : HomeScreenAction()
+    data object TogglePlaybackRepeat : HomeScreenAction()
+    data object ResetPlaybackMarkers : HomeScreenAction()
+    data object BeginBoundaryDrag : HomeScreenAction()
+    data object EndBoundaryDrag : HomeScreenAction()
+    data class SetPlaybackMarker(val time: Long, val start: Boolean, val moveCursor: Boolean = false) : HomeScreenAction()
+    data class SetPlaybackViewport(val position: Long, val zoom: Float) : HomeScreenAction()
     data object OnPauseClick : HomeScreenAction()
     data object OnStopClick : HomeScreenAction()
     data class OnPlaybackSpeedClick(val speed: PlaybackSpeed) : HomeScreenAction()
@@ -1636,10 +1725,4 @@ sealed class HomeScreenEvent {
     data class ShowErrorSnack(val message: String) : HomeScreenEvent()
     data class ShowInfoSnack(val message: String) : HomeScreenEvent()
     data class RecordInformationEvent(val recordInfo: RecordInfoState) : HomeScreenEvent()
-}
-
-private class LongEvaluator : TypeEvaluator<Long> {
-    override fun evaluate(fraction: Float, startValue: Long, endValue: Long): Long {
-        return startValue + ((endValue - startValue) * fraction).toLong()
-    }
 }

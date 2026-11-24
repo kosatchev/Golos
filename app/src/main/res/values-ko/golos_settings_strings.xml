@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">녹음</string>
+    <string name="settings_files">파일</string>
+    <string name="settings_appearance">모양 및 동작</string>
+    <string name="settings_maintenance">유지 관리</string>
+    <string name="settings_start">앱 사용 시작</string>
+    <string name="settings_restore_recording">권장 녹음 설정 복원</string>
+    <string name="settings_not_set">설정되지 않음</string>
+    <string name="settings_hours">시간</string>
+    <string name="settings_minutes">분</string>
+    <string name="settings_duration_invalid">시간: 0–23, 분: 0–59. 녹음 시간은 최소 1분이어야 합니다.</string>
+    <string name="settings_storage">저장 위치</string>
+    <string name="settings_storage_folder">녹음 폴더</string>
+    <string name="settings_storage_internal">앱 내부</string>
+    <string name="settings_storage_external">선택한 폴더</string>
+    <string name="settings_source_default">Android가 오디오 소스를 선택합니다.</string>
+    <string name="settings_source_mic">기기 마이크 또는 연결된 헤드셋으로 녹음합니다.</string>
+    <string name="settings_source_voice">음성 통신용 처리입니다. 결과는 기기에 따라 다릅니다.</string>
+    <string name="settings_source_raw">기기에서 지원하는 경우 처리 없이 녹음합니다.</string>
+    <string name="settings_source_system">캡처를 허용하는 다른 앱의 오디오입니다. 녹음 전에 Android가 권한을 요청합니다.</string>
+    <string name="settings_duration_limit">녹음 시간 제한</string>
+    <string name="settings_name_count">일련번호</string>
+    <string name="settings_name_date">날짜 및 시간</string>
+    <string name="settings_name_us">날짜: 미국 형식</string>
+    <string name="settings_name_iso">날짜: ISO 형식</string>
+    <string name="settings_name_long">날짜: 긴 형식</string>
+    <string name="settings_name_timestamp">타임스탬프</string>
+    <string name="settings_name_custom">사용자 지정 템플릿</string>
     <string name="player_repeat">녹음 반복</string>
     <string name="player_reset_ab">A–B 초기화</string>
 </resources>

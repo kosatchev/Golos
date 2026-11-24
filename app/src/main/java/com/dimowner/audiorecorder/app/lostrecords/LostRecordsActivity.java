@@ -28,7 +28,8 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.window.OnBackInvokedCallback;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.Mapper;
@@ -45,7 +46,7 @@ import java.util.List;
  * Created on 14.12.2019.
  * @author Dimowner
  */
-public class LostRecordsActivity extends Activity implements LostRecordsContract.View {
+public class LostRecordsActivity extends ComponentActivity implements LostRecordsContract.View {
 
 	public static final String EXTRAS_RECORDS_LIST = "records_list";
 
@@ -54,7 +55,6 @@ public class LostRecordsActivity extends Activity implements LostRecordsContract
 
 	private LostRecordsAdapter adapter;
 
-	private OnBackInvokedCallback backInvokedCallback;
 
 	public static Intent getStartIntent(Context context, ArrayList<RecordItem> data) {
 		Intent intent = new Intent(context, LostRecordsActivity.class);
@@ -70,13 +70,12 @@ public class LostRecordsActivity extends Activity implements LostRecordsContract
 
 		AndroidUtils.applyWindowInsets(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			backInvokedCallback = () -> {
+		getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+			@Override public void handleOnBackPressed() {
 				ARApplication.getInjector().releaseLostRecordsPresenter();
 				finish();
-			};
-			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, backInvokedCallback);
-		}
+			}
+		});
 
 		ImageButton btnBack = findViewById(R.id.btn_back);
 		btnBack.setOnClickListener(v -> {
@@ -142,16 +141,8 @@ public class LostRecordsActivity extends Activity implements LostRecordsContract
 	@Override
 	protected void onDestroy() {
 		super.onDestroy();
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
-		}
 	}
 
-	@Override
-	public void onBackPressed() {
-		super.onBackPressed();
-		ARApplication.getInjector().releaseLostRecordsPresenter();
-	}
 
 	@Override
 	public void showLostRecords(List<RecordItem> items) {

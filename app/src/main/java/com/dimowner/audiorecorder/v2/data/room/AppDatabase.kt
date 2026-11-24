@@ -24,6 +24,11 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.dimowner.audiorecorder.v2.library.LibraryDao
 import com.dimowner.audiorecorder.v2.library.LibraryEntry
+import com.dimowner.audiorecorder.v2.transcription.Transcript
+import com.dimowner.audiorecorder.v2.transcription.TranscriptDao
+import com.dimowner.audiorecorder.v2.editing.EditOrigin
+import com.dimowner.audiorecorder.v2.editing.EditJob
+import com.dimowner.audiorecorder.v2.editing.EditDao
 
 const val DATABASE_NAME = "app_database"
 
@@ -48,11 +53,43 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-@Database(entities = [RecordEntity::class, LibraryEntry::class], version = 3, exportSchema = false)
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("""CREATE TABLE IF NOT EXISTS transcripts (
+            recordId INTEGER NOT NULL PRIMARY KEY, state TEXT NOT NULL, language TEXT NOT NULL,
+            progress INTEGER NOT NULL, completedSamples INTEGER NOT NULL, text TEXT NOT NULL,
+            sourceHash TEXT NOT NULL, sidecarPath TEXT NOT NULL, previousSidecarPath TEXT NOT NULL,
+            fileError TEXT NOT NULL, error TEXT NOT NULL, batch INTEGER NOT NULL,
+            FOREIGN KEY(recordId) REFERENCES records(id) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""".trimIndent())
+    }
+}
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transcripts ADD COLUMN phase TEXT NOT NULL DEFAULT 'preparing'")
+        db.execSQL("CREATE TABLE IF NOT EXISTS edit_origins (recordId INTEGER NOT NULL PRIMARY KEY, audio TEXT NOT NULL, text TEXT NOT NULL, metadata TEXT NOT NULL, FOREIGN KEY(recordId) REFERENCES records(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS edit_jobs (id TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL)")
+    }
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transcripts ADD COLUMN audioDurationMs INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE transcripts ADD COLUMN engineId TEXT NOT NULL DEFAULT '${com.dimowner.audiorecorder.v2.transcription.SpeechModel.ID}'")
+        db.execSQL("UPDATE transcripts SET audioDurationMs = COALESCE((SELECT duration FROM records WHERE records.id = transcripts.recordId), 0)")
+        // Completed text/sidecars are immutable user data. Only incompatible unfinished checkpoints reset.
+        db.execSQL("UPDATE transcripts SET text = '', completedSamples = 0, progress = 0, phase = 'preparing' WHERE state != 'done'")
+    }
+}
+
+@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, EditOrigin::class, EditJob::class], version = 6, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun recordDao(): RecordDao
     abstract fun libraryDao(): LibraryDao
+    abstract fun transcriptDao(): TranscriptDao
+    abstract fun editDao(): EditDao
 
     companion object {
         @Volatile
@@ -65,7 +102,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                 INSTANCE = instance
                 instance

@@ -16,6 +16,7 @@
 
 package com.dimowner.audiorecorder.util
 
+import com.dimowner.audiorecorder.v2.data.extensions.formatTransferResult
 import android.annotation.TargetApi
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -39,17 +40,22 @@ private const val MAX_INSERT_ATTEMPTS = 32
  * @author Dimowner
  */
 fun downloadFiles(context: Context, list: List<File>, listener: OnCopyListListener?) {
+    downloadFilesWithSidecars(context, list, emptyMap(), listener)
+}
+
+private fun downloadFilesWithSidecars(context: Context, list: List<File>, sidecars: Map<File, File>, listener: OnCopyListListener?) {
 	var copied = 0
 	var copiedPercent = 0
 	var failed = 0
 	var totalSize = 0f
 	for (f in list) {
-		totalSize += f.length()
+		totalSize += f.length() + (sidecars[f]?.length() ?: 0L)
 	}
 	totalSize /= 100
 
 	for (f in list) {
-		val size = f.length()/100f
+		if (listener?.isCancel == true) break
+		val size = (f.length() + (sidecars[f]?.length() ?: 0L))/100f
 		listener?.onStartCopy(f.name)
 		val copyListener = object : OnCopyListener {
 			override fun isCancel(): Boolean = listener?.isCancel ?: false
@@ -74,7 +80,7 @@ fun downloadFiles(context: Context, list: List<File>, listener: OnCopyListListen
 					} else if (failed == list.size) {
 						listener?.onCopyFinish(context.resources.getQuantityString(R.plurals.downloading_failed_count, failed, failed))
 					} else if (copied > 0 && failed > 0) {
-						listener?.onCopyFinish(context.getString(R.string.downloading_success_and_fail_count, copied, failed))
+						listener?.onCopyFinish(context.formatTransferResult(copied, failed))
 					} else {
 						listener?.onCopyFinish(message)
 					}
@@ -87,14 +93,16 @@ fun downloadFiles(context: Context, list: List<File>, listener: OnCopyListListen
 					if (list.size == 1) {
 						listener?.onError(message)
 					} else if (copied > 0 && failed > 0) {
-						listener?.onCopyFinish(context.getString(R.string.downloading_success_and_fail_count, copied, failed))
+						listener?.onCopyFinish(context.formatTransferResult(copied, failed))
 					} else if (failed == list.size) {
 						listener?.onCopyFinish(context.resources.getQuantityString(R.plurals.downloading_failed_count, failed, failed))
 					}
 				}
 			}
 		}
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+		if (sidecars[f] != null) {
+            com.dimowner.audiorecorder.v2.transcription.downloadRecordingPair(context, f, sidecars.getValue(f), copyListener)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 			downloadFile(context, f, copyListener)
 		} else {
 			downloadFile28(context, f, copyListener)
@@ -286,9 +294,12 @@ private fun isUriFileAlreadyExists(context: Context, name: String): Boolean {
 fun downloadPaths(context: Context, paths: List<String>, listener: OnCopyListListener?) {
     val temporary = mutableListOf<File>()
     try {
+        val sidecars = mutableMapOf<File, File>()
+        val database = com.dimowner.audiorecorder.v2.data.room.AppDatabase.getDatabase(context)
+        val transcriptFiles = com.dimowner.audiorecorder.v2.transcription.TranscriptFiles(context, database)
         val files = paths.map { original ->
             val path = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(context, original)
-            if (!path.startsWith("content://")) File(path) else {
+            val audio = if (!path.startsWith("content://")) File(path) else {
                 val storage = com.dimowner.audiorecorder.v2.library.SafStorage(context)
                 val doc = storage.stat(path)
                 val directory = File(context.cacheDir, "exports/" + java.util.UUID.randomUUID()).apply {
@@ -299,8 +310,17 @@ fun downloadPaths(context: Context, paths: List<String>, listener: OnCopyListLis
                 storage.input(path).use { input -> file.outputStream().use { input.copyTo(it) } }
                 file
             }
+            val id = database.recordDao().getIdByPath(original) ?: database.recordDao().getIdByPath(path)
+            if (id != null && database.transcriptDao().get(id)?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE) {
+                val directory = File(context.cacheDir, "exports/" + java.util.UUID.randomUUID()).apply { check(mkdirs()) }
+                temporary += directory
+                sidecars[audio] = File(directory, audio.nameWithoutExtension + ".txt").apply {
+                    writeText(transcriptFiles.read(id), Charsets.UTF_8)
+                }
+            }
+            audio
         }
-        downloadFiles(context, files, listener)
+        downloadFilesWithSidecars(context, files, sidecars, listener)
     } catch (error: Exception) {
         Timber.w(error)
         listener?.onError(context.getString(R.string.library_error))

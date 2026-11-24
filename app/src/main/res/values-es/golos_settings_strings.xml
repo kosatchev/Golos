@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Grabación</string>
+    <string name="settings_files">Archivos</string>
+    <string name="settings_appearance">Apariencia y comportamiento</string>
+    <string name="settings_maintenance">Mantenimiento</string>
+    <string name="settings_start">Empezar a usar la aplicación</string>
+    <string name="settings_restore_recording">Restaurar los ajustes de grabación recomendados</string>
+    <string name="settings_not_set">Sin definir</string>
+    <string name="settings_hours">Horas</string>
+    <string name="settings_minutes">Minutos</string>
+    <string name="settings_duration_invalid">Horas: 0–23, minutos: 0–59. La duración debe ser de al menos un minuto.</string>
+    <string name="settings_storage">Ubicación de almacenamiento</string>
+    <string name="settings_storage_folder">Carpeta de grabaciones</string>
+    <string name="settings_storage_internal">En la aplicación</string>
+    <string name="settings_storage_external">Carpeta seleccionada</string>
+    <string name="settings_source_default">Android elige la fuente de audio.</string>
+    <string name="settings_source_mic">Grabar el micrófono del dispositivo o unos auriculares conectados.</string>
+    <string name="settings_source_voice">Procesamiento para comunicación por voz; los resultados dependen del dispositivo.</string>
+    <string name="settings_source_raw">Sin procesamiento, si el dispositivo lo admite.</string>
+    <string name="settings_source_system">Audio de otras aplicaciones que permiten la captura. Android solicita permiso antes de grabar.</string>
+    <string name="settings_duration_limit">Límite de duración</string>
+    <string name="settings_name_count">Número secuencial</string>
+    <string name="settings_name_date">Fecha y hora</string>
+    <string name="settings_name_us">Fecha: formato de EE. UU.</string>
+    <string name="settings_name_iso">Fecha: formato ISO</string>
+    <string name="settings_name_long">Fecha: formato largo</string>
+    <string name="settings_name_timestamp">Marca de tiempo</string>
+    <string name="settings_name_custom">Plantilla personalizada</string>
     <string name="player_repeat">Repetir grabación</string>
     <string name="player_reset_ab">Restablecer A–B</string>
 </resources>

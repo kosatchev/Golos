@@ -191,9 +191,7 @@ class DatabaseMigrationService : Service() {
     @SuppressLint("WrongConstant")
     private fun startNotification() {
         notificationManager = NotificationManagerCompat.from(this)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
-        }
+        createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
 
         remoteViewsSmall = RemoteViews(packageName, R.layout.layout_migration_notification_small)
         remoteViewsSmall.setTextViewText(
@@ -274,11 +272,7 @@ class DatabaseMigrationService : Service() {
         builder.setWhen(System.currentTimeMillis())
         builder.setContentTitle(resources.getString(R.string.app_name))
         builder.setSmallIcon(R.drawable.ic_save_alt)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            builder.priority = NotificationManagerCompat.IMPORTANCE_LOW
-        } else {
-            builder.priority = NotificationCompat.PRIORITY_LOW
-        }
+        builder.priority = NotificationCompat.PRIORITY_LOW
         builder.setContentIntent(pendingIntent)
         builder.setCustomContentView(remoteViewsSmall)
         builder.setCustomBigContentView(remoteViewsBig)
@@ -320,7 +314,6 @@ class DatabaseMigrationService : Service() {
         stopService()
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
     private fun createNotificationChannel(channelId: String, channelName: String) {
         val channel = notificationManager.getNotificationChannel(channelId)
         if (channel == null) {

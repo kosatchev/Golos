@@ -43,6 +43,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
@@ -54,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -115,7 +118,10 @@ fun TopAppBar(
     onImportClick: () -> Unit,
     onHomeMenuItemClick: (HomeDropDownMenuItemId) -> Unit,
     showImportButton: Boolean = true,
-    showMenuButton: Boolean = true
+    showMenuButton: Boolean = true,
+    canSaveAs: Boolean = true,
+    canResetAB: Boolean = false,
+    canEditAudio: Boolean = true,
 ) {
     val expanded = remember { mutableStateOf(false) }
 
@@ -161,7 +167,11 @@ fun TopAppBar(
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
                 RecordsDropDownMenu(
-                    items = remember { getHomeDroDownMenuItems() },
+                    items = remember(canSaveAs, canResetAB, canEditAudio) { getHomeDroDownMenuItems().filter {
+                        (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs) &&
+                        (it.id != HomeDropDownMenuItemId.RESET_AB || canResetAB) &&
+                        (it.id != HomeDropDownMenuItemId.EDIT_AUDIO || canEditAudio)
+                    } },
                     onItemClick = { itemId ->
                         onHomeMenuItemClick(itemId)
                     },
@@ -173,7 +183,7 @@ fun TopAppBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_more_vert),
-                        contentDescription = stringResource(id = R.string.dropdown_menu),
+                        contentDescription = stringResource(id = R.string.golos_dropdown_menu),
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -206,6 +216,8 @@ fun PlayPanel(
     onStopClick: () -> Unit,
     onPauseClick: () -> Unit,
     onPlaybackSpeedClick: (PlaybackSpeed) -> Unit,
+    repeat: Boolean = false,
+    onRepeat: (() -> Unit)? = null,
 ) {
     // The menu keeps its slot even while hidden, so nothing around it shifts.
     val speedMenuAlpha by animateFloatAsState(
@@ -218,7 +230,13 @@ fun PlayPanel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Spacer(modifier = Modifier.width(SPEED_MENU_WIDTH + SPEED_MENU_GAP))
+        Box(Modifier.width(SPEED_MENU_WIDTH + SPEED_MENU_GAP), contentAlignment = Alignment.Center) {
+            if (onRepeat != null && showStop) {
+                com.dimowner.audiorecorder.v2.app.components.RepeatToggleButton(checked = repeat, onCheckedChange = { onRepeat() }) {
+                    Icon(Icons.Default.Repeat, stringResource(R.string.player_repeat))
+                }
+            }
+        }
         Box(
             modifier = Modifier.width(PLAY_CONTROLS_WIDTH),
             contentAlignment = Alignment.Center,
@@ -227,22 +245,9 @@ fun PlayPanel(
                 modifier = Modifier.animateContentSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
-                    onClick = if (showPause) onPauseClick else onPlayClick,
-                    modifier = Modifier
-                        .size(PLAY_BUTTON_SIZE)
-                        .align(Alignment.CenterVertically),
-                ) {
-                    val imageResourceId = if (showPause) {
-                        R.drawable.ic_pause
-                    } else {
-                        R.drawable.ic_play
-                    }
-                    Icon(
-                        painter = painterResource(id = imageResourceId),
-                        contentDescription = stringResource(id = R.string.btn_play),
-                    )
-                }
+                PlaybackActionButton(onClick = if (showPause) onPauseClick else onPlayClick,
+                    isPlaying = showPause,
+                    modifier = Modifier.align(Alignment.CenterVertically))
                 AnimatedVisibility(
                     visible = showStop,
                     enter = fadeIn(animationSpec = tween(ANIMATION_DURATION)),
@@ -250,17 +255,7 @@ fun PlayPanel(
                 ) {
                     Row {
                         Spacer(modifier = Modifier.size(STOP_BUTTON_GAP))
-                        IconButton(
-                            onClick = onStopClick,
-                            modifier = Modifier
-                                .size(PLAY_BUTTON_SIZE)
-                                .align(Alignment.CenterVertically),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_stop),
-                                contentDescription = stringResource(id = R.string.button_stop),
-                            )
-                        }
+                        PlaybackActionButton(onClick = onStopClick, stop = true, modifier = Modifier.align(Alignment.CenterVertically))
                     }
                 }
             }
@@ -272,6 +267,15 @@ fun PlayPanel(
             alpha = speedMenuAlpha,
             isShown = showStop,
         )
+    }
+}
+
+@Composable
+internal fun PlaybackActionButton(onClick: () -> Unit, modifier: Modifier = Modifier,
+    isPlaying: Boolean = false, stop: Boolean = false, enabled: Boolean = true, description: String? = null) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(PLAY_BUTTON_SIZE)) {
+        Icon(painterResource(if (stop) R.drawable.ic_stop else if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+            description ?: stringResource(if (stop) R.string.button_stop else if (isPlaying) R.string.button_pause else R.string.btn_play))
     }
 }
 
@@ -299,18 +303,19 @@ fun PlayPanelPreview() {
  * it is faded out and takes no clicks and no accessibility focus.
  */
 @Composable
-private fun PlaybackSpeedMenu(
+internal fun PlaybackSpeedMenu(
     selectedSpeed: PlaybackSpeed,
     onSpeedClick: (PlaybackSpeed) -> Unit,
     alpha: Float,
     isShown: Boolean,
+    enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     // Playback can stop while the menu is open — from the notification, or by reaching the end of
     // the record. The button it hangs off is gone by then, so close it rather than leave it
     // floating over the panel.
-    LaunchedEffect(isShown) {
-        if (!isShown) expanded = false
+    LaunchedEffect(isShown, enabled) {
+        if (!isShown || !enabled) expanded = false
     }
     val selectedLabel = stringResource(
         id = R.string.playback_speed_value,
@@ -333,7 +338,7 @@ private fun PlaybackSpeedMenu(
                     shape = CircleShape
                 )
                 .clickable(
-                    enabled = isShown,
+                    enabled = isShown && enabled,
                     onClick = { expanded = true },
                     role = Role.DropdownList,
                 )
@@ -363,6 +368,7 @@ private fun PlaybackSpeedMenu(
                 val isSelected = speed == selectedSpeed
                 val label = stringResource(id = R.string.playback_speed_value, speed.formatValue())
                 DropdownMenuItem(
+                    enabled = enabled,
                     modifier = Modifier.semantics { selected = isSelected },
                     text = {
                         Text(
@@ -401,14 +407,17 @@ fun LegacySlider(
     val thumbSize = DpSize(16.dp, 16.dp)
     val zeroThumbSize = DpSize(0.dp, 0.dp)
 
+    val sliderState = remember { SliderState(value = progress) }
+    sliderState.value = progress
+
     Slider(
         interactionSource = interactionSource,
         modifier = Modifier
             .requiredSizeIn(minWidth = thumbSize.width, minHeight = trackHeight)
             .padding(8.dp, 0.dp),
-        value = progress,
+        state = sliderState,
         enabled = enabled,
-        onValueChange = { onProgressChange(it) },
+        onValueChange = onProgressChange,
         thumb = {
             val modifier = Modifier
                     .size(if (enabled) thumbSize else zeroThumbSize)
@@ -702,7 +711,7 @@ fun TimePanel(
     isRenameAvailable: Boolean,
     onRenameClick: () -> Unit,
     onDescriptionClick: () -> Unit,
-    onProgressChange: (Float) -> Unit
+    onProgressChange: (Float) -> Unit,
 ) {
     Column(
         modifier = Modifier

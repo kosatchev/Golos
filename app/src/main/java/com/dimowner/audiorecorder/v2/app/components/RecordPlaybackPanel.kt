@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,6 +55,7 @@ internal fun RecordPlaybackPanel(
     onBookmarkClick: () -> Unit = {},
     onPrevClick: () -> Unit = {},
     onNextClick: () -> Unit = {},
+    onExpandClick: () -> Unit = {},
 ) {
     Column(
         modifier = modifier,
@@ -71,30 +74,15 @@ internal fun RecordPlaybackPanel(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(modifier = Modifier.size(48.dp))
-            Text(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(12.dp),
-                textAlign = TextAlign.Center,
-                text = uiState.time,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            IconButton(
-                onClick = onBookmarkClick,
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(
-                    painter = if (isBookmarked) {
-                        painterResource(id = R.drawable.ic_bookmark)
-                    } else {
-                        painterResource(id = R.drawable.ic_bookmark_bordered)
-                    },
-                    contentDescription = stringResource(id = R.string.bookmarks),
-                    modifier = Modifier.size(24.dp)
-                )
+            IconButton(onClick = onBookmarkClick, modifier = Modifier.size(48.dp)) {
+                Icon(painterResource(if (isBookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_bordered),
+                    stringResource(R.string.bookmarks), modifier = Modifier.size(24.dp))
+            }
+            Text(modifier = Modifier.weight(1f).padding(12.dp), textAlign = TextAlign.Center,
+                text = uiState.time, color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            IconButton(onClick = onExpandClick, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Default.OpenInFull, stringResource(R.string.playback_expand))
             }
         }
         WaveformComposeView(

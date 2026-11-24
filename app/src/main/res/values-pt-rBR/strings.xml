@@ -15,20 +15,21 @@
     <string name="version">Versão %s</string>
 
     <plurals name="years">
-        <item quantity="one">ano</item>
-        <item quantity="other">anos</item>
-    </plurals>
+        <item quantity="one">%dano</item>
+        <item quantity="other">%danos</item>
+            <item quantity="many">%danos</item>
+	</plurals>
     <plurals name="days">
-        <item quantity="one">dia</item>
-        <item quantity="other">dias</item>
-    </plurals>
+        <item quantity="one">%ddia</item>
+        <item quantity="other">%ddias</item>
+            <item quantity="many">%ddias</item>
+	</plurals>
 
     <!-- Confirmation for successful deletion. -->
-    <string name="msg_recording_permanently_deleted">Gravação \'%1$s\' excluída permanentemente</string>
     <!-- Confirmation for sending to trash (if no UNDO is provided) -->
     <string name="msg_recording_moved_to_trash">Gravação \'%1$s\' movida para a Lixeira</string>
     <!-- Confirmation for sending to trash multiple records. -->
-    <string name="msg_few_recordings_moved_to_trash">%1$d de %2$d gravações movidas para a Lixeira</string>
+    <string name="msg_few_recordings_moved_to_trash">Para o lixo: %1$d / %2$d</string>
     <!-- Error message when moving a recording to Trash fails -->
     <string name="msg_move_to_trash_failed">Falha ao mover a gravação para a Lixeira</string>
     <!-- Error message when moving multiple recordings to Trash fails -->
@@ -46,7 +47,6 @@
     <string name="msg_save_recording_failed">Falha ao salvar a gravação.</string>
     <string name="msg_not_enough_storage_space">Espaço de armazenamento insuficiente. Libere espaço e tente novamente.</string>
     <!-- Error message for file operation failure -->
-    <string name="msg_file_operation_failed">Operação de arquivo falhou. Tente novamente</string>
     <!-- Error message for empty name during rename/save -->
     <string name="msg_name_cannot_be_empty">O nome não pode ficar vazio</string>
     <!-- Permission Messages -->
@@ -57,11 +57,7 @@
     <!-- Generic error message for a common failure -->
     <string name="msg_operation_failed_generic">Operação falhou</string>
 
-    <string name="recording_duration">Duração da gravação</string>
-    <string name="recording_duration_subtitle">Iniciar automaticamente um novo arquivo ao atingir esse limite</string>
     <string name="new_recording_part_started">Nova parte da gravação iniciada</string>
-    <string name="duration_picker_hint">Informe horas e minutos</string>
-    <string name="error_duration_at_least_one_minute">A duração deve ser de pelo menos 1 minuto</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">Gravações com mais de 2 horas não são recomendadas, pois você pode perder todo o progresso em caso de erro</string>
 
@@ -86,11 +82,13 @@
     <plurals name="delete_selected_records">
         <item quantity="one">Mover %d gravação selecionada para a lixeira?</item>
         <item quantity="other">Mover %d gravações selecionadas para a lixeira?</item>
-    </plurals>
+            <item quantity="many">Mover %d gravações selecionadas para a lixeira?</item>
+	</plurals>
     <plurals name="download_selected_records">
         <item quantity="one">Copiar %d gravação selecionada para a pasta \'Downloads\'?</item>
         <item quantity="other">Copiar %d gravações selecionadas para a pasta \'Downloads\'?</item>
-    </plurals>
+            <item quantity="many">Copiar %d gravações selecionadas para a pasta \'Downloads\'?</item>
+	</plurals>
     <string name="start_recording">Iniciar gravação</string>
     <string name="recording_feature_disabled">Recurso de gravação desativado</string>
     <string name="restore_record">Restaurar a gravação %s?</string>
@@ -107,7 +105,7 @@
     <string name="recording_paused">Pausado</string>
     <string name="playback">Reproduzindo: %s</string>
     <string name="empty">Vazio</string>
-    <string name="items_selected"> %d selecionado(s)</string>
+    <string name="items_selected">Seleção: %d</string>
     <string name="no_records">Nenhuma gravação</string>
     <string name="no_bookmarks">Nenhum marcador</string>
     <string name="bookmarks">Marcadores</string>
@@ -115,7 +113,8 @@
     <plurals name="share_records_count">
         <item quantity="one">Compartilhar %d gravação</item>
         <item quantity="other">Compartilhar %d gravações</item>
-    </plurals>
+            <item quantity="many">Compartilhar %d gravações</item>
+	</plurals>
     <string name="import_progress">Importando arquivo de áudio&#8230;</string>
     <string name="btn_import">Importar</string>
     <string name="processing_canceled">Processamento cancelado</string>
@@ -128,7 +127,6 @@
     <string name="restore">Restaurar</string>
     <string name="info">Informações</string>
     <string name="rename">Renomear</string>
-    <string name="dont_ask_again">Não perguntar novamente</string>
     <string name="dont_show_next_time">Não mostrar da próxima vez</string>
     <string name="open_with">Abrir com&#8230;</string>
     <string name="save_as">Salvar como&#8230;</string>
@@ -136,23 +134,25 @@
     <plurals name="downloading_success_count">
         <item quantity="one">%d gravação copiada com sucesso</item>
         <item quantity="other">%d gravações copiadas com sucesso</item>
-    </plurals>
+            <item quantity="many">%d gravações copiadas com sucesso</item>
+	</plurals>
     <plurals name="move_records_success_count">
         <item quantity="one">%d gravação movida com sucesso</item>
         <item quantity="other">%d gravações movidas com sucesso</item>
-    </plurals>
-    <string name="downloading_success_and_fail_count">%1$d gravações copiadas com sucesso e %2$d com falha</string>
-    <string name="moving_records_success_and_fail_count">%1$d gravações movidas com sucesso e %2$d com falha</string>
+            <item quantity="many">%d gravações movidas com sucesso</item>
+	</plurals>
     <string name="downloading_success">%s copiada para a pasta \'Downloads\'</string>
     <string name="move_record_success">%s movida para o diretório privado do app</string>
     <plurals name="downloading_failed_count">
         <item quantity="one">Falha ao copiar %d gravação</item>
         <item quantity="other">Falha ao copiar %d gravações</item>
-    </plurals>
+            <item quantity="many">Falha ao copiar %d gravações</item>
+	</plurals>
     <plurals name="move_records_failed_count">
         <item quantity="one">Falha ao mover %d gravação</item>
         <item quantity="other">Falha ao mover %d gravações</item>
-    </plurals>
+            <item quantity="many">Falha ao mover %d gravações</item>
+	</plurals>
     <string name="record_will_be_copied_into_downloads">A gravação será copiada para a pasta \'Downloads\'</string>
     <string name="record_name_will_be_copied_into_downloads">A gravação \'%s\' será copiada para a pasta \'Downloads\'</string>
     <string name="move_record_failed">Falha ao mover: %s</string>
@@ -193,9 +193,7 @@
     <string name="rec_description">Descrição</string>
     <string name="rec_description_hint">Adicionar uma descrição para esta gravação</string>
     <string name="edit_description">Editar descrição</string>
-    <string name="add_description">Adicionar descrição</string>
     <string name="write_description_into_file">Escrever descrição no arquivo de áudio</string>
-    <string name="save_description_to_file">Também salvar no arquivo de áudio</string>
     <string name="msg_saved_successfully">Salvo com sucesso</string>
     <string name="naming">Nome:</string>
     <string name="private_dir_warning">As gravações serão armazenadas no diretório privado do app, não visível para outros apps</string>
@@ -210,15 +208,13 @@
     <string name="not_found_in_the_app">Não encontrado no app</string>
     <string name="in_trash">Na lixeira</string>
 
-    <string name="recording_settings">Configurações de gravação</string>
-
     <string name="today">Hoje</string>
     <string name="yesterday">Ontem</string>
 
     <string name="btn_save">Salvar</string>
     <string name="btn_cancel">Cancelar</string>
     <string name="btn_yes">Sim</string>
-    <string name="btn_ok">Ok</string>
+    <string name="btn_ok">OK</string>
     <string name="btn_got_it">Entendi</string>
     <string name="btn_no">Não</string>
     <string name="btn_play">Reproduzir</string>
@@ -229,7 +225,6 @@
     <string name="btn_get_started">Começar</string>
     <string name="btn_apply">Aplicar</string>
     <string name="btn_reset">Redefinir</string>
-    <string name="btn_recommended">Recomendado</string>
     <string name="btn_dismiss">Dispensar</string>
     <string name="view">Visualizar</string>
     <string name="view_records">Ver gravações</string>
@@ -321,7 +316,11 @@
     <string name="records_location">Local das gravações:\n%s</string>
     <string name="feature_not_available_in_android_10">Este recurso não está mais disponível no Android 10 ou superior.</string>
     <string name="size">%s Mb</string>
-    <string name="move_records">Mover %d gravações</string>
+    <plurals name="move_records">
+        <item quantity="one">Mover %d gravação</item>
+        <item quantity="other">Mover %d gravações</item>
+        <item quantity="many">Mover %d gravações</item>
+    </plurals>
 
     <string name="error_unknown">Erro inesperado</string>
     <string name="error_cant_create_file">Não foi possível criar o arquivo</string>
@@ -336,8 +335,6 @@
     <string name="error_permission_denied">Permissão negada</string>
     <string name="error_process_waveform">Não foi possível exibir a forma de onda</string>
     <string name="error_lost_records">Algumas das suas gravações foram excluídas ou movidas</string>
-    <string name="local_storage_info_title">As gravações são armazenadas no dispositivo</string>
-    <string name="local_storage_info_message">As gravações não são copiadas para a nuvem. Excluir o aplicativo ou seus dados irá apagá-las permanentemente.</string>
     <string name="broken_record_title">Gravação interrompida</string>
     <string name="broken_record_message">A gravação \'%s\' foi interrompida (possivelmente por uma reinicialização do dispositivo) e o arquivo pode estar corrompido. Deseja tentar restaurá-la?</string>
     <string name="btn_restore">Restaurar</string>
@@ -450,7 +447,7 @@
     <string name="status_recording_paused">Gravação pausada</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Voltar</string>
-    <string name="dropdown_menu">Menu</string>
+    <string name="golos_dropdown_menu">Menu</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Editar formato do nome</string>

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -48,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -159,7 +161,7 @@ fun RecordsTopBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_sort),
-                    contentDescription = stringResource(id = androidx.compose.ui.R.string.dropdown_menu),
+                    contentDescription = stringResource(id = R.string.golos_dropdown_menu),
                     modifier = Modifier
                         .size(36.dp)
                         .padding(6.dp)
@@ -177,7 +179,7 @@ fun RecordsTopBar(
                 } else {
                     painterResource(id = R.drawable.ic_bookmark_bordered)
                 },
-                contentDescription = stringResource(id = androidx.compose.ui.R.string.dropdown_menu),
+                contentDescription = stringResource(id = R.string.golos_dropdown_menu),
                 modifier = Modifier
                     .size(36.dp)
                     .padding(6.dp)
@@ -206,6 +208,8 @@ fun ScrollableRecordsTopBar(
     onSortItemClick: (SortDropDownMenuItemId) -> Unit,
     onSearchClick: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
+    transcriptionCancel: (@Composable () -> Unit)? = null,
+    speechSettings: (@Composable () -> Unit)? = null,
 ) {
     val expanded = remember { mutableStateOf(false) }
 
@@ -293,13 +297,14 @@ fun ScrollableRecordsTopBar(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_sort),
-                        contentDescription = stringResource(id = androidx.compose.ui.R.string.dropdown_menu),
+                        contentDescription = stringResource(id = R.string.golos_dropdown_menu),
                         modifier = Modifier
                             .size(36.dp)
                             .padding(6.dp)
                     )
                 }
             }
+            speechSettings?.invoke()
             IconButton(
                 onClick = onSearchClick,
             ) {
@@ -311,6 +316,7 @@ fun ScrollableRecordsTopBar(
                         .padding(6.dp)
                 )
             }
+            transcriptionCancel?.invoke()
         },
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
@@ -448,6 +454,8 @@ fun MultiSelectTopBar(
     onShareClick: () -> Unit,
     onDownloadClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    moveToFolder: Boolean = false,
+    fileActionEnabled: Boolean = true,
 ) {
     TopAppBar(
         title = {
@@ -489,10 +497,11 @@ fun MultiSelectTopBar(
             }
             IconButton(
                 onClick = onDownloadClick,
+                enabled = fileActionEnabled,
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_save_alt),
-                    contentDescription = stringResource(id = R.string.save_as),
+                    painter = painterResource(id = if (moveToFolder) R.drawable.ic_drive_file_move else R.drawable.ic_save_alt),
+                    contentDescription = stringResource(id = if (moveToFolder) R.string.library_move else R.string.save_as),
                     modifier = Modifier
                         .size(36.dp)
                         .padding(6.dp)
@@ -530,6 +539,7 @@ fun MultiSelectTopBarPreview() {
 fun RecordingCategoryView(
     name: String, depth: Int, expanded: Boolean, onClick: () -> Unit,
     onDelete: (() -> Unit)? = null, onRecordHere: (() -> Unit)? = null,
+    isRecordingFolder: Boolean = false,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -540,12 +550,15 @@ fun RecordingCategoryView(
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.ArrowRight,
                 contentDescription = stringResource(R.string.library_expand))
-            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(if (isRecordingFolder) Icons.Default.FolderSpecial else Icons.Default.Folder,
+                contentDescription = if (isRecordingFolder) stringResource(R.string.library_recording_folder) else null,
+                tint = if (isRecordingFolder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp))
             Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2,
                 overflow = TextOverflow.Ellipsis)
             if (onDelete != null || onRecordHere != null) Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(androidx.compose.ui.R.string.dropdown_menu))
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.golos_dropdown_menu))
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     if (onRecordHere != null) DropdownMenuItem(
@@ -574,12 +587,17 @@ fun RecordListItemView(
     onClickBookmark: (Boolean) -> Unit,
     onClickMenu: (RecordDropDownMenuItemId) -> Unit,
     onClickDescription: () -> Unit,
+    modifier: Modifier = Modifier,
     onClickPlay: () -> Unit = {},
     onClickStop: () -> Unit = {},
     showStop: Boolean = false,
     playbackEnabled: Boolean = true,
     canMoveToFolder: Boolean = false,
-    modifier: Modifier = Modifier,
+    canSaveAs: Boolean = true,
+    canDeleteText: Boolean = false,
+    transcriptionAction: (@Composable () -> Unit)? = null,
+    transcriptionProgress: Float? = null,
+    transcriptionPreparing: Boolean = false,
 ) {
     val expanded = remember { mutableStateOf(false) }
 
@@ -668,6 +686,7 @@ fun RecordListItemView(
                 }
             }
 
+            transcriptionAction?.invoke()
             IconButton(
                 onClick = if (showStop) onClickStop else onClickPlay,
                 enabled = playbackEnabled,
@@ -704,9 +723,11 @@ fun RecordListItemView(
             if (isShowMenuButton) {
                 Box(modifier = Modifier.align(Alignment.CenterVertically)) {
                     RecordsDropDownMenu(
-                        items = remember(canMoveToFolder) {
+                        items = remember(canMoveToFolder, canSaveAs, canDeleteText) {
                             getRecordsDroDownMenuItems().filter {
-                                it.id != RecordDropDownMenuItemId.MOVE_TO_FOLDER || canMoveToFolder
+                                (it.id != RecordDropDownMenuItemId.MOVE_TO_FOLDER || canMoveToFolder) &&
+                                    (it.id != RecordDropDownMenuItemId.SAVE_AS || canSaveAs) &&
+                                    (it.id != RecordDropDownMenuItemId.DELETE_TEXT || canDeleteText)
                             }
                         },
                         onItemClick = { itemId -> onClickMenu(itemId) },
@@ -718,7 +739,7 @@ fun RecordListItemView(
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(id = androidx.compose.ui.R.string.dropdown_menu),
+                            contentDescription = stringResource(id = R.string.golos_dropdown_menu),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -726,6 +747,10 @@ fun RecordListItemView(
             } else {
                 Spacer(modifier = Modifier.width(40.dp))
             }
+        }
+        if (transcriptionProgress != null) {
+            if (transcriptionPreparing) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+            else LinearProgressIndicator(progress = { transcriptionProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(2.dp))
         }
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),

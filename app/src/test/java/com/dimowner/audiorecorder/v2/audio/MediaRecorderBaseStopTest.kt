@@ -47,6 +47,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
 import java.io.File
 
 /**
@@ -139,6 +140,7 @@ class MediaRecorderBaseStopTest {
         )
         val error = events.last() as RecorderEvent.OnError
         assertTrue(error.exception is RecordingStopFailedException)
+        assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
     }
 
     @Test
@@ -192,7 +194,9 @@ class MediaRecorderBaseStopTest {
      */
     @Test
     fun `stop button does not run the blocking stop on the caller's thread`() = runTest {
-        every { anyConstructed<MediaRecorder>().stop() } returns Unit
+        every { anyConstructed<MediaRecorder>().stop() } answers {
+            assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+        }
         // Standard, not unconfined: the teardown is queued rather than run eagerly, so what the
         // caller sees on return is exactly what the main thread would see.
         val recorder = TestRecorder(
@@ -204,12 +208,15 @@ class MediaRecorderBaseStopTest {
         assertTrue(startRecording(recorder))
         assertTrue(recorder.stopRecording())
 
+        val lock = ShadowPowerManager.getLatestWakeLock()
+        assertTrue(lock.isHeld)
         verify(exactly = 0) { anyConstructed<MediaRecorder>().stop() }
         // The recorder still reports itself as stopped, which is what the caller acts on.
         assertFalse(recorder.isRecording)
 
         advanceUntilIdle()
         verify(exactly = 1) { anyConstructed<MediaRecorder>().stop() }
+        assertFalse(lock.isHeld)
     }
 
     /**

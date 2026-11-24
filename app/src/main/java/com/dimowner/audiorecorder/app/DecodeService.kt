@@ -117,23 +117,23 @@ class DecodeService : Service() {
 		}
 	}
 
-    @Inject
-    lateinit var recordsDataSource: RecordsDataSource
+	@Inject
+	lateinit var recordsDataSource: RecordsDataSource
 
-    @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
+	@Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
 
-    @Inject
-    @IoDispatcher
-    lateinit var ioDispatcher: CoroutineDispatcher
+	@Inject
+	@IoDispatcher
+	lateinit var ioDispatcher: CoroutineDispatcher
 
 	@Inject
 	@MainDispatcher
 	lateinit var mainDispatcher: CoroutineDispatcher
 
-    private val serviceJob = SupervisorJob()
-    private val serviceScope by lazy { CoroutineScope(ioDispatcher + serviceJob) }
+	private val serviceJob = SupervisorJob()
+	private val serviceScope by lazy { CoroutineScope(ioDispatcher + serviceJob) }
 
-    private var decodeListener: DecodeServiceListener? = null
+	private var decodeListener: DecodeServiceListener? = null
 	private val binder = LocalBinder()
 
 	lateinit var notificationManager: NotificationManagerCompat
@@ -146,7 +146,7 @@ class DecodeService : Service() {
 	lateinit var waveformVisualization: AudioWaveformVisualization
 	lateinit var colorMap: ColorMap
 	private var isCancel = false
-    private val libraryReads = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+	private val libraryReads = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 	private var isForegroundStarted = false
 
 	override fun onBind(intent: Intent): IBinder? {
@@ -192,13 +192,13 @@ class DecodeService : Service() {
 		return super.onStartCommand(intent, flags, startId)
 	}
 
-    override fun onDestroy() {
-        super.onDestroy()
-        isCancel = true
-        libraryReads.forEach { library.endProcessing(it) }
-        libraryReads.clear()
-        serviceJob.cancel()
-    }
+	override fun onDestroy() {
+		super.onDestroy()
+		isCancel = true
+		libraryReads.forEach { library.endProcessing(it) }
+		libraryReads.clear()
+		serviceJob.cancel()
+	}
 
 	private fun startDecode(id: Long) {
 		isCancel = false
@@ -271,7 +271,7 @@ class DecodeService : Service() {
 
 	private fun startDecodeV2(recordId: Long, path: String, durationMills: Long) {
 		library.beginProcessing(recordId)
-        libraryReads.add(recordId)
+		libraryReads.add(recordId)
 		isCancel = false
 		startNotification()
 		processingTasks.postRunnable {
@@ -339,9 +339,7 @@ class DecodeService : Service() {
 	@SuppressLint("WrongConstant")
 	private fun startNotification() {
 		notificationManager = NotificationManagerCompat.from(this)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
-		}
+		createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
 		// Create notification default intent.
 		val intent = Intent(applicationContext, MainActivity::class.java)
 		intent.flags = Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP
@@ -408,11 +406,7 @@ class DecodeService : Service() {
 		builder.setWhen(System.currentTimeMillis())
 		builder.setContentTitle(resources.getString(R.string.app_name))
 		builder.setSmallIcon(R.drawable.ic_loop)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			builder.priority = NotificationManagerCompat.IMPORTANCE_DEFAULT
-		} else {
-			builder.priority = NotificationCompat.PRIORITY_DEFAULT
-		}
+		builder.priority = NotificationCompat.PRIORITY_DEFAULT
 		// Make head-up notification.
 		builder.setContentIntent(contentPendingIntent)
 		builder.setCustomContentView(buildRemoteViews())
@@ -454,7 +448,6 @@ class DecodeService : Service() {
 		return PendingIntent.getBroadcast(context, 15, intent, AppConstants.PENDING_INTENT_FLAGS)
 	}
 
-	@RequiresApi(Build.VERSION_CODES.O)
 	private fun createNotificationChannel(channelId: String, channelName: String) {
 		val channel = notificationManager.getNotificationChannel(channelId)
 		if (channel == null) {
@@ -477,7 +470,7 @@ class DecodeService : Service() {
 		if (percent == notifiedProgress) return
 		decodeProgress = percent
 		notifiedProgress = percent
-		notificationManager.notify(NOTIF_ID, buildNotification())
+		com.dimowner.audiorecorder.v2.notifications.NotificationUpdates.post(this, NOTIF_ID, buildNotification())
 	}
 
 	fun setDecodeListener(listener: DecodeServiceListener?) {
@@ -498,11 +491,11 @@ class DecodeService : Service() {
 		}
 	}
 
-    private fun finishLibraryRead(recordId: Long) {
-        libraryReads.remove(recordId)
-        library.endProcessing(recordId)
-        com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
-    }
+	private fun finishLibraryRead(recordId: Long) {
+		libraryReads.remove(recordId)
+		library.endProcessing(recordId)
+		com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
+	}
 
 	inner class LocalBinder : Binder() {
 		fun getService(): DecodeService = this@DecodeService

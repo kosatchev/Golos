@@ -16,6 +16,7 @@
 
 package com.dimowner.audiorecorder.v2.app.info
 
+import androidx.core.net.toUri
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
@@ -76,7 +77,7 @@ class RecordInfoViewModel @Inject constructor(
                 if (filePath.startsWith("content://")) {
                     val retriever = android.media.MediaMetadataRetriever()
                     try {
-                        retriever.setDataSource(context, android.net.Uri.parse(filePath))
+                        retriever.setDataSource(context, filePath.toUri())
                         retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: ""
                     } catch (_: Exception) { "" } finally { retriever.release() }
                 } else File(filePath).readAuthorName()

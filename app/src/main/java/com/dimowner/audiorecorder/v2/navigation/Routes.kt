@@ -3,6 +3,7 @@ package com.dimowner.audiorecorder.v2.navigation
 object Routes {
 
     const val HOME_SCREEN = "HOME_SCREEN"
+    const val AUDIO_EDITOR_SCREEN = "AUDIO_EDITOR_SCREEN"
     const val RECORDS_SCREEN = "RECORDS_SCREEN"
     const val SETTINGS_SCREEN = "SETTINGS_SCREEN"
     const val RECORD_INFO_SCREEN = "RECORD_INFO_SCREEN"

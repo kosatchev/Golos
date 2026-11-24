@@ -15,6 +15,7 @@
  */
 package com.dimowner.audiorecorder.v2.audio
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaCodec
@@ -45,6 +46,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.Timer
 import java.util.TimerTask
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -132,6 +134,7 @@ internal fun selectAacEncoder(candidates: List<AacEncoderCandidate>, targetBitRa
 @Suppress("TooManyFunctions")
 class AacCodecRecorderV2 @Inject constructor(
     private val coroutineScope: CoroutineScope,
+    @ApplicationContext private val applicationContext: Context,
 ) : RecorderV2 {
 
     /** Outcome of the synchronous part of starting, which decides whether a fallback makes sense. */
@@ -614,7 +617,7 @@ class AacCodecRecorderV2 @Inject constructor(
         maxDurationReached: Boolean,
         failure: Throwable?,
         outputFile: File,
-    ) {
+    ) = recordingFinalizationLease(applicationContext).use {
         stopRecordingTimer()
         stopHardware()
         val encoder = codec

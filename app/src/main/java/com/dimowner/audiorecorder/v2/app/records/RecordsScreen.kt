@@ -50,7 +50,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,11 +93,12 @@ import com.dimowner.audiorecorder.v2.app.home.HomeScreenState
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsDialog
 import com.dimowner.audiorecorder.v2.app.records.models.RecordDropDownMenuItemId
 import com.dimowner.audiorecorder.v2.data.model.Record
-import com.dimowner.audiorecorder.v2.library.LibraryMoveRecordDialog
+import com.dimowner.audiorecorder.v2.library.LibraryMoveRecordsDialog
 import com.dimowner.audiorecorder.v2.library.LibrarySnapshot
 import com.dimowner.audiorecorder.v2.library.LibraryViewModel
 import com.dimowner.audiorecorder.v2.library.canMoveRecord
 import com.dimowner.audiorecorder.v2.library.rootLabel
+import com.dimowner.audiorecorder.v2.transcription.*
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -111,11 +115,19 @@ internal fun RecordsScreen(
     onAction: (RecordsScreenAction) -> Unit,
     uiHomeState: HomeScreenState,
     onHomeAction: (HomeScreenAction) -> Unit,
+    showAudioEditorScreen: (String, Long) -> Unit = { _, _ -> },
 ) {
     // Get a CoroutineScope tied to the Composable
     val coroutineScope = rememberCoroutineScope()
 
     val context = LocalContext.current
+    com.dimowner.audiorecorder.v2.editing.AudioEditFeedback {
+        onHomeAction(HomeScreenAction.ReloadEditedRecord)
+        onAction(RecordsScreenAction.RefreshLibraryList)
+    }
+    val privateDirectories = remember(context) { privateRecordingDirectories(context) }
+    val transcriptionVm = if (LocalInspectionMode.current) null else hiltViewModel<TranscriptionViewModel>()
+    var expandedTranscripts by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val libraryViewModel = if (LocalInspectionMode.current) null else hiltViewModel<LibraryViewModel>()
     val librarySnapshot = libraryViewModel?.library?.snapshot?.collectAsState()?.value ?: LibrarySnapshot()
     val libraryFolderFilter = libraryViewModel?.library?.selectedFolder?.collectAsState()?.value
@@ -131,8 +143,14 @@ internal fun RecordsScreen(
         flattenRecordingTree(recordingCategories,
             if (uiState.searchQuery.isNotBlank()) emptySet() else collapsedCategories.toSet())
     }
-    var moveRecordId by remember { mutableStateOf<Long?>(null) }
-    moveRecordId?.let { LibraryMoveRecordDialog(it, onDismiss = { moveRecordId = null }) }
+    var moveRecordIds by remember { mutableStateOf<List<Long>>(emptyList()) }
+    if (moveRecordIds.isNotEmpty()) LibraryMoveRecordsDialog(moveRecordIds,
+        onDismiss = { moveRecordIds = emptyList() },
+        onMoved = { onAction(RecordsScreenAction.MultiSelectCancel) })
+    if (transcriptionVm?.error?.isNotEmpty() == true) AlertDialog(onDismissRequest = transcriptionVm::dismissError,
+        text = { Text(transcriptionVm.error) }, confirmButton = {
+            TextButton(onClick = transcriptionVm::dismissError) { Text(stringResource(R.string.library_done)) }
+        })
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -277,6 +295,8 @@ internal fun RecordsScreen(
                     onSearchClick = {
                         onAction(RecordsScreenAction.OpenSearch)
                     },
+                    transcriptionCancel = { TranscriptionCancelButton(transcriptionVm) },
+                    speechSettings = { TranscriptionQueueSettings(transcriptionVm, enabled = !uiState.isRecording) },
                     scrollBehavior = scrollBehavior
                 )
             } else {
@@ -287,11 +307,16 @@ internal fun RecordsScreen(
                         onAction(RecordsScreenAction.MultiSelectShare(uiState.selectedRecords))
                     },
                     onDownloadClick = {
-                        onAction(RecordsScreenAction.MultiSelectSaveAsRequest)
+                        if (librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) {
+                            moveRecordIds = uiState.selectedRecords.map { it.recordId }
+                        } else onAction(RecordsScreenAction.MultiSelectSaveAsRequest)
                     },
                     onDeleteClick = {
                         onAction(RecordsScreenAction.MultiSelectMoveToRecycleRequest)
                     },
+                    moveToFolder = librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) },
+                    fileActionEnabled = !(librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) ||
+                        uiState.selectedRecords.all { librarySnapshot.canMoveRecord(it.recordId) },
                 )
             }
 
@@ -352,6 +377,7 @@ internal fun RecordsScreen(
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
                     com.dimowner.audiorecorder.v2.library.LibraryControls(onChanged = { onAction(RecordsScreenAction.RefreshLibraryList) })
+                    TranscriptionQueueStrip(transcriptionVm)
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -396,7 +422,7 @@ internal fun RecordsScreen(
                                 }
                             }
                         }
-                        items(treeRows, key = { it.key }) { node ->
+                        items(treeRows, key = { it.key }, contentType = { if (it is RecordingTreeRow.Category) "category" else "record" }) { node ->
                             when (node) {
                                 is RecordingTreeRow.Category -> {
                                     val category = node.category
@@ -408,6 +434,8 @@ internal fun RecordsScreen(
                                             else if (category.path.isEmpty()) rootLabel(category.rootUri)
                                             else category.path.substringAfterLast('/'),
                                         depth = node.depth,
+                                        isRecordingFolder = if (category.rootUri == null) !librarySnapshot.externalMode
+                                            else librarySnapshot.externalMode && folder?.uri == librarySnapshot.recordingFolder,
                                         expanded = category.key !in collapsedCategories || uiState.searchQuery.isNotBlank(),
                                         onClick = {
                                             collapsedCategories = if (category.key in collapsedCategories)
@@ -421,6 +449,7 @@ internal fun RecordsScreen(
                                 }
                                 is RecordingTreeRow.Recording -> {
                                     val record = node.record
+                                    RecordTranscript(record.recordId, transcriptionVm) { transcript ->
                                     Column(Modifier.animateItem().padding(start = (node.depth.coerceAtMost(4) * 12).dp)) {
                                         if (record.recordId != uiState.recordedRecordId) {
                                             com.dimowner.audiorecorder.v2.library.LibraryRecordStatus(record.recordId)
@@ -431,11 +460,24 @@ internal fun RecordsScreen(
                                             duration = record.duration,
                                             description = record.description,
                                             isBookmarked = record.isBookmarked,
-                                            isSelected = record.recordId == uiState.activeRecord?.recordId
-                                                    || uiState.selectedRecords.contains(record),
+                                            isSelected = record.recordId == uiState.singleSelectedRecordId
+                                                    || uiState.selectedRecords.any { it.recordId == record.recordId },
                                             isShowMenuButton = uiState.selectedRecords.isEmpty()
                                                     && record.recordId != uiState.recordedRecordId,
                                             canMoveToFolder = librarySnapshot.canMoveRecord(record.recordId),
+                                            canSaveAs = !librarySnapshot.externalMode && !isSharedRecording(record.path, privateDirectories),
+                                            canDeleteText = transcript?.let { it.state == Transcript.DONE || it.hasText } == true,
+                                            transcriptionProgress = transcript?.takeIf { it.active }?.progress?.div(100f),
+                                            transcriptionPreparing = transcript?.phase == "preparing",
+                                            transcriptionAction = if (transcriptionVm != null &&
+                                                (record.durationMills > 0 && record.recordId != uiState.recordedRecordId || transcript != null)) ({
+                                                TranscriptionRecordAction(transcript, enabled = !uiState.isRecording,
+                                                    expanded = record.recordId in expandedTranscripts,
+                                                    onRead = { expandedTranscripts = if (record.recordId in expandedTranscripts)
+                                                        expandedTranscripts - record.recordId else expandedTranscripts + record.recordId },
+                                                    onStart = { transcriptionVm.start(record.recordId) },
+                                                    onCancel = { transcriptionVm.cancel(record.recordId) })
+                                            }) else null,
                                             onClickItem = {
                                                 if (!uiState.isRecording) {
                                                     if (uiState.selectedRecords.isEmpty()) {
@@ -449,7 +491,8 @@ internal fun RecordsScreen(
                                             onClickStop = { onAction(RecordsScreenAction.StopRecordPlayback) },
                                             showStop = uiState.showRecordPlaybackPanel && uiState.activeRecord?.recordId == record.recordId,
                                             playbackEnabled = !uiState.isRecording && record.recordId != uiState.recordedRecordId &&
-                                                uiState.selectedRecords.isEmpty(),
+                                                (uiState.selectedRecords.isEmpty() ||
+                                                    uiState.showRecordPlaybackPanel && uiState.activeRecord?.recordId == record.recordId),
                                             onLongClickItem = {
                                                 if (!uiState.isRecording) {
                                                     onAction(RecordsScreenAction.MultiSelectAddItem(record))
@@ -465,6 +508,13 @@ internal fun RecordsScreen(
                                             },
                                             onClickMenu = {
                                                 when (it) {
+                                                    RecordDropDownMenuItemId.EDIT_AUDIO -> {
+                                                        if (!uiState.isRecording && record.durationMills > 0) {
+                                                            val position = if (record.path == uiHomeState.recordPath)
+                                                                uiHomeState.waveformState.progressMills else 0L
+                                                            showAudioEditorScreen(record.path, position)
+                                                        }
+                                                    }
                                                     RecordDropDownMenuItemId.SHARE -> {
                                                         onAction(RecordsScreenAction.ShareRecord(record.recordId))
                                                     }
@@ -502,9 +552,13 @@ internal fun RecordsScreen(
                                                     }
 
                                                     RecordDropDownMenuItemId.MOVE_TO_FOLDER -> {
-                                                        moveRecordId = record.recordId
+                                                        moveRecordIds = listOf(record.recordId)
                                                     }
 
+                                                    RecordDropDownMenuItemId.DELETE_TEXT -> {
+                                                        expandedTranscripts = expandedTranscripts - record.recordId
+                                                        transcriptionVm?.deleteText(record.recordId)
+                                                    }
                                                     RecordDropDownMenuItemId.DELETE -> {
                                                         onAction(
                                                             RecordsScreenAction.OnMoveToRecycleRecordRequest(
@@ -522,7 +576,20 @@ internal fun RecordsScreen(
                                                 }
                                             },
                                         )
+                                        if (transcript?.error?.isNotEmpty() == true || transcript?.fileError?.isNotEmpty() == true) {
+                                            Text(transcript.error.ifEmpty { transcript.fileError }, color = MaterialTheme.colorScheme.error,
+                                                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
+                                        }
+                                        if (transcript?.fileError?.isNotEmpty() == true && transcriptionVm != null) {
+                                            TextButton(onClick = { transcriptionVm.retryFile(record.recordId) }) {
+                                                Text(stringResource(R.string.transcription_retry_file))
+                                            }
+                                        }
+                                        if (record.recordId in expandedTranscripts && transcript?.state == Transcript.DONE && transcriptionVm != null) {
+                                            key(transcript.textPath) { TranscriptTextPanel(record.recordId, record.name, transcriptionVm) }
+                                        }
                                     }
+                                }
                                 }
                             }
                         }
@@ -643,6 +710,7 @@ internal fun RecordsScreen(
                 if (!uiState.isRecording) {
                     TouchPanel(
                         showRecordPlaybackPanel = uiState.showRecordPlaybackPanel,
+                        onExpandClick = onPopBackStack,
                         uiHomeState = uiHomeState,
                         isBookmarked = uiState.activeRecord?.isBookmarked ?: false,
                         onProgressChange = {

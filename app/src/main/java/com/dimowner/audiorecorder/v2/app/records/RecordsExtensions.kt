@@ -37,6 +37,9 @@ fun getRecordsDroDownMenuItems(): List<DropDownMenuItem<RecordDropDownMenuItemId
             RecordDropDownMenuItemId.RENAME -> DropDownMenuItem(
                 id = it, textResId = R.string.rename, imageResId = R.drawable.ic_pencil
             )
+            RecordDropDownMenuItemId.EDIT_AUDIO -> DropDownMenuItem(
+                id = it, textResId = R.string.edit_title, imageResId = R.drawable.ic_pencil
+            )
             RecordDropDownMenuItemId.DESCRIPTION -> DropDownMenuItem(
                 id = it, textResId = R.string.edit_description, imageResId = R.drawable.ic_description
             )
@@ -49,8 +52,11 @@ fun getRecordsDroDownMenuItems(): List<DropDownMenuItem<RecordDropDownMenuItemId
             RecordDropDownMenuItemId.MOVE_TO_FOLDER -> DropDownMenuItem(
                 id = it, textResId = R.string.library_move, imageResId = R.drawable.ic_drive_file_move
             )
+            RecordDropDownMenuItemId.DELETE_TEXT -> DropDownMenuItem(
+                id = it, textResId = R.string.transcription_delete, imageResId = R.drawable.ic_delete_text
+            )
             RecordDropDownMenuItemId.DELETE -> DropDownMenuItem(
-                id = it, textResId = R.string.delete, imageResId = R.drawable.ic_delete_forever
+                id = it, textResId = R.string.delete, imageResId = R.drawable.ic_delete_forever, destructive = true
             )
         }
     }

@@ -1,0 +1,227 @@
+package com.dimowner.audiorecorder.v2.transcription
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.dimowner.audiorecorder.v2.data.PrefsV2
+import com.dimowner.audiorecorder.v2.data.room.AppDatabase
+import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import com.dimowner.audiorecorder.v2.library.LibraryMigrationStatus
+import com.dimowner.audiorecorder.v2.library.LibraryRepository
+import com.dimowner.audiorecorder.v2.library.SafStorage
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = android.app.Application::class)
+class TranscriptionQueueTest {
+    @get:Rule val temp = TemporaryFolder()
+    private lateinit var db: AppDatabase
+    private lateinit var repository: TranscriptionRepository
+    private lateinit var library: LibraryRepository
+    private val pcm = FloatArray(16000) { it / 16000f }
+    private lateinit var engine: FakeEngine
+
+    private class FakeEngine : SpeechEngine {
+        var loads = 0
+        var releases = 0
+        var loaded = false
+        var run: (FloatArray, TranscriptionCancellation, (Int, String) -> Unit) -> Int = { samples, _, commit ->
+            commit(samples.size, "recognized"); samples.size
+        }
+        override fun open(cancellation: TranscriptionCancellation): SpeechRuntime {
+            val reused = loaded
+            if (!loaded) loads++
+            loaded = true
+            return SpeechRuntime("test-cpu", 4, reused)
+        }
+        override fun transcribe(samples: FloatArray, cancellation: TranscriptionCancellation, final: Boolean, segment: (Int, String) -> Unit) = run(samples, cancellation, segment)
+        override fun cancel() = Unit
+        override fun close() { if (loaded) releases++; loaded = false }
+    }
+
+    @Before fun setup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("speech-runtime", Context.MODE_PRIVATE).edit().clear().commit()
+        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        val prefs = mockk<PrefsV2>(relaxed = true)
+        every { prefs.recordedRecordId } returns -1
+        val migration = mockk<LibraryMigrationStatus>()
+        every { migration.complete() } returns true
+        val decoder = mockk<PcmAudioDecoder>()
+        every { decoder.decode(any(), any(), any()) } answers {
+            secondArg<() -> Unit>().invoke()
+            thirdArg<(FloatArray, Long) -> Unit>().invoke(pcm, 0)
+        }
+        engine = FakeEngine()
+        library = LibraryRepository(context, db, prefs, migration)
+        repository = TranscriptionRepository(context, db, library, engine,
+            prefs, migration, ProcessingWakeLock(context), SpeechDiagnostics(context), decoder)
+    }
+    @After fun cleanup() { db.close() }
+    private fun recording(name: String): Long {
+        val audio = File(temp.root, "$name.wav").apply { writeText("audio $name") }
+        return db.recordDao().insertRecord(RecordEntity(name = name, duration = 1000, created = 1, added = 1,
+            removed = Long.MAX_VALUE, path = audio.path, format = "wav", size = audio.length(), sampleRate = 16000,
+            channelCount = 1, bitrate = 0, isBookmarked = false, isWaveformProcessed = false,
+            isMovedToRecycle = false, amps = intArrayOf(), description = ""))
+    }
+
+    @Test fun anExistingTxtIsLinkedBeforeQueueingAndNeverLoadsTheRecognitionModel() = runBlocking {
+        val id = recording("ready")
+        val existing = File(temp.root, "ready.txt").apply { writeText("Уже готовый текст") }
+        assertFalse(repository.enqueue(id))
+        repository.processQueue()
+        val transcript = db.transcriptDao().get(id)!!
+        assertEquals(Transcript.DONE, transcript.state)
+        assertEquals(existing.path, transcript.sidecarPath)
+        assertEquals("Уже готовый текст", repository.read(id))
+        assertTrue(db.transcriptDao().pending().isEmpty())
+        assertEquals(0, engine.loads)
+        assertEquals("Уже готовый текст", existing.readText())
+    }
+
+    @Test fun consecutiveFilesReuseModelAndKeepDurationSnapshots() = runBlocking {
+        val first = recording("first"); val second = recording("second")
+        repository.enqueue(first); repository.enqueue(second)
+        assertEquals(1000L, db.transcriptDao().get(first)!!.audioDurationMs)
+        assertEquals("auto", db.transcriptDao().get(second)!!.language)
+        repository.processQueue()
+        assertEquals(1, engine.loads)
+        assertEquals(1, engine.releases)
+        assertEquals(Transcript.DONE, db.transcriptDao().get(first)!!.state)
+        assertEquals(Transcript.DONE, db.transcriptDao().get(second)!!.state)
+        assertEquals("recognized", File(temp.root, "second.txt").readText())
+    }
+
+    @Test fun cancelledSegmentResumesAtExactSampleWithoutRepeatingWords() = runBlocking {
+        val id = recording("resume")
+        val sizes = mutableListOf<Int>()
+        var first = true
+        engine.run = { input, cancellation, commit ->
+            sizes += input.size
+            if (first) {
+                first = false
+                commit(8000, "first part")
+                runBlocking { repository.cancel(id) }
+                cancellation.check()
+                error("Cancelled engine must stop")
+            } else {
+                assertEquals(pcm[8000], input.first())
+                commit(input.size, "second part"); input.size
+            }
+        }
+        repository.enqueue(id); repository.processQueue()
+        assertEquals(8000L, db.transcriptDao().get(id)!!.completedSamples)
+        assertEquals(Transcript.CANCELLED, db.transcriptDao().get(id)!!.state)
+        repository.enqueue(id); repository.processQueue()
+        val done = db.transcriptDao().get(id)!!
+        assertEquals(listOf(16000, 8000), sizes)
+        assertEquals("first part\nsecond part", done.text)
+        assertEquals(16000L, done.completedSamples)
+        assertEquals(Transcript.DONE, done.state)
+    }
+
+    @Test fun deletingTextRemovesSidecarAndCheckpointButRetainsAudioAndAllowsRecognitionAgain() = runBlocking {
+        val id = recording("delete-text")
+        repository.enqueue(id); repository.processQueue()
+        val audio = File(temp.root, "delete-text.wav")
+        val text = File(temp.root, "delete-text.txt")
+        assertTrue(text.exists())
+        repository.deleteText(id)
+        assertTrue(audio.exists()); assertFalse(text.exists())
+        assertNull(db.transcriptDao().get(id))
+        repository.enqueue(id); repository.processQueue()
+        assertEquals(Transcript.DONE, db.transcriptDao().get(id)!!.state)
+        assertEquals("recognized", text.readText())
+    }
+
+    @Test fun deletingWholeRecordingRemovesAudioSidecarAndDatabaseRows() = runBlocking {
+        val id = recording("delete-pair")
+        repository.enqueue(id); repository.processQueue()
+        assertTrue(library.deleteRecord(id))
+        assertFalse(File(temp.root, "delete-pair.wav").exists())
+        assertFalse(File(temp.root, "delete-pair.txt").exists())
+        assertNull(db.recordDao().getRecordById(id))
+        assertNull(db.transcriptDao().get(id))
+    }
+
+    @Test fun deletingAnActiveCheckpointCannotBeUndoneByTheRunningEngine() = runBlocking {
+        val id = recording("delete-running")
+        engine.run = { input, cancellation, commit ->
+            commit(8000, "partial")
+            runBlocking { repository.deleteText(id) }
+            cancellation.check()
+            commit(input.size, "must not return"); input.size
+        }
+        repository.enqueue(id); repository.processQueue()
+        assertNull(db.transcriptDao().get(id))
+        assertTrue(File(temp.root, "delete-running.wav").exists())
+        assertFalse(File(temp.root, "delete-running.txt").exists())
+    }
+
+    @Test fun gpuReplayDoesNotRegressCheckpointOrDuplicateCumulativeText() = runBlocking {
+        val id = recording("fallback")
+        engine.run = { input, _, commit ->
+            commit(8000, "GPU partial")
+            commit(4000, "CPU replay")
+            assertEquals(8000L, db.transcriptDao().get(id)!!.completedSamples)
+            commit(input.size, "CPU complete"); input.size
+        }
+        repository.enqueue(id); repository.processQueue()
+        assertEquals("CPU complete", db.transcriptDao().get(id)!!.text)
+        assertEquals(16000L, db.transcriptDao().get(id)!!.completedSamples)
+    }
+
+    @Test fun runtimePreferencesCannotChangeTheBuildSelectedModel() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("speech-runtime", Context.MODE_PRIVATE).edit()
+            .putString("model", if (RecognitionModel.bundled == RecognitionModel.GIGAAM) "PARAKEET" else "GIGAAM").commit()
+        val id = recording("build-model")
+        repository.enqueue(id)
+        assertEquals(RecognitionModel.bundled.id, db.transcriptDao().get(id)!!.engineId)
+        repository.processQueue()
+        assertEquals(RecognitionModel.bundled.id, db.transcriptDao().get(id)!!.engineId)
+    }
+
+    @Test fun anUnfinishedCheckpointFromAnotherBuildModelStartsFreshWithoutMixingText() = runBlocking {
+        val id = recording("model-change")
+        val audio = File(temp.root, "model-change.wav")
+        val hash = audio.inputStream().use { SafStorage.sha256(it) }
+        val previous = if (RecognitionModel.bundled == RecognitionModel.GIGAAM) RecognitionModel.PARAKEET else RecognitionModel.GIGAAM
+        db.transcriptDao().save(Transcript(id, sourceHash = hash, engineId = previous.id,
+            text = "old model partial text", completedSamples = 8000))
+        engine.run = { input, _, commit ->
+            assertEquals(pcm.size, input.size)
+            commit(input.size, "new model text"); input.size
+        }
+        repository.processQueue()
+        val done = db.transcriptDao().get(id)!!
+        assertEquals(RecognitionModel.bundled.id, done.engineId)
+        assertEquals("new model text", done.text)
+        assertEquals(Transcript.DONE, done.state)
+    }
+
+    @Test fun completedTextFromAnotherModelIsRetained() = runBlocking {
+        val id = recording("completed-model")
+        val previous = if (RecognitionModel.bundled == RecognitionModel.GIGAAM) RecognitionModel.PARAKEET else RecognitionModel.GIGAAM
+        db.transcriptDao().save(Transcript(id, state = Transcript.DONE, engineId = previous.id,
+            text = "existing finished transcript", completedSamples = 16000, progress = 100))
+        repository.enqueue(id)
+        repository.processQueue()
+        assertEquals("existing finished transcript", db.transcriptDao().get(id)!!.text)
+        assertEquals(previous.id, db.transcriptDao().get(id)!!.engineId)
+        assertEquals(0, engine.loads)
+    }
+}

@@ -203,6 +203,7 @@ internal class RecordsViewModel @Inject constructor(
                 lostRecords = lostRecords,
                 hasMoreData = hasMoreData,
                 activeRecord = activeRecord,
+                singleSelectedRecordId = _state.value.singleSelectedRecordId,
                 isSearchActive = isSearchActive,
                 searchQuery = searchQuery,
             )
@@ -318,12 +319,16 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun onItemSelect(record: RecordListItem) {
-        selectRecord(record)
-        emitEvent(RecordsScreenEvent.StopPlayback())
+        if (_state.value.selectedRecords.isNotEmpty()) {
+            multiSelectAdd(record)
+            return
+        }
+        _state.value = _state.value.copy(
+            singleSelectedRecordId = if (_state.value.singleSelectedRecordId == record.recordId) null else record.recordId,
+        )
     }
 
-    private fun selectRecord(record: RecordListItem) {
-        multiSelectCancel()
+    private fun preparePlayback(record: RecordListItem) {
         audioPlayer.stop()
         prefs.activeRecordId = record.recordId
         _state.value = _state.value.copy(
@@ -335,7 +340,7 @@ internal class RecordsViewModel @Inject constructor(
     private fun playRecord(record: RecordListItem) {
         if (_state.value.isRecording || record.recordId == _state.value.recordedRecordId ||
             _state.value.selectedRecords.isNotEmpty()) return
-        selectRecord(record)
+        preparePlayback(record)
         _state.value = _state.value.copy(showRecordPlaybackPanel = true)
         emitEvent(RecordsScreenEvent.StartPlayback(record.recordId))
     }
@@ -809,21 +814,23 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun multiSelectAdd(selected: RecordListItem) {
-        audioPlayer.stop()
         val records = _state.value.selectedRecords.toMutableList()
-        if (records.contains(selected)) {
-           records.remove(selected)
+        val existingIndex = records.indexOfFirst { it.recordId == selected.recordId }
+        if (existingIndex >= 0) {
+           records.removeAt(existingIndex)
         } else {
             records.add(selected)
         }
         _state.value = _state.value.copy(
             selectedRecords = records,
+            singleSelectedRecordId = null,
         )
     }
 
     private fun multiSelectCancel() {
         _state.value = _state.value.copy(
             selectedRecords = emptyList(),
+            singleSelectedRecordId = null,
         )
     }
 
@@ -997,6 +1004,7 @@ internal class RecordsViewModel @Inject constructor(
 
 data class RecordsScreenState(
     val recordsMap: Map<String, List<RecordListItem>> = emptyMap(),
+    val singleSelectedRecordId: Long? = null,
     val selectedRecords: List<RecordListItem> = emptyList(),
     val sortOrder: SortOrder = SortOrder.DateDesc,
     val showDeletedRecordsButton: Boolean = false,
@@ -1040,6 +1048,7 @@ data class RecordListItem(
     val description: String = "",
     val format: String = "",
     val path: String = "",
+    val durationMills: Long = 0,
 )
 
 internal sealed class RecordsScreenEvent {
@@ -1116,5 +1125,6 @@ internal fun Record.toRecordListItem(context: Context): RecordListItem {
         description = this.description,
         format = this.format,
         path = this.path,
+        durationMills = this.durationMills,
     )
 }

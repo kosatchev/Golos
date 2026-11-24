@@ -15,21 +15,20 @@
 	<string name="version">Версия %s</string>
 
 	<plurals name="years">
-		<item quantity="one">год</item>
-		<item quantity="few">года</item>
-		<item quantity="many">лет</item>
-		<item quantity="other">лет</item>
+		<item quantity="one">%dгод</item>
+		<item quantity="few">%dгода</item>
+		<item quantity="many">%dлет</item>
+		<item quantity="other">%dлет</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">день</item>
-		<item quantity="few">дня</item>
-		<item quantity="many">дней</item>
-		<item quantity="other">дней</item>
+		<item quantity="one">%dдень</item>
+		<item quantity="few">%dдня</item>
+		<item quantity="many">%dдней</item>
+		<item quantity="other">%dдней</item>
 	</plurals>
 
-	<string name="msg_recording_permanently_deleted">Запись \'%1$s\' удалена навсегда</string>
 	<string name="msg_recording_moved_to_trash">Запись \'%1$s\' перемещена в корзину</string>
-	<string name="msg_few_recordings_moved_to_trash">%1$d из %2$d записей перемещено в корзину</string>
+	<string name="msg_few_recordings_moved_to_trash">В корзину: %1$d / %2$d</string>
 	<string name="msg_move_to_trash_failed">Не удалось переместить запись в корзину</string>
 	<string name="msg_multiple_move_to_trash_failed">Не удалось переместить записи в корзину.</string>
 	<string name="msg_recording_canceled">Отменённая запись перемещена в корзину</string>
@@ -38,18 +37,13 @@
 	<string name="msg_recording_saved_with_name">Запись сохранена с именем: %s</string>
 	<string name="msg_save_recording_failed">Не удалось сохранить запись.</string>
 	<string name="msg_not_enough_storage_space">Недостаточно места для хранения. Освободите место и попробуйте снова.</string>
-	<string name="msg_file_operation_failed">Ошибка операции с файлом. Попробуйте ещё раз</string>
 	<string name="msg_name_cannot_be_empty">Имя не может быть пустым</string>
 	<string name="msg_permission_microphone_denied">Для записи аудио необходимо разрешение на использование микрофона. Пожалуйста, предоставьте разрешение для использования этой функции.</string>
 	<string name="msg_permission_system_audio_denied">Разрешение на запись системного звука не предоставлено. Предоставьте его, чтобы записывать звук из других приложений.</string>
 	<string name="action_undo">ОТМЕНИТЬ</string>
 	<string name="msg_operation_failed_generic">Операция не выполнена</string>
 
-	<string name="recording_duration">Длительность записи</string>
-	<string name="recording_duration_subtitle">Автоматически начинать новый файл записи по достижении этого лимита</string>
 	<string name="new_recording_part_started">Начата новая часть записи</string>
-	<string name="duration_picker_hint">Введите часы и минуты</string>
-	<string name="error_duration_at_least_one_minute">Длительность должна быть не менее 1 минуты</string>
 	<string name="warning_duration_limit_recommended">Записи длиннее 2 часов не рекомендуются, так как при ошибке вы можете потерять всё записанное</string>
 
 	<string name="keep_screen_on">Оставлять экран включенным во время записи</string>
@@ -97,7 +91,7 @@
 	<string name="recording_paused">Пауза</string>
 	<string name="playback">Воспроизведение: %s</string>
 	<string name="empty">Пусто</string>
-	<string name="items_selected">%d выбрано</string>
+	<string name="items_selected">Выбрано: %d</string>
 	<string name="no_records">Нет записей</string>
 	<string name="no_bookmarks">Нет закладок</string>
 	<string name="bookmarks">Закладки</string>
@@ -120,7 +114,6 @@
 	<string name="restore">Восстановить</string>
 	<string name="info">Информация</string>
 	<string name="rename">Переименовать</string>
-	<string name="dont_ask_again">Больше не показывать</string>
 	<string name="dont_show_next_time">Не показывать в следующий раз</string>
 	<string name="open_with">Открыть с помощью&#8230;</string>
 	<string name="save_as">Сохранить как&#8230;</string>
@@ -137,8 +130,6 @@
 		<item quantity="many">%d записей перемещено успешно</item>
 		<item quantity="other">%d записей перемещено успешно</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d записей скопировано успешно, и %2$d не удалось скопировать</string>
-	<string name="moving_records_success_and_fail_count">%1$d записей перемещено успешно, и %2$d не удалось переместить</string>
 	<string name="downloading_success">%s скопировано в папку \'Downloads\'</string>
 	<string name="move_record_success">%s перемещено в приватную папку приложения</string>
 	<plurals name="downloading_failed_count">
@@ -193,9 +184,7 @@
 	<string name="rec_description">Описание</string>
 	<string name="rec_description_hint">Добавить описание к этой записи</string>
 	<string name="edit_description">Редактировать описание</string>
-	<string name="add_description">Добавить описание</string>
 	<string name="write_description_into_file">Записать описание в аудиофайл</string>
-	<string name="save_description_to_file">Также сохранить в аудиофайл</string>
 	<string name="msg_saved_successfully">Успешно сохранено</string>
 	<string name="naming">Именование:</string>
 	<string name="private_dir_warning">Записи будут сохраняться в приватной директории приложения, невидимой для других приложений.</string>
@@ -209,8 +198,6 @@
 	<string name="found_in_the_app">Есть в приложении</string>
 	<string name="not_found_in_the_app">Не найдено в приложении</string>
 	<string name="in_trash">В корзине</string>
-
-    <string name="recording_settings">Настройки записи</string>
 
     <string name="today">Сегодня</string>
 	<string name="yesterday">Вчера</string>
@@ -229,7 +216,6 @@
 	<string name="btn_get_started">Начать</string>
 	<string name="btn_apply">Применить</string>
 	<string name="btn_reset">Сбросить</string>
-	<string name="btn_recommended">Рекомендуется</string>
     <string name="btn_dismiss">Закрыть</string>
     <string name="view">Просмотреть</string>
 	<string name="view_records">Просмотреть записи</string>
@@ -320,7 +306,12 @@
 	<string name="records_location">Расположение записей:\n%s</string>
 	<string name="feature_not_available_in_android_10">Эта функция больше недоступна в Android 10 и выше.</string>
 	<string name="size">%s Мб</string>
-	<string name="move_records">Переместить %d записей</string>
+	<plurals name="move_records">
+        <item quantity="one">Переместить %d запись</item>
+        <item quantity="other">Переместить %d записей</item>
+        <item quantity="few">Переместить %d записи</item>
+        <item quantity="many">Переместить %d записей</item>
+    </plurals>
 
 	<string name="error_unknown">Неожиданная ошибка</string>
 	<string name="error_cant_create_file">Не удалось создать файл</string>
@@ -335,8 +326,6 @@
 	<string name="error_permission_denied">Доступ запрещен</string>
 	<string name="error_process_waveform">Не удалось отобразить аудиофайл</string>
 	<string name="error_lost_records">Некоторые ваши записи были удалены или перемещены</string>
-	<string name="local_storage_info_title">Записи хранятся на устройстве</string>
-	<string name="local_storage_info_message">Записи не резервируются в облаке. Удаление приложения или его данных приведет к их безвозвратному удалению.</string>
 	<string name="broken_record_title">Запись прервана</string>
 	<string name="broken_record_message">Запись \'%s\' была прервана (возможно, из-за перезагрузки устройства), и файл может быть повреждён. Хотите попытаться восстановить его?</string>
 	<string name="btn_restore">Восстановить</string>
@@ -445,7 +434,7 @@
     <string name="status_recording_paused">Запись на паузе</string>
     <!-- Navigate back button description -->
     <string name="navigate_back">Назад</string>
-    <string name="dropdown_menu">Меню</string>
+    <string name="golos_dropdown_menu">Меню</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Изменить формат имени</string>

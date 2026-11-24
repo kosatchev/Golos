@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Registrazione</string>
+    <string name="settings_files">File</string>
+    <string name="settings_appearance">Aspetto e comportamento</string>
+    <string name="settings_maintenance">Manutenzione</string>
+    <string name="settings_start">Inizia a usare l’app</string>
+    <string name="settings_restore_recording">Ripristina le impostazioni di registrazione consigliate</string>
+    <string name="settings_not_set">Non impostato</string>
+    <string name="settings_hours">Ore</string>
+    <string name="settings_minutes">Minuti</string>
+    <string name="settings_duration_invalid">Ore: 0–23, minuti: 0–59. La durata deve essere di almeno un minuto.</string>
+    <string name="settings_storage">Posizione di archiviazione</string>
+    <string name="settings_storage_folder">Cartella delle registrazioni</string>
+    <string name="settings_storage_internal">Nell’app</string>
+    <string name="settings_storage_external">Cartella selezionata</string>
+    <string name="settings_source_default">Android sceglie la sorgente audio.</string>
+    <string name="settings_source_mic">Registra il microfono del dispositivo o le cuffie collegate.</string>
+    <string name="settings_source_voice">Elaborazione per comunicazioni vocali; i risultati dipendono dal dispositivo.</string>
+    <string name="settings_source_raw">Senza elaborazione, se supportato dal dispositivo.</string>
+    <string name="settings_source_system">Audio di altre app che consentono la cattura. Android richiede il permesso prima della registrazione.</string>
+    <string name="settings_duration_limit">Limite di durata</string>
+    <string name="settings_name_count">Numero progressivo</string>
+    <string name="settings_name_date">Data e ora</string>
+    <string name="settings_name_us">Data: formato USA</string>
+    <string name="settings_name_iso">Data: formato ISO</string>
+    <string name="settings_name_long">Data: formato esteso</string>
+    <string name="settings_name_timestamp">Marca temporale</string>
+    <string name="settings_name_custom">Modello personalizzato</string>
     <string name="player_repeat">Ripeti registrazione</string>
     <string name="player_reset_ab">Reimposta A–B</string>
 </resources>

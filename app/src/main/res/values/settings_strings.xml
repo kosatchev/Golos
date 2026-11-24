@@ -1,0 +1,29 @@
+<resources>
+    <string name="settings_recording">Recording</string>
+    <string name="settings_files">Files</string>
+    <string name="settings_appearance">Appearance and behavior</string>
+    <string name="settings_maintenance">Maintenance</string>
+    <string name="settings_start">Start using the app</string>
+    <string name="settings_restore_recording">Restore recommended recording settings</string>
+    <string name="settings_not_set">Not set</string>
+    <string name="settings_hours">Hours</string>
+    <string name="settings_minutes">Minutes</string>
+    <string name="settings_duration_invalid">Hours: 0–23, minutes: 0–59. Duration must be at least one minute.</string>
+    <string name="settings_storage">Storage location</string>
+    <string name="settings_storage_folder">Recording folder</string>
+    <string name="settings_storage_internal">In the app</string>
+    <string name="settings_storage_external">Selected folder</string>
+    <string name="settings_source_default">Android chooses the audio source.</string>
+    <string name="settings_source_mic">Record the device microphone or a connected headset.</string>
+    <string name="settings_source_voice">Voice communication processing; results depend on the device.</string>
+    <string name="settings_source_raw">Without processing, when supported by the device.</string>
+    <string name="settings_source_system">Audio from other apps that allow capture. Android requests permission before recording.</string>
+    <string name="settings_duration_limit">Duration limit</string>
+    <string name="settings_name_count">Sequential number</string>
+    <string name="settings_name_date">Date and time</string>
+    <string name="settings_name_us">Date: US format</string>
+    <string name="settings_name_iso">Date: ISO format</string>
+    <string name="settings_name_long">Date: long format</string>
+    <string name="settings_name_timestamp">Timestamp</string>
+    <string name="settings_name_custom">Custom template</string>
+</resources>

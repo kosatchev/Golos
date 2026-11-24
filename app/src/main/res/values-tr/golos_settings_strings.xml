@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Kayıt</string>
+    <string name="settings_files">Dosyalar</string>
+    <string name="settings_appearance">Görünüm ve davranış</string>
+    <string name="settings_maintenance">Bakım</string>
+    <string name="settings_start">Uygulamayı kullanmaya başla</string>
+    <string name="settings_restore_recording">Önerilen kayıt ayarlarını geri yükle</string>
+    <string name="settings_not_set">Ayarlanmadı</string>
+    <string name="settings_hours">Saat</string>
+    <string name="settings_minutes">Dakika</string>
+    <string name="settings_duration_invalid">Saat: 0–23, dakika: 0–59. Süre en az bir dakika olmalıdır.</string>
+    <string name="settings_storage">Depolama konumu</string>
+    <string name="settings_storage_folder">Kayıt klasörü</string>
+    <string name="settings_storage_internal">Uygulama içinde</string>
+    <string name="settings_storage_external">Seçilen klasör</string>
+    <string name="settings_source_default">Ses kaynağını Android seçer.</string>
+    <string name="settings_source_mic">Cihaz mikrofonundan veya bağlı kulaklıktan kayıt yapın.</string>
+    <string name="settings_source_voice">Sesli iletişim için işleme; sonuçlar cihaza bağlıdır.</string>
+    <string name="settings_source_raw">Cihaz destekliyorsa işleme uygulanmaz.</string>
+    <string name="settings_source_system">Yakalamaya izin veren diğer uygulamaların sesi. Android kayıttan önce izin ister.</string>
+    <string name="settings_duration_limit">Süre sınırı</string>
+    <string name="settings_name_count">Sıra numarası</string>
+    <string name="settings_name_date">Tarih ve saat</string>
+    <string name="settings_name_us">Tarih: ABD biçimi</string>
+    <string name="settings_name_iso">Tarih: ISO biçimi</string>
+    <string name="settings_name_long">Tarih: uzun biçim</string>
+    <string name="settings_name_timestamp">Zaman damgası</string>
+    <string name="settings_name_custom">Özel şablon</string>
     <string name="player_repeat">Kaydı döngüye al</string>
     <string name="player_reset_ab">A–B aralığını sıfırla</string>
 </resources>

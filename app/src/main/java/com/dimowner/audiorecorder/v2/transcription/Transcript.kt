@@ -1,0 +1,84 @@
+package com.dimowner.audiorecorder.v2.transcription
+
+import androidx.room.*
+import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "transcripts", foreignKeys = [ForeignKey(
+    entity = RecordEntity::class, parentColumns = ["id"], childColumns = ["recordId"], onDelete = ForeignKey.CASCADE,
+)])
+data class Transcript(
+    @PrimaryKey val recordId: Long,
+    val state: String = QUEUED,
+    val language: String = "auto",
+    val progress: Int = 0,
+    val completedSamples: Long = 0,
+    val text: String = "",
+    val sourceHash: String = "",
+    val sidecarPath: String = "",
+    val previousSidecarPath: String = "",
+    val fileError: String = "",
+    val error: String = "",
+    val batch: Long = 0,
+    @ColumnInfo(defaultValue = "'preparing'") val phase: String = "preparing",
+    @ColumnInfo(defaultValue = "0") val audioDurationMs: Long = 0,
+    // Keep the SQL default stable for Room v6; new requests explicitly select their model.
+    @ColumnInfo(defaultValue = "'${SpeechModel.ID}'") val engineId: String = RecognitionModel.bundled.id,
+) {
+    companion object {
+        const val EXISTING_TEXT = "existing-txt:v1"
+        const val QUEUED = "queued"
+        const val RUNNING = "running"
+        const val DONE = "done"
+        const val CANCELLED = "cancelled"
+        const val FAILED = "failed"
+    }
+}
+
+data class TranscriptStatus(
+    val recordId: Long, val state: String, val language: String, val progress: Int,
+    val error: String, val fileError: String, val batch: Long, val phase: String = "preparing", val audioDurationMs: Long = 0, val hasText: Boolean = false, val textPath: String = "",
+) {
+    val active get() = state == Transcript.QUEUED || state == Transcript.RUNNING
+}
+
+@Dao
+interface TranscriptDao {
+    @Query("DELETE FROM transcripts WHERE recordId = :id") fun delete(id: Long)
+    @Query("SELECT recordId, state, language, progress, error, fileError, batch, phase, audioDurationMs, (text != '' OR sidecarPath != '' OR previousSidecarPath != '') AS hasText, sidecarPath AS textPath FROM transcripts")
+    fun observeStatuses(): Flow<List<TranscriptStatus>>
+    @Query("SELECT * FROM transcripts WHERE recordId = :id") fun get(id: Long): Transcript?
+    @Query("SELECT * FROM transcripts WHERE state = 'done'") fun finished(): List<Transcript>
+    @Query("SELECT * FROM transcripts WHERE state IN ('queued', 'running') ORDER BY batch, recordId") fun pending(): List<Transcript>
+    @Upsert fun save(transcript: Transcript)
+    @Update fun update(transcript: Transcript): Int
+    @Query("UPDATE transcripts SET state = 'running', text = CASE WHEN sourceHash = :hash AND engineId = :engine THEN text ELSE '' END, completedSamples = CASE WHEN sourceHash = :hash AND engineId = :engine THEN completedSamples ELSE 0 END, progress = CASE WHEN sourceHash = :hash AND engineId = :engine THEN progress ELSE 0 END, sourceHash = :hash, engineId = :engine, error = '' WHERE recordId = :id AND state = 'queued'")
+    fun start(id: Long, hash: String, engine: String = RecognitionModel.bundled.id): Int
+    @Query("UPDATE transcripts SET text = :text, completedSamples = :samples, progress = :progress WHERE recordId = :id AND state = 'running'")
+    fun checkpoint(id: Long, text: String, samples: Long, progress: Int): Int
+    @Query("UPDATE transcripts SET state = 'done', text = :text, progress = 100 WHERE recordId = :id AND state = 'running'")
+    fun complete(id: Long, text: String): Int
+    @Query("UPDATE transcripts SET state = :state, error = :error WHERE recordId = :id AND state = 'running'")
+    fun stop(id: Long, state: String, error: String)
+    @Query("UPDATE transcripts SET state = 'failed', error = :error WHERE recordId = :id AND state IN ('queued', 'running')")
+    fun fail(id: Long, error: String)
+    @Query("UPDATE transcripts SET phase = :phase WHERE recordId = :id AND state IN ('queued', 'running')") fun phase(id: Long, phase: String)
+    @Query("UPDATE transcripts SET state = 'failed', error = :error WHERE state = 'queued'") fun failQueued(error: String)
+    @Query("UPDATE transcripts SET state = 'queued', phase = 'preparing' WHERE state = 'running'") fun recover()
+    @Query("UPDATE transcripts SET state = 'cancelled' WHERE recordId = :id AND state IN ('queued', 'running')") fun cancel(id: Long)
+    @Query("UPDATE transcripts SET state = 'cancelled' WHERE state IN ('queued', 'running')") fun cancelAll()
+    @Query("UPDATE transcripts SET progress = :progress WHERE recordId = :id AND state = 'running'") fun progress(id: Long, progress: Int)
+}
+
+fun aggregateProgress(statuses: Collection<TranscriptStatus>): Float? {
+    val active = statuses.filter { it.active }
+    if (active.isEmpty()) return null
+    val batch = active.maxOf { it.batch }
+    val tasks = statuses.filter { it.batch == batch && it.state != Transcript.CANCELLED }
+    val duration = tasks.sumOf { it.audioDurationMs.coerceAtLeast(1).toDouble() }
+    val processed = tasks.sumOf {
+        val percent = if (it.state == Transcript.DONE) 100 else it.progress.coerceIn(0, 100)
+        it.audioDurationMs.coerceAtLeast(1).toDouble() * percent / 100.0
+    }
+    return (processed / duration).coerceIn(0.0, 1.0).toFloat()
+}

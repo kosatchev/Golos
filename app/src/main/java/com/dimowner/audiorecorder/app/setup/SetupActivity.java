@@ -27,7 +27,8 @@ import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.window.OnBackInvokedCallback;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.AppConstants;
@@ -43,7 +44,7 @@ import com.dimowner.audiorecorder.util.FileUtil;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SetupActivity extends Activity implements SetupContract.View, View.OnClickListener {
+public class SetupActivity extends ComponentActivity implements SetupContract.View, View.OnClickListener {
 
 	private Spinner nameFormatSelector;
 
@@ -58,7 +59,6 @@ public class SetupActivity extends Activity implements SetupContract.View, View.
 	private ColorMap colorMap;
 	private ColorMap.OnThemeColorChangeListener onThemeColorChangeListener;
 
-	private OnBackInvokedCallback backInvokedCallback;
 
 	public static Intent getStartIntent(Context context) {
 		Intent intent = new Intent(context, SetupActivity.class);
@@ -75,20 +75,18 @@ public class SetupActivity extends Activity implements SetupContract.View, View.
 
 		AndroidUtils.applyWindowInsets(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			backInvokedCallback = () -> {
+		getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+			@Override public void handleOnBackPressed() {
 				ARApplication.getInjector().releaseSetupPresenter();
 				finish();
-			};
-			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, backInvokedCallback);
-		}
+			}
+		});
 
 //		getWindow().setFlags(
 //				WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
 //				WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
 //
 //		LinearLayout toolbar = findViewById(R.id.toolbar);
-//		toolbar.setPadding(0, AndroidUtils.getStatusBarHeight(getApplicationContext()), 0, 0);
 
 		txtInformation = findViewById(R.id.txt_information);
 		txtSizePerMin = findViewById(R.id.txt_size_per_min);
@@ -100,7 +98,6 @@ public class SetupActivity extends Activity implements SetupContract.View, View.
 
 //		Space space = findViewById(R.id.space);
 //		ViewGroup.LayoutParams params = space.getLayoutParams();
-//		params.height = AndroidUtils.getNavigationBarHeight(getApplicationContext());
 //		space.setLayoutParams(params);
 
 		formatSetting = findViewById(R.id.setting_recording_format);
@@ -252,16 +249,8 @@ public class SetupActivity extends Activity implements SetupContract.View, View.
 	protected void onDestroy() {
 		super.onDestroy();
 		colorMap.removeOnThemeColorChangeListener(onThemeColorChangeListener);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
-		}
 	}
 
-	@Override
-	public void onBackPressed() {
-		super.onBackPressed();
-		ARApplication.getInjector().releaseSetupPresenter();
-	}
 
 	@Override
 	public void showRecordingBitrate(int bitrate) {

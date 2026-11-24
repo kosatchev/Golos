@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">录音</string>
+    <string name="settings_files">文件</string>
+    <string name="settings_appearance">外观与行为</string>
+    <string name="settings_maintenance">维护</string>
+    <string name="settings_start">开始使用应用</string>
+    <string name="settings_restore_recording">恢复推荐的录音设置</string>
+    <string name="settings_not_set">未设置</string>
+    <string name="settings_hours">小时</string>
+    <string name="settings_minutes">分钟</string>
+    <string name="settings_duration_invalid">小时：0–23，分钟：0–59。时长必须至少为一分钟。</string>
+    <string name="settings_storage">存储位置</string>
+    <string name="settings_storage_folder">录音文件夹</string>
+    <string name="settings_storage_internal">应用内</string>
+    <string name="settings_storage_external">所选文件夹</string>
+    <string name="settings_source_default">由 Android 选择音频来源。</string>
+    <string name="settings_source_mic">录制设备麦克风或已连接耳麦的声音。</string>
+    <string name="settings_source_voice">用于语音通信的处理；效果取决于设备。</string>
+    <string name="settings_source_raw">在设备支持的情况下不进行处理。</string>
+    <string name="settings_source_system">录制允许音频捕获的其他应用的声音。录音前 Android 会请求权限。</string>
+    <string name="settings_duration_limit">时长限制</string>
+    <string name="settings_name_count">序号</string>
+    <string name="settings_name_date">日期和时间</string>
+    <string name="settings_name_us">日期：美国格式</string>
+    <string name="settings_name_iso">日期：ISO 格式</string>
+    <string name="settings_name_long">日期：长格式</string>
+    <string name="settings_name_timestamp">时间戳</string>
+    <string name="settings_name_custom">自定义模板</string>
     <string name="player_repeat">循环播放录音</string>
     <string name="player_reset_ab">重置 A–B</string>
 </resources>

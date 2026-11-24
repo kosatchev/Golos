@@ -16,6 +16,7 @@
 
 package com.dimowner.audiorecorder.data.database;
 
+import timber.log.Timber;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +25,6 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
-import android.util.Log;
 
 import com.dimowner.audiorecorder.AppConstants;
 import com.dimowner.audiorecorder.BuildConfig;
@@ -85,10 +85,10 @@ public abstract class DataSource<T> {
 		ContentValues values = itemToContentValues(item);
 		if (values != null) {
 			int insertId = (int) db.insert(tableName, null, values);
-			Log.d(LOG_TAG, "Insert into " + tableName + " id = " + insertId);
+			Timber.tag(LOG_TAG).d("%s", "Insert into " + tableName + " id = " + insertId);
 			return getItem(insertId);
 		} else {
-			Log.e(LOG_TAG, "Unable to write empty item!");
+			Timber.tag(LOG_TAG).e("%s", "Unable to write empty item!");
 			return null;
 		}
 	}
@@ -105,7 +105,7 @@ public abstract class DataSource<T> {
 	 * @param id Item id of element that will be deleted from table T.
 	 */
 	public int deleteItem(int id) {
-		Log.d(LOG_TAG, tableName + " deleted ID = " + id);
+		Timber.tag(LOG_TAG).d("%s", tableName + " deleted ID = " + id);
 		return db.delete(tableName, SQLiteHelper.COLUMN_ID + " = " + id, null);
 	}
 
@@ -119,10 +119,10 @@ public abstract class DataSource<T> {
 			String where = SQLiteHelper.COLUMN_ID + " = "
 					+ values.get(SQLiteHelper.COLUMN_ID);
 			int n = db.update(tableName, values, where, null);
-			Log.d(LOG_TAG, "Updated records count = " + n);
+			Timber.tag(LOG_TAG).d("Updated records count = %d", n);
 			return n;
 		} else {
-			Log.e(LOG_TAG, "Unable to update empty item!");
+			Timber.tag(LOG_TAG).e("%s", "Unable to update empty item!");
 			return 0;
 		}
 	}
@@ -245,7 +245,7 @@ public abstract class DataSource<T> {
 		ArrayList<Integer> items = new ArrayList<>();
 		cursor.moveToFirst();
 		while (!cursor.isAfterLast() && !cursor.isBeforeFirst()) {
-			int columnIndex = cursor.getColumnIndex(SQLiteHelper.COLUMN_ID);
+			int columnIndex = cursor.getColumnIndexOrThrow(SQLiteHelper.COLUMN_ID);
 			if (columnIndex >= 0) {
 				items.add(cursor.getInt(columnIndex));
 			}
@@ -271,7 +271,7 @@ public abstract class DataSource<T> {
 	 * @return Cursor that contains query result.
 	 */
 	protected Cursor queryLocal(String query) {
-		Log.d(LOG_TAG, "queryLocal: " + query);
+		Timber.tag(LOG_TAG).d("queryLocal: %s", query);
 		Cursor c = db.rawQuery(query, null);
 		if (BuildConfig.DEBUG) {
 			StringBuilder data = new StringBuilder("Cursor[");
@@ -307,7 +307,7 @@ public abstract class DataSource<T> {
 				} while (c.moveToNext());
 			}
 			data.append("]");
-			Log.d(LOG_TAG, data.toString());
+			Timber.tag(LOG_TAG).d("%s", data.toString());
 		}
 		return c;
 	}
@@ -318,7 +318,7 @@ public abstract class DataSource<T> {
 		ArrayList<Long> items = new ArrayList<>();
 		cursor.moveToFirst();
 		while (!cursor.isAfterLast()) {
-			int columnIndex = cursor.getColumnIndex(SQLiteHelper.COLUMN_DURATION);
+			int columnIndex = cursor.getColumnIndexOrThrow(SQLiteHelper.COLUMN_DURATION);
 			if (columnIndex >= 0) {
 				items.add(cursor.getLong(columnIndex));
 			}

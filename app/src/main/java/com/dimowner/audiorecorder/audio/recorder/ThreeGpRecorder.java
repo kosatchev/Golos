@@ -118,7 +118,7 @@ public class ThreeGpRecorder implements RecorderContract.Recorder {
 
 	@Override
 	public void resumeRecording() {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isPaused.get()) {
+		if (isPaused.get()) {
 			try {
 				recorder.resume();
 				updateTime = System.currentTimeMillis();
@@ -139,7 +139,7 @@ public class ThreeGpRecorder implements RecorderContract.Recorder {
 	@Override
 	public void pauseRecording() {
 		if (isRecording.get()) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+			{
 				if (!isPaused.get()) {
 					try {
 						recorder.pause();
@@ -157,8 +157,6 @@ public class ThreeGpRecorder implements RecorderContract.Recorder {
 						}
 					}
 				}
-			} else {
-				stopRecording();
 			}
 		}
 	}

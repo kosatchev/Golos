@@ -16,7 +16,6 @@
     <string name="editor_rename_failed">Не удалось переименовать запись. Проверьте имя, доступ к папке и наличие файла с таким именем.</string>
     <string name="editor_loop">Повтор</string>
     <string name="editor_tools">Инструменты редактирования</string>
-    <string name="editor_save_range">Оставить %1$s – %2$s и удалить остальное? Исходное аудио и расшифровка будут сохранены для восстановления.</string>
     <string name="editor_discard_title">Отменить изменения?</string>
     <string name="editor_discard_help">Выбранные границы и операция ещё не сохранены.</string>
     <string name="editor_discard">Отменить изменения</string>
@@ -30,7 +29,6 @@
     <string name="editor_split_first">Имя первого файла</string>
     <string name="editor_split_second">Имя второго файла</string>
     <string name="editor_split_part">%1$s – %2$s · Длительность: %3$s</string>
-    <string name="editor_split_confirm">Разделить</string>
     <string name="editor_split_names_invalid">Введите два разных допустимых имени файлов с расширением .%1$s.</string>
     <string name="editor_split_name_conflict">Файл «%1$s» уже существует. Выберите другое имя части.</string>
     <string name="editor_apply_split">Применить к рабочей дорожке</string>
@@ -40,11 +38,8 @@
     <string name="editor_delete_selection">Удалить выделенное и соединить края</string>
     <string name="editor_gain">Уровень выделенного участка</string>
     <string name="editor_gain_db">%1$+.1f дБ</string>
-    <string name="editor_gain_checking">Проверка уровня…</string>
     <string name="editor_gain_check_failed">Не удалось проверить уровень. Проверьте доступ к файлу.</string>
     <string name="editor_gain_clipping">Есть превышение уровня: звук будет ограничен и может исказиться.</string>
-    <string name="editor_gain_safe">Превышения допустимого уровня нет.</string>
-    <string name="editor_gain_listen">Прослушать выделение</string>
     <string name="editor_gain_apply">Применить</string>
     <string name="editor_save_working">Сохранить рабочую дорожку длительностью %1$s? Исходное аудио и расшифровка будут сохранены для восстановления.</string>
     <string name="editor_pcm_output">Результат будет сохранён в WAV без повторного сжатия.</string>

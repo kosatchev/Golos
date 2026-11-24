@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.app.lostrecords;
 
+import androidx.recyclerview.widget.DiffUtil;
+import com.dimowner.audiorecorder.v2.app.components.MutableListUpdates;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
@@ -45,11 +47,13 @@ public class LostRecordsAdapter extends RecyclerView.Adapter<LostRecordsAdapter.
 	}
 
 	public void setData(List<RecordItem> list) {
-		if (!data.isEmpty()) {
-			data.clear();
-		}
-		data.addAll(list);
-		notifyDataSetChanged();
+        DiffUtil.DiffResult updates = MutableListUpdates.calculate(data, list,
+                (oldRow, newRow) -> oldRow.getId() == newRow.getId() && java.util.Objects.equals(oldRow.getPath(), newRow.getPath()));
+        // Snapshot the input before clearing; callers can pass the current list.
+        java.util.List<RecordItem> next = new ArrayList<>(list);
+        data.clear();
+        data.addAll(next);
+        updates.dispatchUpdatesTo(this);
 	}
 
 	void removeItem(int id) {
@@ -69,8 +73,9 @@ public class LostRecordsAdapter extends RecyclerView.Adapter<LostRecordsAdapter.
 	}
 
 	void clearData() {
-		data.clear();
-		notifyDataSetChanged();
+        int removed = data.size();
+        data.clear();
+        notifyItemRangeRemoved(0, removed);
 	}
 
 	public List<RecordItem> getData() {

@@ -17,7 +17,6 @@
 package com.dimowner.audiorecorder;
 
 import android.app.PendingIntent;
-import android.os.Build;
 
 /**
  * AppConstants that may be used in multiple classes.
@@ -25,15 +24,7 @@ import android.os.Build;
 public class AppConstants {
 
 	private AppConstants() {}
-	static {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-			PENDING_INTENT_FLAGS = PendingIntent.FLAG_IMMUTABLE;
-		} else {
-			PENDING_INTENT_FLAGS = 0;
-		}
-	}
-
-	public static final int PENDING_INTENT_FLAGS;
+	public static final int PENDING_INTENT_FLAGS = PendingIntent.FLAG_IMMUTABLE;
 
 	public static final String PREF_NAME = "com.dimowner.audiorecorder.data.PrefsImpl";
 	public static final String PREF_KEY_IS_APP_V2 = "pref_is_app_v2";

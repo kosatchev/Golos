@@ -49,7 +49,7 @@
 					android:layout_gravity="start|center_vertical"
 					android:paddingStart="@dimen/spacing_tiny"
 					android:paddingEnd="@dimen/spacing_normal"
-					android:text="@string/move_records"
+					android:text="@string/move"
 					android:textColor="@color/text_primary_light" />
 
 			<TextView
@@ -174,7 +174,7 @@
 						android:textColor="@color/text_primary_light"
 						android:layout_marginStart="@dimen/spacing_small"
 						android:textSize="@dimen/text_normal"
-						android:text="00:00"/>
+						android:text="@string/time_zero"/>
 
 				<TextView
 						android:id="@+id/txtName"

@@ -16,11 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.settings
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -39,81 +36,31 @@ internal fun RecordSettingsPanel(
     onShowInfo: (AnnotatedString) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isExpandedBitRatePanel = remember { mutableStateOf(true) }
-
+    val selected = recordingSettings.firstOrNull { it.recordingFormat.isSelected }
     Column(modifier = modifier) {
-        val infoFormat = htmlStringResources(
-            R.string.info_format_m4a_html,
-            R.string.info_format_wav_html,
-            R.string.info_format_3gp_html
-        )
-        SettingSelector(
-            name = stringResource(id = R.string.recording_format),
-            chips = recordingSettings.map { it.recordingFormat },
-            onSelect = {
-                onAction(SettingsScreenAction.SelectRecordingFormat(it.value))
-            },
-            onClickInfo = {
-                onShowInfo(infoFormat)
-            },
-            enabled = enabled
-        )
-        val selectedFormat =
-            recordingSettings.firstOrNull { it.recordingFormat.isSelected }
-        val infoFrequency = htmlStringResources(
-            R.string.info_frequency_header_html,
-            R.string.info_frequency_48khz_html,
-            R.string.info_frequency_44_1khz_html,
-            R.string.info_frequency_22khz_html,
-            R.string.info_frequency_8khz_html
-        )
-        SettingSelector(
-            name = stringResource(id = R.string.sample_rate),
-            chips = selectedFormat?.sampleRates ?: emptyList(),
-            onSelect = {
-                onAction(SettingsScreenAction.SelectSampleRate(it.value))
-            },
-            onClickInfo = {
-                onShowInfo(infoFrequency)
-            },
-            enabled = enabled
-        )
-        if (isExpandedBitRatePanel.value != !selectedFormat?.bitRates.isNullOrEmpty()) {
-            isExpandedBitRatePanel.value = !selectedFormat?.bitRates.isNullOrEmpty()
+        val formatInfo = htmlStringResources(R.string.info_format_m4a_html, R.string.info_format_wav_html, R.string.info_format_3gp_html)
+        PreferenceSegments(stringResource(R.string.recording_format), selected?.recordingFormat?.value,
+            recordingSettings.map { PreferenceOption(it.recordingFormat.value, it.recordingFormat.name) }, enabled,
+            onInfo = { onShowInfo(formatInfo) }, onSelect = { onAction(SettingsScreenAction.SelectRecordingFormat(it)) })
+        val channelsInfo = htmlStringResource(R.string.info_channels_html)
+        val channels = selected?.channelCounts.orEmpty().sortedBy { if (it.value == ChannelCount.Mono) 0 else 1 }
+        if (channels.isNotEmpty()) PreferenceSegments(stringResource(R.string.channels), channels.firstOrNull { it.isSelected }?.value,
+            channels.map { PreferenceOption(it.value, it.name) }, enabled, onInfo = { onShowInfo(channelsInfo) },
+            onSelect = { onAction(SettingsScreenAction.SelectChannelCount(it)) })
+        val frequencyInfo = htmlStringResources(R.string.info_frequency_header_html, R.string.info_frequency_48khz_html,
+            R.string.info_frequency_44_1khz_html, R.string.info_frequency_22khz_html, R.string.info_frequency_8khz_html)
+        val rates = selected?.sampleRates.orEmpty()
+        PreferenceChoice(stringResource(R.string.sample_rate), rates.firstOrNull { it.isSelected }?.value,
+            rates.map { PreferenceOption(it.value, it.name) }, enabled = enabled, onInfo = { onShowInfo(frequencyInfo) },
+            onSelect = { onAction(SettingsScreenAction.SelectSampleRate(it)) })
+        val bitrates = selected?.bitRates.orEmpty()
+        if (bitrates.isNotEmpty()) {
+            val bitrateInfo = htmlStringResources(R.string.info_bitrate_header_html, R.string.info_bitrate_256kbps_html,
+                R.string.info_bitrate_192kbps_html, R.string.info_bitrate_128kbps_html, R.string.info_bitrate_96kbps_html, R.string.info_bitrate_48kbps_html)
+            PreferenceChoice(stringResource(R.string.bitrate), bitrates.firstOrNull { it.isSelected }?.value,
+                bitrates.map { PreferenceOption(it.value, it.name) }, enabled = enabled, onInfo = { onShowInfo(bitrateInfo) },
+                onSelect = { onAction(SettingsScreenAction.SelectBitrate(it)) })
         }
-        AnimatedVisibility(visible = isExpandedBitRatePanel.value) {
-            val infoBitrate = htmlStringResources(
-                R.string.info_bitrate_header_html,
-                R.string.info_bitrate_256kbps_html,
-                R.string.info_bitrate_192kbps_html,
-                R.string.info_bitrate_128kbps_html,
-                R.string.info_bitrate_96kbps_html,
-                R.string.info_bitrate_48kbps_html
-            )
-            SettingSelector(
-                name = stringResource(id = R.string.bitrate),
-                chips = selectedFormat?.bitRates ?: emptyList(),
-                onSelect = {
-                    onAction(SettingsScreenAction.SelectBitrate(it.value))
-                },
-                onClickInfo = {
-                    onShowInfo(infoBitrate)
-                },
-                enabled = enabled
-            )
-        }
-        val infoChannels = htmlStringResource(R.string.info_channels_html)
-        SettingSelector(
-            name = stringResource(id = R.string.channels),
-            chips = selectedFormat?.channelCounts ?: emptyList(),
-            onSelect = {
-                onAction(SettingsScreenAction.SelectChannelCount(it.value))
-            },
-            onClickInfo = {
-                onShowInfo(infoChannels)
-            },
-            enabled = enabled
-        )
     }
 }
 

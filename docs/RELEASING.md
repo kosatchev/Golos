@@ -1,34 +1,71 @@
 [Русский](RELEASING_RU.md)
 
-# GitHub releases
+# Publishing Golos on GitHub
 
-The [Release workflow](../.github/workflows/release.yml) runs unit tests and lint,
-builds signed APKs, verifies the application identity, release certificate,
-packaged assets and native ABIs when present, then publishes a GitHub release.
-The selected source tag is authoritative. Published releases are never overwritten.
+## Key and secrets
 
-Configure repository Actions secrets `GOLOS_RELEASE_KEYSTORE_BASE64`,
-`GOLOS_RELEASE_STORE_PASSWORD`, `GOLOS_RELEASE_KEY_ALIAS` and
-`GOLOS_RELEASE_KEY_PASSWORD`. Use the existing Golos PKCS12 signing key.
-The public certificate SHA-256 is pinned in the controller and workflow.
-Private signing files remain outside Git and are removed after the build.
-Local signing for this source uses the CI init script; see [Building](BUILDING.md).
+In **Settings → Secrets and variables → Actions**, configure:
 
-Run **Actions → Release → Run workflow** with a version tag, or push that tag.
-The controller reads build flavors, SDK and speech-model support from the selected
-source. Historical sources can also be selected from `scripts/release-history.json`;
-prior releases are pinned to full commit IDs. The current release is identified
-by the exact controller/source checkout until it has a tag.
+| Secret | Value |
+| --- | --- |
+| `GOLOS_RELEASE_KEYSTORE_BASE64` | Base64 of the existing Golos PKCS12 |
+| `GOLOS_RELEASE_STORE_PASSWORD` | Keystore password |
+| `GOLOS_RELEASE_KEY_ALIAS` | Existing key alias |
+| `GOLOS_RELEASE_KEY_PASSWORD` | Key password |
 
-Release artifacts include signed APKs, R8 mappings, signature reports, source ZIP,
-build provenance, lint XML reports and SHA256SUMS. Model APKs are preserved
-separately under `app/build/outputs/releases/`. Actions retains build artifacts
-for 30 days and verification reports for 14 days. Alpha/beta/RC are prereleases.
+Base64 does not encrypt the key. When changing passwords, update both relevant
+secrets; if the container changes, update `GOLOS_RELEASE_KEYSTORE_BASE64` too.
+Preserve the Golos key and certificate. The repository variable
+`GOLOS_RELEASE_CERT_SHA256` must match the pinned fingerprint:
 
-## Inherited lint findings
+```text
+cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
+```
 
-This source includes `app/lint-baseline.xml` for 54 inherited upstream findings:
-9 notification permission checks, 5 legacy Back overrides, 29 cursor column
-checks, 1 PendingIntent flag check and 10 plural-string checks. The baseline
-records known findings and does not fix application behavior. It is versioned
-with the source and included with release artifacts. New lint errors remain fatal.
+Local signing inputs are documented in [Building](BUILDING.md). Keep persistent
+secrets outside the checkout. CI creates private temporary files only for key
+preparation and building, then removes them, including on failure.
+
+## Source selection and invocation
+
+The [Release workflow](../.github/workflows/release.yml) is loaded from the default
+branch. In **Actions → Release → Run workflow**, select that branch and a full
+tag such as `v3.0.0-beta.1`. Pushing a tag containing the workflow is also supported.
+Such a tag starts publication after successful verification.
+
+An existing tag determines the source. For a missing tag, previous versions use
+full SHAs from the [catalog](../scripts/release-history.json); the current untagged
+version uses the exact controller checkout. A new tag is created after verification.
+Published releases are never overwritten; a draft for the same source SHA can resume.
+
+Before restoring the key, the controller runs unit tests, debug lint and the
+source snapshot's license verifier when present. Release lint, compilation, R8
+and packaging use separate bounded JVMs. It verifies app/version, signature,
+ABIs, model, ARM64 Vulkan, APK/64-bit ELF alignment and assets. A separate job
+verifies checksums and the tag before publication. Investigate failures rather
+than disabling a gate to release. Device checks remain separate.
+
+## Files and notes
+
+Alphas contain one `Golos-<version>.apk` without speech models. Beta and RC
+contain `golos-gigaam-release-universal.apk` and
+`golos-parakeet-release-universal.apk`, each with four ABIs and one model.
+Preserve each APK and R8 mapping in `app/build/outputs/releases/` before
+building the next model.
+
+The set also includes signature reports, lint XML, R8 mappings,
+`Golos-<version>-sources.zip`, `build.json` with separate source/controller SHAs
+and `SHA256SUMS`. A historical lint baseline is included only when the source
+actually uses it; beta/RC have none. The source archive includes fetch scripts
+and licenses, not model weights. Actions retains artifacts for 30 days and
+verification reports for 14 days.
+
+Canonical notes are `docs/releases/<version>.md`: English first, then Russian.
+Check both sections against the version's files and features before publishing.
+Alpha/beta/RC are Pre-release and may not appear as Latest; they remain available
+in the full [release list](https://github.com/kosatchev/Golos/releases).
+
+## Lint
+
+Beta/RC treat warnings as errors. The earlier findings have been resolved;
+no historical baseline applies here.

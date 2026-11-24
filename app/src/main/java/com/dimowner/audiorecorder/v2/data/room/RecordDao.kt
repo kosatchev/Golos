@@ -28,6 +28,8 @@ import androidx.sqlite.db.SupportSQLiteQuery
 @SuppressWarnings("TooManyFunctions")
 @Dao
 interface RecordDao {
+    @Query("SELECT id FROM records WHERE path = :path AND isMovedToRecycle = 0 LIMIT 1")
+    fun getIdByPath(path: String): Long?
 
     @Query("UPDATE records SET path = :path WHERE id = :id")
     fun updateLocation(id: Long, path: String): Int

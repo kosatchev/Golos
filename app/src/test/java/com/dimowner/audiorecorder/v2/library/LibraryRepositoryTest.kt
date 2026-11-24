@@ -6,8 +6,13 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
+import com.dimowner.audiorecorder.v2.transcription.Transcript
 import io.mockk.*
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -55,6 +60,184 @@ class LibraryRepositoryTest {
     }
 
     @After fun cleanup() { unmockkConstructor(SafStorage::class); db.close() }
+
+    private fun importedFile() = java.io.File(context.filesDir, "import-test.wav").apply { writeText("Audio bytes") }
+
+    @Test fun privateImportDoesNotCreateAnExternalDirectory() = runBlocking {
+        val source = importedFile()
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot())
+            assertEquals(source.path, db.recordDao().getRecordById(id)!!.path)
+            assertNull(db.libraryDao().get(id))
+            assertTrue(source.exists())
+            verify(exactly = 0) { anyConstructed<SafStorage>().create(any(), any(), any()) }
+        } finally { source.delete() }
+    }
+
+    @Test fun unavailableSharedRootRetainsCopyAndDurableImportDestination() = runBlocking {
+        val source = importedFile()
+        files.remove(rootUri)
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
+            val entry = db.libraryDao().get(id)!!
+            assertEquals(LibraryEntry.WAITING, entry.state)
+            assertEquals(LibraryRepository.IMPORT_DIRECTORY, entry.folderPath)
+            assertEquals(tree, entry.rootUri)
+            assertTrue(entry.error.isNotEmpty())
+            assertEquals(source.path, db.recordDao().getRecordById(id)!!.path)
+            assertTrue(source.exists())
+        } finally { source.delete() }
+    }
+
+    @Test fun sharedImportCreatesFolderAndOnlyDeletesVerifiedLocalCopy() = runBlocking {
+        val source = importedFile()
+        val folder = "$tree/document/import"
+        val target = "$tree/document/imported-audio"
+        files[rootUri] = emptyList()
+        files[folder] = emptyList()
+        every { anyConstructed<SafStorage>().create(rootUri, DocumentsContract.Document.MIME_TYPE_DIR, LibraryRepository.IMPORT_DIRECTORY) } returns folder
+        every { anyConstructed<SafStorage>().create(folder, any(), source.name) } returns target
+        every { anyConstructed<SafStorage>().copy(source.path, target, any()) } just Runs
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
+            assertEquals(target, db.recordDao().getRecordById(id)!!.path)
+            assertEquals(LibraryEntry.READY, db.libraryDao().get(id)!!.state)
+            assertEquals("", db.libraryDao().get(id)!!.sourcePath)
+            assertFalse(source.exists())
+        } finally { source.delete() }
+    }
+
+    @Test fun deferredImportResumesAfterSharedRootBecomesAvailable() = runBlocking {
+        val source = importedFile()
+        val folder = "$tree/document/import"
+        val target = "$tree/document/imported-audio"
+        files.remove(rootUri)
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
+            assertTrue(source.exists())
+            files[rootUri] = listOf(LibraryDocument(folder, LibraryRepository.IMPORT_DIRECTORY, DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
+            files[folder] = listOf(audio(target, source.name))
+            every { anyConstructed<SafStorage>().copy(source.path, target, any()) } just Runs
+            library.refresh()
+            assertEquals(LibraryEntry.READY, db.libraryDao().get(id)!!.state)
+            assertEquals(target, db.recordDao().getRecordById(id)!!.path)
+            assertEquals("", db.libraryDao().get(id)!!.error)
+            assertFalse(source.exists())
+        } finally { source.delete() }
+    }
+
+    @Test fun sharedImportReusesExistingImportFolder() = runBlocking {
+        val source = importedFile()
+        val folder = "$tree/document/import"
+        files[rootUri] = listOf(LibraryDocument(folder, LibraryRepository.IMPORT_DIRECTORY, DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
+        files[folder] = emptyList()
+        every { anyConstructed<SafStorage>().create(folder, any(), source.name) } throws IOException("Read only")
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
+            assertEquals(folder, db.libraryDao().get(id)!!.folderUri)
+            assertTrue(source.exists())
+            verify(exactly = 0) { anyConstructed<SafStorage>().create(rootUri, any(), any()) }
+        } finally { source.delete() }
+    }
+
+    @Test fun directoryScanLinksExistingTxtBeforeRecognitionWithoutWritingIt() = runBlocking {
+        val txt = LibraryDocument("$tree/document/text", "Meeting.txt", "text/plain", 50, 10)
+        files[rootUri] = listOf(audio(), txt)
+        every { anyConstructed<SafStorage>().input(txt.uri) } answers { "Готовая расшифровка".byteInputStream() }
+        library.selectRoot(tree); library.refresh(); library.refresh()
+        val record = db.recordDao().getAllRecords().single()
+        val transcript = db.transcriptDao().get(record.id)!!
+        assertEquals(Transcript.DONE, transcript.state)
+        assertEquals(Transcript.EXISTING_TEXT, transcript.engineId)
+        assertEquals("Готовая расшифровка", transcript.text)
+        assertEquals(txt.uri, transcript.sidecarPath)
+        assertEquals("", transcript.fileError)
+        verify(exactly = 1) { anyConstructed<SafStorage>().input(txt.uri) }
+        verify(exactly = 0) { anyConstructed<SafStorage>().create(any(), any(), any()) }
+        verify(exactly = 0) { anyConstructed<SafStorage>().copy(any(), any(), any()) }
+    }
+
+    @Test fun aTxtAddedLaterLinksWithoutDecodingAnUnchangedAudioAgain() = runBlocking {
+        library.selectRoot(tree); library.refresh()
+        val record = db.recordDao().getAllRecords().single()
+        assertNull(db.transcriptDao().get(record.id))
+        val txt = LibraryDocument("$tree/document/text", "Meeting.TXT", "text/plain", 50, 10)
+        files[rootUri] = listOf(audio(), txt)
+        every { anyConstructed<SafStorage>().input(txt.uri) } answers { "Добавленный TXT".byteInputStream() }
+        library.refresh()
+        assertEquals(txt.uri, db.transcriptDao().get(record.id)!!.sidecarPath)
+        assertEquals("Добавленный TXT", library.readTranscript(record.id))
+        assertEquals("", db.transcriptDao().get(record.id)!!.fileError)
+        verify(exactly = 1) { anyConstructed<SafStorage>().metadata(any()) }
+        verify(exactly = 0) { anyConstructed<SafStorage>().create(any(), any(), any()) }
+    }
+
+    @Test fun discoveryKeepsAnExistingAppTranscriptInsteadOfSilentlyChoosingAnotherVersion() = runBlocking {
+        library.selectRoot(tree); library.refresh()
+        val record = db.recordDao().getAllRecords().single()
+        db.transcriptDao().save(Transcript(record.id, state = Transcript.DONE, text = "Текст приложения"))
+        val txt = LibraryDocument("$tree/document/text", "Meeting.txt", "text/plain", 50, 10)
+        files[rootUri] = listOf(audio(), txt)
+        library.refresh()
+        val transcript = db.transcriptDao().get(record.id)!!
+        assertEquals("Текст приложения", transcript.text)
+        assertEquals("", transcript.sidecarPath)
+        assertTrue(transcript.fileError.contains("Meeting.txt"))
+        verify(exactly = 0) { anyConstructed<SafStorage>().input(txt.uri) }
+    }
+
+    @Test fun aSameNameTxtFromAnotherFolderIsNotLinked() = runBlocking {
+        val txt = LibraryDocument("$tree/document/text", "Meeting.txt", "text/plain", 50, 10)
+        files[rootUri] = listOf(audio(), LibraryDocument(childUri, "Lectures", DocumentsContract.Document.MIME_TYPE_DIR, 0, 10))
+        files[childUri] = listOf(txt)
+        library.selectRoot(tree); library.refresh()
+        assertNull(db.transcriptDao().get(db.recordDao().getAllRecords().single().id))
+        verify(exactly = 0) { anyConstructed<SafStorage>().input(txt.uri) }
+    }
+
+    @Test fun twoAudioFormatsWithTheSameNameAreNotBothAssignedOneTxt() = runBlocking {
+        val txt = LibraryDocument("$tree/document/text", "Meeting.txt", "text/plain", 50, 10)
+        files[rootUri] = listOf(audio(), audio("$tree/document/second", "Meeting.wav"), txt)
+        library.selectRoot(tree); library.refresh()
+        val records = db.recordDao().getAllRecords()
+        assertEquals(2, records.size)
+        records.forEach { assertNull(db.transcriptDao().get(it.id)) }
+        verify(exactly = 0) { anyConstructed<SafStorage>().input(txt.uri) }
+    }
+
+    @Test fun speechSnapshotDoesNotWaitForAnUnrelatedDirectoryScan() = runBlocking {
+        library.selectRoot(tree); library.refresh()
+        val source = java.io.File(context.cacheDir, "speech-source.wav").apply { writeText("Stable audio snapshot") }
+        val target = java.io.File(context.cacheDir, "speech-copy.wav")
+        val row = db.recordDao().getAllRecords().single().copy(id = 0, path = source.path)
+        val id = db.recordDao().insertRecord(row)
+        every { anyConstructed<SafStorage>().input(source.path) } answers { source.inputStream() }
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        every { anyConstructed<SafStorage>().children(rootUri) } answers {
+            entered.countDown()
+            check(release.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            files.getValue(rootUri)
+        }
+        val scan = async(Dispatchers.IO) { library.refresh() }
+        try {
+            assertTrue(withContext(Dispatchers.IO) { entered.await(5, java.util.concurrent.TimeUnit.SECONDS) })
+            val prepared = withTimeout(2000) { withContext(Dispatchers.IO) { library.prepareTranscription(id, target) {} } }
+            assertEquals(id, prepared.first.id)
+            assertEquals(source.readText(), target.readText())
+        } finally { release.countDown(); scan.await(); source.delete(); target.delete() }
+    }
+
+    @Test fun originalArchiveIsExcludedFromTheRecordingTree() = runBlocking {
+        val hidden = "$tree/document/originals"
+        files[rootUri] = listOf(audio(), LibraryDocument(hidden, com.dimowner.audiorecorder.v2.editing.ORIGINALS_DIRECTORY,
+            DocumentsContract.Document.MIME_TYPE_DIR, 0, 1))
+        files[hidden] = listOf(audio("$tree/document/original-audio", "original.wav"))
+        library.selectRoot(tree); library.refresh()
+        assertEquals(1, db.recordDao().getAllRecords().size)
+        assertFalse(library.snapshot.value.folders.any { it.uri == hidden })
+        verify(exactly = 0) { anyConstructed<SafStorage>().children(hidden) }
+    }
 
     @Test fun manuallyAddedAudioIsIndexedInPlaceAndRefreshDoesNotDuplicateIt() = runBlocking {
         library.selectRoot(tree)
@@ -255,6 +438,58 @@ class LibraryRepositoryTest {
         assertNull(library.selectedFolder.value)
         assertTrue(library.snapshot.value.externalMode)
         assertEquals(childUri, library.snapshot.value.recordingFolder)
+    }
+
+    @Test fun batchMoveReservesEverySelectedSourceWithoutCopyingOrDuplicatingIds() = runBlocking {
+        selectEmptyCategory()
+        val external = db.recordDao().getAllRecords().single()
+        val localId = db.recordDao().insertRecord(external.copy(id = 0, name = "Local", path = "/private/local.m4a"))
+        library.moveRecords(listOf(external.id, localId, external.id), childUri)
+        val entries = db.libraryDao().all()
+        assertEquals(2, entries.size)
+        assertTrue(entries.all { it.folderUri == childUri && it.state == LibraryEntry.WAITING })
+        assertEquals(external.path, db.libraryDao().get(external.id)!!.sourcePath)
+        assertEquals("/private/local.m4a", db.libraryDao().get(localId)!!.sourcePath)
+        assertEquals(external.path, db.recordDao().getRecordById(external.id)!!.path)
+        verify(exactly = 0) { anyConstructed<SafStorage>().copy(any(), any(), any()) }
+    }
+
+    @Test fun invalidRecordPreventsTheEntireBatchFromBeingReserved() = runBlocking {
+        selectEmptyCategory()
+        val external = db.recordDao().getAllRecords().single()
+        val original = db.libraryDao().get(external.id)
+        val invalid = db.recordDao().insertRecord(external.copy(id = 0, duration = 0, path = "/private/unfinished.m4a"))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { library.moveRecords(listOf(external.id, invalid), childUri) }
+        }
+        assertEquals(original, db.libraryDao().get(external.id))
+        assertNull(db.libraryDao().get(invalid))
+    }
+
+    @Test fun inProgressTransferIsNotOverwrittenByAnotherBatchMove() = runBlocking {
+        selectEmptyCategory()
+        val external = db.recordDao().getAllRecords().single()
+        val original = db.libraryDao().get(external.id)
+        val busyId = db.recordDao().insertRecord(external.copy(id = 0, path = "/private/busy.m4a"))
+        val pending = LibraryEntry(busyId, tree, rootUri, "", sourcePath = "/private/busy.m4a",
+            documentUri = "$tree/document/partial", state = LibraryEntry.COPYING)
+        db.libraryDao().save(pending)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { library.moveRecords(listOf(external.id, busyId), childUri) }
+        }
+        assertEquals(original, db.libraryDao().get(external.id))
+        assertEquals(pending, db.libraryDao().get(busyId))
+    }
+
+    @Test fun batchMoveLeavesRecordAlreadyInDestinationUnchanged() = runBlocking {
+        selectEmptyCategory()
+        val external = db.recordDao().getAllRecords().single()
+        val original = db.libraryDao().get(external.id)
+        val localId = db.recordDao().insertRecord(external.copy(id = 0, path = "/private/local.m4a"))
+        library.moveRecords(listOf(external.id, localId), rootUri)
+        assertEquals(original, db.libraryDao().get(external.id))
+        assertEquals(rootUri, db.libraryDao().get(localId)!!.folderUri)
+        assertEquals(LibraryEntry.WAITING, db.libraryDao().get(localId)!!.state)
     }
 
 }

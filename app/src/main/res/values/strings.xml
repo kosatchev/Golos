@@ -15,22 +15,21 @@
 	<string name="version">Version %s</string>
 
 	<plurals name="years">
-		<item quantity="one">year</item>
-		<item quantity="other">years</item>
+		<item quantity="one">%dyear</item>
+		<item quantity="other">%dyears</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">day</item>
-		<item quantity="other">days</item>
+		<item quantity="one">%dday</item>
+		<item quantity="other">%ddays</item>
 	</plurals>
 
 	<!-- Confirmation for successful deletion. -->
-	<string name="msg_recording_permanently_deleted">Recording \'%1$s\' permanently deleted</string>
 	<!-- Confirmation for sending to trash (if no UNDO is provided) -->
 	<string name="msg_recording_moved_to_trash">Recording \'%1$s\' moved to Trash</string>
 	<!-- Confirmation for sending to trash multiple records.
 		Param #1: How many items actually moved.
 	 	Param #2: Expected item count to be moved. -->
-	<string name="msg_few_recordings_moved_to_trash">%1$d of %2$d recordings moved to Trash</string>
+	<string name="msg_few_recordings_moved_to_trash">Moved to Trash: %1$d / %2$d</string>
 	<!-- Error message when moving a recording to Trash fails -->
 	<string name="msg_move_to_trash_failed">Failed to move recording to Trash</string>
 	<!-- Error message when moving a multiple recordings to Trash fails -->
@@ -49,7 +48,6 @@
     <!-- Error message shown when an operation (saving, importing, etc.) fails because the device is out of storage space -->
     <string name="msg_not_enough_storage_space">Not enough storage space. Free up some space and try again.</string>
 	<!-- Error message for file operation failure -->
-	<string name="msg_file_operation_failed">File operation failed. Please try again</string>
 	<!-- Error message for empty name during rename/save -->
 	<string name="msg_name_cannot_be_empty">Name cannot be empty</string>
     <!-- Permission Messages -->
@@ -60,11 +58,7 @@
 	<!-- Generic error message for a common failure -->
 	<string name="msg_operation_failed_generic">Operation failed</string>
 
-    <string name="recording_duration">Recording Duration</string>
-    <string name="recording_duration_subtitle">Automatically start a new recording file when this limit is reached</string>
     <string name="new_recording_part_started">New recording part started</string>
-    <string name="duration_picker_hint">Enter hours and minutes</string>
-    <string name="error_duration_at_least_one_minute">Duration must be at least 1 minute</string>
     <!-- Warnings & Constraints -->
     <string name="warning_duration_limit_recommended">Recordings longer than 2 hours are not recommended as you may lose all recorded progress if an error occurs</string>
 
@@ -110,7 +104,7 @@
 	<string name="recording_paused">Paused</string>
 	<string name="playback">Playback: %s</string>
 	<string name="empty">Empty</string>
-	<string name="items_selected"> %d selected</string>
+	<string name="items_selected">Selected: %d</string>
 	<string name="no_records">Records is empty</string>
 	<string name="no_bookmarks">Bookmarks is empty</string>
 	<string name="bookmarks">Bookmarks</string>
@@ -131,7 +125,6 @@
 	<string name="restore">Restore</string>
 	<string name="info">Information</string>
 	<string name="rename">Rename</string>
-	<string name="dont_ask_again">Don\'t ask again</string>
 	<string name="dont_show_next_time">Don\'t show next time</string>
 	<string name="open_with">Open with&#8230;</string>
 	<string name="save_as">Save as&#8230;</string>
@@ -144,8 +137,6 @@
 		<item quantity="one">%d record moved successfully</item>
 		<item quantity="other">%d records moved successfully</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d records copied successfully and %2$d failed to copy</string>
-	<string name="moving_records_success_and_fail_count">%1$d records moved successfully and %2$d failed to move</string>
 	<string name="downloading_success">%s copied to the \'Downloads\' directory</string>
 	<string name="move_record_success">%s moved to the app\'s private directory</string>
 	<plurals name="downloading_failed_count">
@@ -196,9 +187,7 @@
 	<string name="rec_description">Description</string>
 	<string name="rec_description_hint">Add a description for this recording</string>
 	<string name="edit_description">Edit description</string>
-	<string name="add_description">Add description</string>
 	<string name="write_description_into_file">Write description into the audio file</string>
-	<string name="save_description_to_file">Also save to audio file</string>
 	<string name="msg_saved_successfully">Saved successfully</string>
 	<string name="naming">Naming:</string>
 	<string name="private_dir_warning">Records will be stored in the app\'s private directory which is not visible for other apps</string>
@@ -213,15 +202,13 @@
 	<string name="not_found_in_the_app">Not found in the app</string>
 	<string name="in_trash">In the trash</string>
 
-    <string name="recording_settings">Recording settings</string>
-
     <string name="today">Today</string>
 	<string name="yesterday">Yesterday</string>
 
 	<string name="btn_save">Save</string>
 	<string name="btn_cancel">Cancel</string>
 	<string name="btn_yes">Yes</string>
-	<string name="btn_ok">Ok</string>
+	<string name="btn_ok">OK</string>
 	<string name="btn_got_it">Got it</string>
 	<string name="btn_no">No</string>
 	<string name="btn_play">Play</string>
@@ -232,7 +219,6 @@
 	<string name="btn_get_started">Get started</string>
 	<string name="btn_apply">Apply</string>
 	<string name="btn_reset">Reset</string>
-	<string name="btn_recommended">Recommended</string>
     <string name="btn_dismiss">Dismiss</string>
     <string name="view">View</string>
 	<string name="view_records">View records</string>
@@ -324,7 +310,10 @@
 	<string name="records_location">Records location:\n%s</string>
 	<string name="feature_not_available_in_android_10">This feature is no longer available in Android 10 or higher.</string>
 	<string name="size">%s Mb</string>
-	<string name="move_records">Move %d records</string>
+	<plurals name="move_records">
+        <item quantity="one">Move %d record</item>
+        <item quantity="other">Move %d records</item>
+    </plurals>
 
 	<string name="error_unknown">Unexpected error</string>
 	<string name="error_cant_create_file">Can\'t create file</string>
@@ -339,8 +328,6 @@
 	<string name="error_permission_denied">Permission denied</string>
 	<string name="error_process_waveform">Can\'t draw waveform</string>
 	<string name="error_lost_records">Some of your records were deleted or moved</string>
-	<string name="local_storage_info_title">Recordings are stored on the device</string>
-	<string name="local_storage_info_message">Recordings are not backed up to the cloud. Deleting the app or its data will permanently erase them.</string>
 	<string name="broken_record_title">Recording interrupted</string>
 	<string name="broken_record_message">The recording \'%s\' was interrupted (possibly due to a device reboot) and its file may be broken. Would you like to attempt to restore it?</string>
 	<string name="btn_restore">Restore</string>
@@ -459,7 +446,7 @@
     <!-- Navigate back button description -->
     <string name="navigate_back">Navigate back</string>
     <!-- Dropdown menu button description -->
-    <string name="dropdown_menu">Menu</string>
+    <string name="golos_dropdown_menu">Menu</string>
 
     <!-- Name format constructor screen -->
     <string name="name_format_edit">Edit name format</string>

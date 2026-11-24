@@ -262,11 +262,11 @@ fun ComposableLifecycle(
 }
 
 @Composable
-fun <viewModel : LifecycleObserver> viewModel.observeLifecycleEvents(lifecycle: Lifecycle) {
+fun <viewModel : LifecycleObserver> viewModel.ObserveLifecycleEvents(lifecycle: Lifecycle) {
     DisposableEffect(lifecycle) {
-        lifecycle.addObserver(this@observeLifecycleEvents)
+        lifecycle.addObserver(this@ObserveLifecycleEvents)
         onDispose {
-            lifecycle.removeObserver(this@observeLifecycleEvents)
+            lifecycle.removeObserver(this@ObserveLifecycleEvents)
         }
     }
 }
@@ -285,8 +285,8 @@ fun formatDuration(
 
     val formattedParts = mutableListOf<String>()
 
-    if (years > 0) formattedParts.add("$years${resources.getQuantityString(R.plurals.years, years)}")
-    if (days > 0) formattedParts.add("$days${resources.getQuantityString(R.plurals.days, days)}")
+    if (years > 0) formattedParts.add(resources.getQuantityString(R.plurals.years, years, years))
+    if (days > 0) formattedParts.add(resources.getQuantityString(R.plurals.days, days, days))
     if (hours > 0) {
         formattedParts.add(String.format(Locale.getDefault(),"%02dh:%02dm:%02ds", hours, minutes, seconds))
     } else {

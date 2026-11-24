@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">Enregistrement</string>
+    <string name="settings_files">Fichiers</string>
+    <string name="settings_appearance">Apparence et comportement</string>
+    <string name="settings_maintenance">Maintenance</string>
+    <string name="settings_start">Commencer à utiliser l’application</string>
+    <string name="settings_restore_recording">Rétablir les réglages d’enregistrement recommandés</string>
+    <string name="settings_not_set">Non défini</string>
+    <string name="settings_hours">Heures</string>
+    <string name="settings_minutes">Minutes</string>
+    <string name="settings_duration_invalid">Heures : 0–23, minutes : 0–59. La durée doit être d’au moins une minute.</string>
+    <string name="settings_storage">Emplacement de stockage</string>
+    <string name="settings_storage_folder">Dossier des enregistrements</string>
+    <string name="settings_storage_internal">Dans l’application</string>
+    <string name="settings_storage_external">Dossier sélectionné</string>
+    <string name="settings_source_default">Android choisit la source audio.</string>
+    <string name="settings_source_mic">Enregistrer le microphone de l’appareil ou un casque connecté.</string>
+    <string name="settings_source_voice">Traitement pour les communications vocales ; les résultats dépendent de l’appareil.</string>
+    <string name="settings_source_raw">Sans traitement, si l’appareil le permet.</string>
+    <string name="settings_source_system">Audio des autres applications qui autorisent la capture. Android demande une autorisation avant l’enregistrement.</string>
+    <string name="settings_duration_limit">Durée maximale</string>
+    <string name="settings_name_count">Numéro séquentiel</string>
+    <string name="settings_name_date">Date et heure</string>
+    <string name="settings_name_us">Date : format américain</string>
+    <string name="settings_name_iso">Date : format ISO</string>
+    <string name="settings_name_long">Date : format long</string>
+    <string name="settings_name_timestamp">Horodatage</string>
+    <string name="settings_name_custom">Modèle personnalisé</string>
     <string name="player_repeat">Lire l’enregistrement en boucle</string>
     <string name="player_reset_ab">Réinitialiser A–B</string>
 </resources>

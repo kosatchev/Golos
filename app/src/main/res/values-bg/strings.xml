@@ -15,17 +15,16 @@
 	<string name="version">Версия %s</string>
 
 	<plurals name="years">
-		<item quantity="one">година</item>
-		<item quantity="other">години</item>
+		<item quantity="one">%dгодина</item>
+		<item quantity="other">%dгодини</item>
 	</plurals>
 	<plurals name="days">
-		<item quantity="one">ден</item>
-		<item quantity="other">дни</item>
+		<item quantity="one">%dден</item>
+		<item quantity="other">%dдни</item>
 	</plurals>
 
-	<string name="msg_recording_permanently_deleted">Записът \'%1$s\' е изтрит завинаги</string>
 	<string name="msg_recording_moved_to_trash">Записът \'%1$s\' е преместен в кошчето</string>
-	<string name="msg_few_recordings_moved_to_trash">%1$d от %2$d записа са преместени в кошчето</string>
+	<string name="msg_few_recordings_moved_to_trash">В кошчето: %1$d / %2$d</string>
 	<string name="msg_move_to_trash_failed">Грешка при преместването на записа в кошчето</string>
 	<string name="msg_multiple_move_to_trash_failed">Грешка при преместването на записите в кошчето.</string>
 	<string name="msg_recording_canceled">Отмененият запис е преместен в кошчето</string>
@@ -36,18 +35,13 @@
 	<string name="msg_recording_saved_with_name">Записът е запазен с название: %s</string>
 	<string name="msg_save_recording_failed">Грешка при запазването на записа.</string>
 	<string name="msg_not_enough_storage_space">Няма достатъчно място за съхранение. Освободете място и опитайте отново.</string>
-	<string name="msg_file_operation_failed">Грешка при операцията с файла. Опитайте отново</string>
 	<string name="msg_name_cannot_be_empty">Името не може да бъде празно</string>
 	<string name="msg_permission_microphone_denied">Необходимо е разрешение за микрофон за запис на звук. Моля, предоставете разрешението, за да използвате тази функция.</string>
 	<string name="msg_permission_system_audio_denied">Разрешението за записване на системния звук не е предоставено. Разрешете го, за да записвате какво възпроизвеждат други приложения.</string>
 	<string name="action_undo">ОТМЯНА</string>
 	<string name="msg_operation_failed_generic">Операцията е неуспешна</string>
 
-	<string name="recording_duration">Продължителност на записа</string>
-	<string name="recording_duration_subtitle">Автоматично стартирай нов файл при достигане на това ограничение</string>
 	<string name="new_recording_part_started">Стартирана е нова част от записа</string>
-	<string name="duration_picker_hint">Въведете часове и минути</string>
-	<string name="error_duration_at_least_one_minute">Продължителността трябва да е поне 1 минута</string>
 	<string name="warning_duration_limit_recommended">Записите по-дълги от 2 часа не се препоръчват, тъй като може да загубите целия записан напредък при грешка</string>
 
 	<string name="keep_screen_on">Екранът да е винаги включен при запис</string>
@@ -91,7 +85,7 @@
 	<string name="recording_paused">Пауза</string>
 	<string name="playback">Възпроизвеждане: %s</string>
 	<string name="empty">Празно</string>
-	<string name="items_selected"> %d избрани</string>
+	<string name="items_selected">Избор: %d</string>
 	<string name="no_records">Няма записи</string>
 	<string name="no_bookmarks">Няма отметки</string>
 	<string name="bookmarks">Отметки</string>
@@ -112,7 +106,6 @@
 	<string name="restore">Възстановяване</string>
 	<string name="info">Информация</string>
 	<string name="rename">Преименуване</string>
-	<string name="dont_ask_again">Не питай отново</string>
 	<string name="dont_show_next_time">Не показвай следващия път</string>
 	<string name="open_with">Отваряне с&#8230;</string>
 	<string name="save_as">Запазване като&#8230;</string>
@@ -125,8 +118,6 @@
 		<item quantity="one">%d запис е преместен успешно</item>
 		<item quantity="other">%d записа са преместени успешно</item>
 	</plurals>
-	<string name="downloading_success_and_fail_count">%1$d записа са копирани успешно и %2$d са неуспешни</string>
-	<string name="moving_records_success_and_fail_count">%1$d записа са преместени успешно и %2$d са неуспешни</string>
 	<string name="downloading_success">%s е копиран в директорията \'Изтеглени\'</string>
 	<string name="move_record_success">%s е преместен в частната директория на приложението</string>
 	<plurals name="downloading_failed_count">
@@ -177,9 +168,7 @@
 	<string name="rec_description">Описание</string>
 	<string name="rec_description_hint">Добавете описание за този запис</string>
 	<string name="edit_description">Редактиране на описанието</string>
-	<string name="add_description">Добави описание</string>
 	<string name="write_description_into_file">Запишете описанието в аудио файла</string>
-	<string name="save_description_to_file">Също така запазете в аудио файл</string>
 	<string name="msg_saved_successfully">Успешно запазено</string>
 	<string name="naming">Именуване:</string>
 	<string name="private_dir_warning">Записите ще бъдат съхранени в частната директория на приложението, която не е видима за другите приложения</string>
@@ -193,8 +182,6 @@
 	<string name="found_in_the_app">Намерен в приложението</string>
 	<string name="not_found_in_the_app">Не е намерен в приложението</string>
 	<string name="in_trash">В кошчето</string>
-
-	<string name="recording_settings">Настройки за записа</string>
 
 	<string name="today">Днес</string>
 	<string name="yesterday">Вчера</string>
@@ -213,7 +200,6 @@
 	<string name="btn_get_started">Стартиране</string>
 	<string name="btn_apply">Прилагане</string>
 	<string name="btn_reset">Нулиране</string>
-	<string name="btn_recommended">Препоръчано</string>
 	<string name="btn_dismiss">Затваряне</string>
 	<string name="view">Преглед</string>
 	<string name="view_records">Преглед на записите</string>
@@ -306,7 +292,10 @@
 	<string name="records_location">Местоположение на записите:\n%s</string>
 	<string name="feature_not_available_in_android_10">Тази функция вече не е налична в Android 10 или по-нова версия.</string>
 	<string name="size">%s Мб</string>
-	<string name="move_records">Преместване на %d записа</string>
+	<plurals name="move_records">
+        <item quantity="one">Преместване на %d запис</item>
+        <item quantity="other">Преместване на %d записа</item>
+    </plurals>
 
 	<string name="error_unknown">Възникна грешка</string>
 	<string name="error_cant_create_file">Не бе създаден файл</string>
@@ -321,8 +310,6 @@
 	<string name="error_permission_denied">Няма разрешение за четене</string>
 	<string name="error_process_waveform">Не може да се нарисува формата на вълната</string>
 	<string name="error_lost_records">Някои от вашите записи са изтрити или преместени</string>
-	<string name="local_storage_info_title">Записите се съхраняват на устройството</string>
-	<string name="local_storage_info_message">Записите не се архивират в облака. Изтриването на приложението или неговите данни ще ги изтрие завинаги.</string>
 	<string name="broken_record_title">Прекъснат запис</string>
 	<string name="broken_record_message">Записът \'%s\' е прекъснат (вероятно поради рестартиране на устройството) и файлът може да е повреден. Искате ли да опитате да го възстановите?</string>
 	<string name="btn_restore">Възстановяване</string>
@@ -424,7 +411,7 @@
 	<string name="status_recording_active">Записването е активно</string>
 	<string name="status_recording_paused">Записването е на пауза</string>
 	<string name="navigate_back">Назад</string>
-    <string name="dropdown_menu">Меню</string>
+    <string name="golos_dropdown_menu">Меню</string>
 
     <!-- Name format constructor -->
     <string name="name_format_edit">Редактиране на формата на името</string>

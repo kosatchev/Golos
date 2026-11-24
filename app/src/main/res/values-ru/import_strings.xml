@@ -1,0 +1,8 @@
+<!-- Import controls currently support English and Russian; other locales use English. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="transcribe_on_save">Расшифровать</string>
+    <string name="import_title">Импорт аудио</string>
+    <string name="import_running">Импорт аудио…</string>
+    <string name="import_done">Аудио импортировано и добавлено в очередь расшифровки</string>
+    <string name="import_failed">Не удалось импортировать этот аудиофайл</string>
+</resources>

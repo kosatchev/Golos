@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.library
 
+import androidx.core.net.toUri
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +30,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.R
+import com.dimowner.audiorecorder.v2.app.settings.PreferenceRow
+import com.dimowner.audiorecorder.v2.app.settings.PreferenceSegments
+import com.dimowner.audiorecorder.v2.app.settings.PreferenceOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -74,75 +79,78 @@ class LibraryViewModel @Inject constructor(
         action(onComplete = onComplete) { library.createFolder(parent, name) }
     fun deleteFolder(uri: String, onComplete: (Boolean) -> Unit) =
         action(onComplete = onComplete) { library.deleteEmptyFolder(uri) }
-    fun move(id: Long, folder: String) = action { library.moveRecord(id, folder) }
+    fun move(ids: List<Long>, folder: String, onComplete: (Boolean) -> Unit) =
+        action(onComplete = onComplete) { library.moveRecords(ids, folder) }
     fun recordInto(folder: String) = action(refresh = false) { library.useRecordingFolder(folder) }
     fun dismissError() { error = "" }
 }
 
 @Composable
+fun LibraryStorageSettings(onChanged: () -> Unit = {}) {
+    if (LocalInspectionMode.current) {
+        PreferenceRow(stringResource(R.string.settings_storage_folder), value = stringResource(R.string.settings_storage_internal), icon = R.drawable.ic_folder_open)
+        return
+    }
+    val vm: LibraryViewModel = hiltViewModel()
+    val snapshot by vm.library.snapshot.collectAsState()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let(vm::chooseRoot) }
+    var showFolders by remember { mutableStateOf(false) }
+    LaunchedEffect(snapshot.revision) { onChanged() }
+    PreferenceSegments(stringResource(R.string.settings_storage), snapshot.externalMode, listOf(
+        PreferenceOption(false, stringResource(R.string.settings_storage_internal)),
+        PreferenceOption(true, stringResource(R.string.settings_storage_external))), enabled = !snapshot.busy,
+        onSelect = { external -> if (external && snapshot.rootUri.isBlank()) picker.launch(null) else vm.setMode(external) })
+    val target = snapshot.folders.firstOrNull { it.uri == snapshot.recordingFolder }
+    val value = if (snapshot.externalMode) target?.let(::folderLabel)
+        ?: rootLabel(snapshot.recordingFolder.ifEmpty { snapshot.rootUri }) else stringResource(R.string.settings_storage_internal)
+    PreferenceRow(stringResource(R.string.settings_storage_folder), value = value, icon = R.drawable.ic_folder_open,
+        enabled = !snapshot.busy, onClick = if (snapshot.externalMode) ({ showFolders = true }) else null)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(onClick = { picker.launch(null) }, enabled = !snapshot.busy) { Text(stringResource(R.string.library_choose)) }
+        TextButton(onClick = vm::refresh, enabled = !snapshot.busy) { Text(stringResource(R.string.library_refresh)) }
+    }
+    if (snapshot.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+    if (snapshot.message.isNotBlank()) Text(snapshot.message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall)
+    if (showFolders) FolderDialog(vm, snapshot.recordingFolder.ifBlank { snapshot.rootUri },
+        onDismiss = { showFolders = false }, onSelect = { vm.recordInto(it); showFolders = false })
+    if (vm.error.isNotBlank()) AlertDialog(onDismissRequest = vm::dismissError, text = { Text(vm.error) },
+        confirmButton = { TextButton(onClick = vm::dismissError) { Text(stringResource(R.string.library_done)) } })
+}
+
+@Composable
 fun LibraryControls(settings: Boolean = false, onChanged: () -> Unit = {}) {
+    if (settings) { LibraryStorageSettings(onChanged); return }
     if (LocalInspectionMode.current) return
     val vm: LibraryViewModel = hiltViewModel()
     val snapshot by vm.library.snapshot.collectAsState()
     val folder by vm.library.selectedFolder.collectAsState()
     val pending by vm.library.pendingOnly.collectAsState()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri?.let(vm::chooseRoot)
-    }
     var showTree by remember { mutableStateOf(false) }
     LaunchedEffect(snapshot.revision, folder, pending) { onChanged() }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        if (settings) {
-            Text(stringResource(R.string.library_title), style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !snapshot.externalMode, onClick = { vm.setMode(false) },
-                    label = { Text(stringResource(R.string.library_private)) })
-                FilterChip(selected = snapshot.externalMode, onClick = {
-                    if (snapshot.rootUri.isEmpty()) picker.launch(null) else vm.setMode(true)
-                }, label = { Text(stringResource(R.string.library_external)) })
-            }
-            Text(stringResource(R.string.library_storage_help), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { picker.launch(null) }) { Text(stringResource(R.string.library_choose)) }
-        }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!settings) {
-                FilterChip(selected = folder == null && !pending, onClick = { vm.selectFolder(null) },
-                    label = { Text(stringResource(R.string.library_all)) })
-                FilterChip(selected = folder == "" && !pending, onClick = { vm.selectFolder("") },
-                    label = { Text(stringResource(R.string.library_private)) })
-                FilterChip(selected = pending, onClick = {
-                    vm.library.selectedFolder.value = null
-                    vm.library.pendingOnly.value = !pending
-                }, label = { Text(stringResource(R.string.library_pending)) })
-            }
+            FilterChip(selected = folder == null && !pending, onClick = { vm.selectFolder(null) }, label = { Text(stringResource(R.string.library_all)) })
+            FilterChip(selected = folder == "" && !pending, onClick = { vm.selectFolder("") }, label = { Text(stringResource(R.string.library_private)) })
+            FilterChip(selected = pending, onClick = { vm.library.selectedFolder.value = null; vm.library.pendingOnly.value = !pending },
+                label = { Text(stringResource(R.string.library_pending)) })
             TextButton(onClick = { showTree = true }, enabled = snapshot.folders.isNotEmpty()) {
-                Icon(Icons.Default.Folder, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.library_new_folder))
+                Icon(Icons.Default.Folder, null, Modifier.size(18.dp)); Text(stringResource(R.string.library_new_folder))
             }
             TextButton(onClick = vm::refresh, enabled = !snapshot.busy) { Text(stringResource(R.string.library_refresh)) }
         }
-        if (snapshot.externalMode) {
-            val target = snapshot.folders.firstOrNull { it.uri == snapshot.recordingFolder }
-            Text(stringResource(R.string.library_target, target?.let(::folderLabel) ?: rootLabel(snapshot.recordingFolder.ifEmpty { snapshot.rootUri })),
-                style = MaterialTheme.typography.bodySmall)
-        } else {
-            Text(stringResource(R.string.library_target, stringResource(R.string.library_private)),
-                style = MaterialTheme.typography.bodySmall)
-        }
-        val current = snapshot.folders.firstOrNull { it.uri == folder }
-        if (current != null) {
-            Text(folderLabel(current), style = MaterialTheme.typography.bodyMedium)
-        }
-        if (snapshot.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (snapshot.message.isNotEmpty()) Text(snapshot.message, color = MaterialTheme.colorScheme.error,
+        val target = snapshot.folders.firstOrNull { it.uri == snapshot.recordingFolder }
+        Text(stringResource(R.string.library_target, if (snapshot.externalMode) target?.let(::folderLabel)
+            ?: rootLabel(snapshot.recordingFolder.ifEmpty { snapshot.rootUri }) else stringResource(R.string.library_private)),
             style = MaterialTheme.typography.bodySmall)
+        snapshot.folders.firstOrNull { it.uri == folder }?.let { Text(folderLabel(it), style = MaterialTheme.typography.bodyMedium) }
+        if (snapshot.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (snapshot.message.isNotEmpty()) Text(snapshot.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
     if (showTree) FolderDialog(vm, folder?.takeIf { it.isNotEmpty() } ?: snapshot.recordingFolder, createOnly = true,
         onDismiss = { showTree = false }, onSelect = {})
-    if (vm.error.isNotEmpty()) AlertDialog(onDismissRequest = vm::dismissError,
-        text = { Text(vm.error) }, confirmButton = {
-            TextButton(onClick = vm::dismissError) { Text(stringResource(R.string.library_done)) }
-        })
+    if (vm.error.isNotEmpty()) AlertDialog(onDismissRequest = vm::dismissError, text = { Text(vm.error) },
+        confirmButton = { TextButton(onClick = vm::dismissError) { Text(stringResource(R.string.library_done)) } })
 }
 
 @Composable
@@ -186,12 +194,12 @@ fun LibraryRecordStatus(recordId: Long) {
 }
 
 @Composable
-fun LibraryMoveRecordDialog(recordId: Long, onDismiss: () -> Unit) {
+fun LibraryMoveRecordsDialog(recordIds: List<Long>, onDismiss: () -> Unit, onMoved: () -> Unit) {
     val vm: LibraryViewModel = hiltViewModel()
     val snapshot by vm.library.snapshot.collectAsState()
-    FolderDialog(vm, snapshot.entries[recordId]?.folderUri ?: snapshot.recordingFolder,
+    FolderDialog(vm, recordIds.singleOrNull()?.let { snapshot.entries[it]?.folderUri } ?: snapshot.recordingFolder,
         moving = true, onDismiss = onDismiss) {
-        vm.move(recordId, it)
+        vm.move(recordIds, it) { success -> if (success) onMoved() }
         onDismiss()
     }
 }
@@ -264,6 +272,11 @@ private fun FolderDialog(
                                     Icon(if (key in expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.ArrowRight,
                                         stringResource(R.string.library_expand))
                                 }
+                                val isRecordingFolder = snapshot.externalMode && folder.uri == snapshot.recordingFolder
+                                Icon(if (isRecordingFolder) Icons.Default.FolderSpecial else Icons.Default.Folder,
+                                    contentDescription = if (isRecordingFolder) stringResource(R.string.library_recording_folder) else null,
+                                    tint = if (isRecordingFolder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp))
                                 Text(if (folder.path.isEmpty()) rootLabel(folder.rootUri) else folder.path.substringAfterLast('/'),
                                     modifier = Modifier.weight(1f).padding(vertical = 12.dp, horizontal = 4.dp))
                             }
@@ -302,5 +315,5 @@ private fun FolderDialog(
     )
 }
 
-internal fun rootLabel(root: String): String = Uri.decode(Uri.parse(root).lastPathSegment.orEmpty()).substringAfter(':').ifEmpty { "Recordings" }
+internal fun rootLabel(root: String): String = Uri.decode(root.toUri().lastPathSegment.orEmpty()).substringAfter(':').ifEmpty { "Recordings" }
 private fun folderLabel(folder: LibraryFolder) = listOf(rootLabel(folder.rootUri), folder.path).filter { it.isNotEmpty() }.joinToString(" / ")

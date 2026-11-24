@@ -2,7 +2,7 @@
 
 # Golos
 
-Record, play and organize audio on Android.
+Record, edit and transcribe audio on Android.
 
 **Next beta · development sources** · Android 8.0 or later (API 26).
 
@@ -13,6 +13,8 @@ by Dmytro Ponomarenko.
 
 - Record audio and browse a folder-based recording library.
 - Play recordings with a waveform and playback controls.
+- Trim and split recordings, preview edits, and import audio.
+- Transcribe recordings on the device with GigaAM or Parakeet.
 
 The native runtime and model variants target the next beta. Published alpha APKs do not contain speech models.
 | APK | Model | Model weights | Model license |

@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.app.browser;
 
+import androidx.recyclerview.widget.DiffUtil;
+import com.dimowner.audiorecorder.v2.app.components.MutableListUpdates;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
@@ -70,11 +72,13 @@ public class FileBrowserAdapter extends RecyclerView.Adapter<FileBrowserAdapter.
 	}
 
 	public void setData(List<RecordInfo> list) {
-		if (!data.isEmpty()) {
-			data.clear();
-		}
-		data.addAll(list);
-		notifyDataSetChanged();
+        DiffUtil.DiffResult updates = MutableListUpdates.calculate(data, list,
+                (oldRow, newRow) -> java.util.Objects.equals(oldRow.getLocation(), newRow.getLocation()));
+        // Snapshot the input before clearing; callers can pass the current list.
+        java.util.List<RecordInfo> next = new ArrayList<>(list);
+        data.clear();
+        data.addAll(next);
+        updates.dispatchUpdatesTo(this);
 	}
 
 	void removeItem(String path) {
@@ -107,8 +111,9 @@ public class FileBrowserAdapter extends RecyclerView.Adapter<FileBrowserAdapter.
 	}
 
 	void clearData() {
-		data.clear();
-		notifyDataSetChanged();
+        int removed = data.size();
+        data.clear();
+        notifyItemRangeRemoved(0, removed);
 	}
 
 	public List<RecordInfo> getData() {
@@ -175,31 +180,13 @@ public class FileBrowserAdapter extends RecyclerView.Adapter<FileBrowserAdapter.
 	}
 
 	private void updateInformation(TextView view, String format, int sampleRate, long size, long duration) {
-		if (format.equals(AppConstants.FORMAT_3GP)) {
-			view.setText(settingsMapper.formatSize(size) + AppConstants.SEPARATOR
-					+ settingsMapper.convertFormatsToString(format) + AppConstants.SEPARATOR
-					+ settingsMapper.convertSampleRateToString(sampleRate) + AppConstants.SEPARATOR
-					+ TimeUtils.formatTimeIntervalHourMinSec2(duration)
-			);
-		} else {
-			switch (format) {
-				case AppConstants.FORMAT_M4A:
-				case AppConstants.FORMAT_WAV:
-					view.setText(settingsMapper.formatSize(size) + AppConstants.SEPARATOR
-							+ settingsMapper.convertFormatsToString(format) + AppConstants.SEPARATOR
-							+ settingsMapper.convertSampleRateToString(sampleRate) + AppConstants.SEPARATOR
-							+ TimeUtils.formatTimeIntervalHourMinSec2(duration)
-					);
-					break;
-				default:
-					view.setText(settingsMapper.formatSize(size) + AppConstants.SEPARATOR
-							+ format + AppConstants.SEPARATOR
-							+ settingsMapper.convertSampleRateToString(sampleRate) + AppConstants.SEPARATOR
-							+ TimeUtils.formatTimeIntervalHourMinSec2(duration)
-					);
-			}
-		}
-	}
+        String displayFormat = format.equals(AppConstants.FORMAT_3GP)
+                || format.equals(AppConstants.FORMAT_M4A) || format.equals(AppConstants.FORMAT_WAV)
+                ? settingsMapper.convertFormatsToString(format) : format;
+        view.setText(view.getContext().getString(R.string.record_information_duration,
+                settingsMapper.formatSize(size), displayFormat,
+                settingsMapper.convertSampleRateToString(sampleRate), TimeUtils.formatTimeIntervalHourMinSec2(duration)));
+    }
 
 	public void setOnItemClickListener(OnItemClickListener onItemClickListener) {
 		this.onItemClickListener = onItemClickListener;

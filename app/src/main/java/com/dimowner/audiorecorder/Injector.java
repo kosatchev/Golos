@@ -78,6 +78,7 @@ public class Injector {
 	private TrashContract.UserActionsListener trashPresenter;
 	private SetupContract.UserActionsListener setupPresenter;
 
+	@androidx.annotation.OptIn(markerClass = kotlinx.coroutines.ExperimentalCoroutinesApi.class)
 	private MoveRecordsViewModel moveRecordsViewModel;
 
 	private AudioPlayerNew audioPlayer = null;

@@ -217,7 +217,7 @@ class TransparentRecordingActivity : Activity() {
     }
 
     private fun checkRecordPermission2(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        run {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(
                     arrayOf(Manifest.permission.RECORD_AUDIO),
@@ -231,7 +231,7 @@ class TransparentRecordingActivity : Activity() {
 
     private fun checkStoragePermission2(): Boolean {
         if (prefs.isStoreDirPublic) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            run {
                 if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                     AndroidUtils.showDialog(
                         this, R.string.warning, R.string.need_write_permission,

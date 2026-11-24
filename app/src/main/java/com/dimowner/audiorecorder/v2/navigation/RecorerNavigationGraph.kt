@@ -104,7 +104,34 @@ fun RecorderNavigationGraph(
                 },
                 uiState = homeViewModel.state.value,
                 event = homeViewModel.event,
-                onAction = { homeViewModel.onAction(it) }
+                onAction = { homeViewModel.onAction(it) },
+                showAudioEditorScreen = { path, position ->
+                    if (entry.isResumed()) {
+                        homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)
+                        navController.navigateFrom(entry,
+                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(path)}&position=$position")
+                    }
+                },
+            )
+        }
+        composable("${Routes.AUDIO_EDITOR_SCREEN}?path={path}&position={position}", arguments = listOf(
+            navArgument("path") { type = NavType.StringType },
+            navArgument("position") { type = NavType.LongType; defaultValue = 0L },
+        )) { entry ->
+            com.dimowner.audiorecorder.v2.app.editor.AudioEditorRoute(
+                onBack = { position ->
+                    if (entry.isResumed()) {
+                        if (navController.previousBackStackEntry?.destination?.route == Routes.HOME_SCREEN ||
+                            homeViewModel.state.value.recordPath == entry.arguments?.getString("path")) {
+                            homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.SeekToTime(position))
+                        }
+                        navController.popBackStackFrom(entry)
+                    }
+                },
+                onSaved = {
+                    homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.ReloadEditedRecord)
+                    navController.popBackStackFrom(entry)
+                },
             )
         }
         composable(Routes.RECORDS_SCREEN) { entry ->
@@ -126,7 +153,14 @@ fun RecorderNavigationGraph(
                     recordsViewModel.onAction(it)
                 },
                 uiHomeState = homeViewModel.state.value,
-                onHomeAction = { homeViewModel.onAction(it) }
+                onHomeAction = { homeViewModel.onAction(it) },
+                showAudioEditorScreen = { path, position ->
+                    if (entry.isResumed()) {
+                        homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)
+                        navController.navigateFrom(entry,
+                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(path)}&position=$position")
+                    }
+                },
             )
         }
         composable(Routes.DELETED_RECORDS_SCREEN) { entry ->

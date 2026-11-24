@@ -309,7 +309,10 @@ abstract class MediaRecorderBase(
         // has a lot to flush or the media server is busy. This method is reached from the main
         // thread (the stop button and the notification action), so the blocking part runs on the
         // recorder scope instead; everything the caller observes has already been reset above.
+        // Acquire before dispatch: capture can end while this job is waiting for its thread.
+        val finalizationLease = recordingFinalizationLease(applicationContext)
         coroutineScope.launch(stopDispatcher) { finishStop(recorder, completionEvent) }
+            .invokeOnCompletion { finalizationLease.close() }
         return true
     }
 

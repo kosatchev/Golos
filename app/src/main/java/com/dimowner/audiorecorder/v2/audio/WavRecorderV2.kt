@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.audio
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import com.dimowner.audiorecorder.AppConstants.RECORDING_VISUALIZATION_INTERVAL_NEW
@@ -22,6 +23,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.Timer
 import java.util.TimerTask
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,6 +43,7 @@ private const val MAX_WAV_DATA_BYTES = 2_147_000_000L
 @Singleton
 class WavRecorderV2 @Inject constructor(
     private val coroutineScope: CoroutineScope,
+    @ApplicationContext private val applicationContext: Context,
 ) : RecorderV2 {
 
     private var audioRecord: AudioRecord? = null
@@ -191,6 +194,8 @@ class WavRecorderV2 @Inject constructor(
             var maxDurationReached = false
             var failed = false
 
+            var finalizationLease: java.io.Closeable? = null
+            coroutineContext[Job]!!.invokeOnCompletion { finalizationLease?.close() }
             try {
                 fos = FileOutputStream(outputFile, true) // append after the placeholder header
                 while (isActive && _isRecording && currentRun === run) {
@@ -258,6 +263,7 @@ class WavRecorderV2 @Inject constructor(
                 Timber.e(e, "Error writing PCM data")
                 failed = true
             } finally {
+                finalizationLease = recordingFinalizationLease(applicationContext)
                 try {
                     fos?.close()
                 } catch (e: IOException) {

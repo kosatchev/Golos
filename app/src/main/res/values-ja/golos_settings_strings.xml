@@ -1,4 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_recording">録音</string>
+    <string name="settings_files">ファイル</string>
+    <string name="settings_appearance">表示と動作</string>
+    <string name="settings_maintenance">メンテナンス</string>
+    <string name="settings_start">アプリの使用を開始</string>
+    <string name="settings_restore_recording">推奨の録音設定に戻す</string>
+    <string name="settings_not_set">未設定</string>
+    <string name="settings_hours">時間</string>
+    <string name="settings_minutes">分</string>
+    <string name="settings_duration_invalid">時間：0〜23、分：0〜59。録音時間は1分以上にしてください。</string>
+    <string name="settings_storage">保存先</string>
+    <string name="settings_storage_folder">録音フォルダ</string>
+    <string name="settings_storage_internal">アプリ内</string>
+    <string name="settings_storage_external">選択したフォルダ</string>
+    <string name="settings_source_default">Androidが音声ソースを選択します。</string>
+    <string name="settings_source_mic">端末のマイクまたは接続したヘッドセットで録音します。</string>
+    <string name="settings_source_voice">音声通信用の処理です。結果は端末によって異なります。</string>
+    <string name="settings_source_raw">端末が対応している場合、処理せずに録音します。</string>
+    <string name="settings_source_system">キャプチャを許可している他のアプリの音声です。録音前にAndroidが許可を求めます。</string>
+    <string name="settings_duration_limit">録音時間の上限</string>
+    <string name="settings_name_count">連番</string>
+    <string name="settings_name_date">日時</string>
+    <string name="settings_name_us">日付：米国形式</string>
+    <string name="settings_name_iso">日付：ISO形式</string>
+    <string name="settings_name_long">日付：長い形式</string>
+    <string name="settings_name_timestamp">タイムスタンプ</string>
+    <string name="settings_name_custom">カスタムテンプレート</string>
     <string name="player_repeat">録音をループ再生</string>
     <string name="player_reset_ab">A–Bをリセット</string>
 </resources>

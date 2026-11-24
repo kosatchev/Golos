@@ -36,7 +36,8 @@ import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.window.OnBackInvokedCallback;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.AppConstants;
@@ -59,7 +60,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import timber.log.Timber;
 
-public class SettingsActivity extends Activity implements SettingsContract.View, View.OnClickListener {
+public class SettingsActivity extends ComponentActivity implements SettingsContract.View, View.OnClickListener {
 
 	private TextView txtTotalDuration;
 	private TextView txtRecordsCount;
@@ -110,7 +111,6 @@ public class SettingsActivity extends Activity implements SettingsContract.View,
 	private String[] recChannels;
 	private String[] recChannelsKeys;
 
-	private OnBackInvokedCallback backInvokedCallback;
 
 	public static Intent getStartIntent(Context context) {
 		Intent intent = new Intent(context, SettingsActivity.class);
@@ -127,13 +127,12 @@ public class SettingsActivity extends Activity implements SettingsContract.View,
 
 		AndroidUtils.applyWindowInsets(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			backInvokedCallback = () -> {
+		getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+			@Override public void handleOnBackPressed() {
                 ARApplication.getInjector().releaseSettingsPresenter();
                 finish();
-            };
-			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, backInvokedCallback);
-		}
+			}
+		});
 
 		btnView = findViewById(R.id.btnView);
 
@@ -252,7 +251,7 @@ public class SettingsActivity extends Activity implements SettingsContract.View,
 						getResources().getDimension(R.dimen.spacing_normal)
 				)
 		);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			btnTryNewApp.setForeground(
 					RippleUtils.createRippleMaskShape(
 							ContextCompat.getColor(getApplicationContext(), R.color.white_transparent_80),
@@ -267,7 +266,7 @@ public class SettingsActivity extends Activity implements SettingsContract.View,
 						getResources().getDimension(R.dimen.spacing_normal)
 				)
 		);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+		{
 			btnReset.setForeground(
 					RippleUtils.createRippleMaskShape(
 							ContextCompat.getColor(getApplicationContext(), R.color.white_transparent_80),
@@ -363,9 +362,6 @@ public class SettingsActivity extends Activity implements SettingsContract.View,
 	protected void onDestroy() {
 		super.onDestroy();
 		colorMap.removeOnThemeColorChangeListener(onThemeColorChangeListener);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
-		}
 	}
 
 	@SuppressLint("UnsafeOptInUsageWarning")
@@ -402,11 +398,6 @@ public class SettingsActivity extends Activity implements SettingsContract.View,
 		finish();
 	}
 
-	@Override
-	public void onBackPressed() {
-		super.onBackPressed();
-		ARApplication.getInjector().releaseSettingsPresenter();
-	}
 
 	public void rateApp() {
 		try {
