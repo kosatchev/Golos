@@ -155,9 +155,32 @@ static double difference(const std::string & a, const std::string & b) {
     return double(previous.back()) / std::max<size_t>(1, x.size());
 }
 
+static void checkTimings(Resources & r, const std::vector<float> & input) {
+    transcribe_run_params params;
+    transcribe_run_params_init(&params);
+    params.timestamps = TRANSCRIBE_TIMESTAMPS_TOKEN;
+    const auto status = transcribe_run(r.session, input.data(), static_cast<int>(input.size()), &params);
+    require(status == TRANSCRIBE_OK, transcribe_status_string(status));
+    const int count = transcribe_n_tokens(r.session);
+    require(count > 0, "No token timestamps returned for speech fixture");
+    int64_t previous = 0;
+    for (int i = 0; i < count; ++i) {
+        transcribe_token token;
+        transcribe_token_init(&token);
+        require(transcribe_get_token(r.session, i, &token) == TRANSCRIBE_OK, "Cannot read token");
+        require(token.text != nullptr && token.text[0] != 0, "Empty speech token");
+        require(token.t0_ms >= previous && token.t1_ms >= token.t0_ms, "Invalid token time order");
+        require(token.t1_ms <= static_cast<int64_t>(input.size()) / 16 + 1000, "Token time outside audio");
+        previous = token.t0_ms;
+    }
+    require(previous > 0, "Token times never advanced");
+    std::cout << "TIMESTAMPS tokens=" << count << " last_start_ms=" << previous << " OK" << std::endl;
+}
+
 int main(int argc, char ** argv) {
     try {
-        require(argc == 4, "Usage: recorder-native-check model.gguf english.wav russian.wav");
+        require(argc == 4 || (argc == 5 && std::string(argv[4]) == "--timings-only"),
+                "Usage: recorder-native-check model.gguf english.wav russian.wav [--timings-only]");
         const auto                   english = wav(argv[2]), russian = wav(argv[3]);
         Resources                    r;
         transcribe_model_load_params load;
@@ -168,6 +191,7 @@ int main(int argc, char ** argv) {
         require(status == TRANSCRIBE_OK, transcribe_status_string(status));
         std::cout << "LOAD seconds=" << elapsed(start) << " backend=" << transcribe_model_backend(r.model) << std::endl;
         r.sessionFor(4);
+        if (argc == 5) { checkTimings(r, russian); return 0; }
         const auto englishText = run(r, english), russianText = run(r, russian);
         require(!englishText.empty(), "Empty English transcription");
         require(russianText.find("\xd0") != std::string::npos || russianText.find("\xd1") != std::string::npos,

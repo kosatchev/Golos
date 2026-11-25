@@ -89,6 +89,8 @@ class TranscriptionRepository @Inject constructor(
             if (attempt == startupAttempt.get() && !serviceReady.value && hasPending()) startFailed(IllegalStateException("No foreground service acknowledgement within 15 seconds"))
         }
     }
+    fun observeTranscript(id: Long): Flow<Transcript?> = dao.observe(id)
+    fun readTimed(id: Long): TimedTranscript? = library.readTimedTranscript(id)
     fun read(id: Long): String = library.readTranscript(id)
     suspend fun retryFile(id: Long, replaceExisting: String? = null) = library.saveTranscriptFile(id, replaceExisting)
     suspend fun keepExistingFile(id: Long, path: String) = library.keepExistingTranscriptFile(id, path)
@@ -126,8 +128,20 @@ class TranscriptionRepository @Inject constructor(
             if (dao.start(request.recordId, hash, model.id) == 0) return
             val started = dao.get(request.recordId) ?: return
             var completed = started.completedSamples
-            val speedMeter = RecognitionSpeedMeter(completed, android.os.SystemClock::elapsedRealtimeNanos)
             var text = started.text
+            var aligned = started.alignmentJson.takeIf { it.isNotBlank() }?.let {
+                TimedTranscript.decode(it).copy(tokens = dao.tokenRows(request.recordId).map { row -> row.token() })
+            }
+            if (aligned == null) dao.deleteTokens(request.recordId)
+            if (engine.supportsTimings && completed > (aligned?.completedSamples ?: 0)) {
+                // A cancelled native window may have emitted text before its token snapshot.
+                // Rewind only that unfinished window, preserving the previous aligned prefix.
+                completed = aligned?.completedSamples ?: 0
+                text = aligned?.text.orEmpty()
+                if (dao.checkpoint(request.recordId, text, completed, (completed.toDouble() / (record.duration * 16).coerceAtLeast(1) * 100).toInt()) == 0) throw CancellationException()
+            }
+            val alignedTokens = aligned?.tokens.orEmpty().toMutableList()
+            val speedMeter = RecognitionSpeedMeter(completed, android.os.SystemClock::elapsedRealtimeNanos)
             val total = (record.duration.toDouble() * 16).toLong().coerceAtLeast(1)
             diagnostics.event("record=${request.recordId}: loading model")
             val modelAt = android.os.SystemClock.elapsedRealtime()
@@ -158,11 +172,28 @@ class TranscriptionRepository @Inject constructor(
                         speedMeter.beginChunk()
                     }
                 }
-                val consumed = if (pcm.none { kotlin.math.abs(it) > 0.0001f }) {
+                val silent = pcm.none { kotlin.math.abs(it) > 0.0001f }
+                val consumed = if (silent) {
                     commit(pcm.size, ""); pcm.size
                 } else engine.transcribe(pcm, cancellation, final, commit)
                 check()
                 require(completed == base + consumed) { "Native engine did not commit the complete buffer" }
+                if (!silent) engine.timedText()?.let { finalText ->
+                    text = listOf(prefix, finalText.trim()).filter { it.isNotBlank() }.joinToString("\n")
+                    if (dao.checkpoint(request.recordId, text, completed, (completed.toDouble() / total * 100).toInt().coerceIn(0, 99)) == 0) throw CancellationException()
+                }
+                val tokenOffset = alignedTokens.size
+                val newTokens = if (silent) emptyList() else engine.timedTokens().map { token ->
+                    token.copy(startMs = (base / 16 + token.startMs).coerceAtMost(record.duration),
+                        endMs = (base / 16 + token.endMs).coerceAtMost(record.duration))
+                }
+                alignedTokens += newTokens
+                aligned = TimedTranscript(text = text, sourceHash = hash, durationMs = record.duration,
+                    engineId = model.id, completedSamples = completed, tokens = alignedTokens.toList()).validated()
+                database.runInTransaction {
+                    if (dao.alignment(request.recordId, aligned!!.metadataJson()) == 0) throw CancellationException()
+                    dao.insertTokens(newTokens.rows(request.recordId, tokenOffset))
+                }
                 diagnostics.event("record=${request.recordId}: ${model.displayName} finished buffer after ${android.os.SystemClock.elapsedRealtime() - inferenceAt} ms")
                 consumed
             }

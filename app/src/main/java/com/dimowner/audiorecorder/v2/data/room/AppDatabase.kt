@@ -25,6 +25,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.dimowner.audiorecorder.v2.library.LibraryDao
 import com.dimowner.audiorecorder.v2.library.LibraryEntry
 import com.dimowner.audiorecorder.v2.transcription.Transcript
+import com.dimowner.audiorecorder.v2.transcription.TranscriptToken
 import com.dimowner.audiorecorder.v2.transcription.TranscriptDao
 import com.dimowner.audiorecorder.v2.editing.EditOrigin
 import com.dimowner.audiorecorder.v2.editing.EditJob
@@ -83,7 +84,19 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
-@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, EditOrigin::class, EditJob::class], version = 6, exportSchema = false)
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transcripts ADD COLUMN alignmentJson TEXT NOT NULL DEFAULT ''")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS transcript_tokens (
+            recordId INTEGER NOT NULL, position INTEGER NOT NULL, tokenId INTEGER NOT NULL,
+            text TEXT NOT NULL, startMs INTEGER NOT NULL, endMs INTEGER NOT NULL,
+            PRIMARY KEY(recordId, position),
+            FOREIGN KEY(recordId) REFERENCES transcripts(recordId) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""")
+    }
+}
+
+@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, EditOrigin::class, EditJob::class], version = 7, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun recordDao(): RecordDao
@@ -102,7 +115,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                 INSTANCE = instance
                 instance

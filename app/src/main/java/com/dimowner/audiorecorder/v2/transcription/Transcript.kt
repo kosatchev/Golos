@@ -14,6 +14,7 @@ data class Transcript(
     val progress: Int = 0,
     val completedSamples: Long = 0,
     val text: String = "",
+    @ColumnInfo(defaultValue = "''") val alignmentJson: String = "",
     val sourceHash: String = "",
     val sidecarPath: String = "",
     val previousSidecarPath: String = "",
@@ -35,6 +36,17 @@ data class Transcript(
     }
 }
 
+/** Separate rows keep long transcripts below Android's CursorWindow per-row limit. */
+@Entity(tableName = "transcript_tokens", primaryKeys = ["recordId", "position"], foreignKeys = [ForeignKey(
+    entity = Transcript::class, parentColumns = ["recordId"], childColumns = ["recordId"], onDelete = ForeignKey.CASCADE)])
+data class TranscriptToken(val recordId: Long, val position: Int, val tokenId: Int, val text: String,
+    val startMs: Long, val endMs: Long) {
+    fun token() = SpeechToken(tokenId, text, startMs, endMs)
+}
+fun List<SpeechToken>.rows(recordId: Long, offset: Int = 0) = mapIndexed { index, token ->
+    TranscriptToken(recordId, offset + index, token.id, token.text, token.startMs, token.endMs)
+}
+
 data class TranscriptStatus(
     val recordId: Long, val state: String, val language: String, val progress: Int,
     val error: String, val fileError: String, val batch: Long, val phase: String = "preparing", val audioDurationMs: Long = 0, val hasText: Boolean = false, val textPath: String = "",
@@ -44,15 +56,22 @@ data class TranscriptStatus(
 
 @Dao
 interface TranscriptDao {
+    @Query("SELECT * FROM transcript_tokens WHERE recordId = :id ORDER BY position")
+    fun tokenRows(id: Long): List<TranscriptToken>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertTokens(tokens: List<TranscriptToken>)
+    @Query("DELETE FROM transcript_tokens WHERE recordId = :id") fun deleteTokens(id: Long)
     @Query("DELETE FROM transcripts WHERE recordId = :id") fun delete(id: Long)
     @Query("SELECT recordId, state, language, progress, error, fileError, batch, phase, audioDurationMs, (text != '' OR sidecarPath != '' OR previousSidecarPath != '') AS hasText, sidecarPath AS textPath FROM transcripts")
     fun observeStatuses(): Flow<List<TranscriptStatus>>
     @Query("SELECT * FROM transcripts WHERE recordId = :id") fun get(id: Long): Transcript?
+    @Query("SELECT * FROM transcripts WHERE recordId = :id") fun observe(id: Long): Flow<Transcript?>
+    @Query("UPDATE transcripts SET alignmentJson = :json WHERE recordId = :id AND state = 'running'")
+    fun alignment(id: Long, json: String): Int
     @Query("SELECT * FROM transcripts WHERE state = 'done'") fun finished(): List<Transcript>
     @Query("SELECT * FROM transcripts WHERE state IN ('queued', 'running') ORDER BY batch, recordId") fun pending(): List<Transcript>
     @Upsert fun save(transcript: Transcript)
     @Update fun update(transcript: Transcript): Int
-    @Query("UPDATE transcripts SET state = 'running', text = CASE WHEN sourceHash = :hash AND engineId = :engine THEN text ELSE '' END, completedSamples = CASE WHEN sourceHash = :hash AND engineId = :engine THEN completedSamples ELSE 0 END, progress = CASE WHEN sourceHash = :hash AND engineId = :engine THEN progress ELSE 0 END, sourceHash = :hash, engineId = :engine, error = '' WHERE recordId = :id AND state = 'queued'")
+    @Query("UPDATE transcripts SET state = 'running', text = CASE WHEN sourceHash = :hash AND engineId = :engine THEN text ELSE '' END, completedSamples = CASE WHEN sourceHash = :hash AND engineId = :engine THEN completedSamples ELSE 0 END, progress = CASE WHEN sourceHash = :hash AND engineId = :engine THEN progress ELSE 0 END, alignmentJson = CASE WHEN sourceHash = :hash AND engineId = :engine THEN alignmentJson ELSE '' END, sourceHash = :hash, engineId = :engine, error = '' WHERE recordId = :id AND state = 'queued'")
     fun start(id: Long, hash: String, engine: String = RecognitionModel.bundled.id): Int
     @Query("UPDATE transcripts SET text = :text, completedSamples = :samples, progress = :progress WHERE recordId = :id AND state = 'running'")
     fun checkpoint(id: Long, text: String, samples: Long, progress: Int): Int

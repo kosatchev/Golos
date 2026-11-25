@@ -64,6 +64,37 @@ class SafTranscriptFilesTest {
 
     @After fun close() { db.close() }
 
+    private fun document(): TimedTranscript {
+        val audio = File(category, "speech.wav")
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(audio.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        return TimedTranscript(text="Привет", sourceHash=hash, durationMs=1000, engineId="test",
+            completedSamples=16000, tokens=listOf(SpeechToken(1,"▁Привет",100,140)))
+    }
+    @Test fun structuredTranscriptReadsThroughAnOpaqueDocumentId() {
+        val doc=document()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text=doc.text,
+            sourceHash=doc.sourceHash, alignmentJson=doc.encode()))
+        files.ensure(id)
+        assertTrue(db.transcriptDao().get(id)!!.sidecarPath.endsWith("opaque-subtitle"))
+        assertFalse(File(category,"speech.txt").exists())
+        assertEquals(doc,TimedTranscript.decode(File(category,"speech.golos.json").readText()))
+        assertEquals("Привет",files.read(id))
+        assertEquals(doc,files.readTimed(id))
+    }
+    @Test fun structuredTranscriptDiscoveryRestoresTokensAndChecksAudioIdentity() {
+        val doc=document()
+        File(category,"speech.golos.json").writeText(doc.encode())
+        db.transcriptDao().delete(id)
+        assertTrue(files.discover(id,"speech.wav",SafStorage(context).children(uri("root/category"))))
+        assertEquals(doc,files.readTimed(id))
+        assertEquals(1,db.transcriptDao().tokenRows(id).size)
+        db.transcriptDao().delete(id)
+        File(category,"speech.golos.json").writeText(doc.copy(sourceHash="a".repeat(64)).encode())
+        assertFalse(files.discover(id,"speech.wav",SafStorage(context).children(uri("root/category"))))
+        assertNull(db.transcriptDao().get(id))
+    }
+
     @Test fun writesUtf8BesideAudioInTheSelectedAndroidFolder() {
         files.ensure(id)
         assertEquals("Привет, мир!", File(category, "speech.txt").readText())
@@ -179,11 +210,19 @@ class SafTranscriptFilesTest {
 
     class FilesProvider : DocumentsProvider() {
         lateinit var root: File
-        private fun file(id: String) = if (id == "root") root else File(root, id.removePrefix("root/"))
-        private fun id(file: File) = if (file == root) "root" else "root/" + file.relativeTo(root).invariantSeparatorsPath
+        private fun file(id: String) = when (id) {
+            "root" -> root
+            "opaque-subtitle" -> File(root,"category/speech.golos.json")
+            else -> File(root,id.removePrefix("root/"))
+        }
+        private fun id(file: File) = if (file.name.endsWith(".golos.json")) "opaque-subtitle"
+            else if (file == root) "root" else "root/" + file.relativeTo(root).invariantSeparatorsPath
         override fun onCreate() = true
-        override fun isChildDocument(parentDocumentId: String, documentId: String) =
-            documentId == parentDocumentId || documentId.startsWith("$parentDocumentId/")
+        override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
+            val parent = file(parentDocumentId).canonicalPath
+            val child = file(documentId).canonicalPath
+            return child == parent || child.startsWith(parent + File.separator)
+        }
         override fun queryRoots(projection: Array<out String>?) = MatrixCursor(projection ?: arrayOf(DocumentsContract.Root.COLUMN_ROOT_ID))
         override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor = rows(listOf(file(documentId)), projection)
         override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =

@@ -92,7 +92,10 @@ fun RecorderNavigationGraph(
             LaunchedEffect(Unit) {
                 onCheckNotificationPermission()
             }
+            val transcriptVm: com.dimowner.audiorecorder.v2.transcription.TranscriptionViewModel =
+                androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             HomeScreen(
+                transcription = transcriptVm,
                 showRecordsScreen = { navController.navigateFrom(entry, Routes.RECORDS_SCREEN) },
                 showSettingsScreen = { navController.navigateFrom(entry, Routes.SETTINGS_SCREEN) },
                 showRecordInfoScreen = { json ->

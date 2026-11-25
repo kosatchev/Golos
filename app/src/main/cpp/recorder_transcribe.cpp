@@ -87,6 +87,16 @@ struct Progress {
         }
     }
 };
+std::string json_string(const char * value) {
+    std::string out = "\"";
+    const char hex[] = "0123456789abcdef";
+    for (const unsigned char * p = reinterpret_cast<const unsigned char *>(value ? value : ""); *p; ++p) {
+        if (*p == '\\' || *p == '"') { out += '\\'; out += static_cast<char>(*p); }
+        else if (*p < 32) { out += "\\u00"; out += hex[*p >> 4]; out += hex[*p & 15]; }
+        else out += static_cast<char>(*p);
+    }
+    return out + "\"";
+}
 }  // namespace
 
 extern "C" JNIEXPORT jlong JNICALL JNI_METHOD(open)(JNIEnv * env, jobject, jstring file, jint threads) {
@@ -220,7 +230,7 @@ JNI_METHOD(transcribe)(JNIEnv * env, jobject, jlong id, jfloatArray input, jbool
 
         transcribe_run_params params;
         transcribe_run_params_init(&params);
-        params.timestamps = TRANSCRIBE_TIMESTAMPS_NONE;
+        params.timestamps = TRANSCRIBE_TIMESTAMPS_TOKEN;
         params.language   = nullptr;
         if (count < 320) {
             if (final) {
@@ -251,4 +261,28 @@ JNI_METHOD(transcribe)(JNIEnv * env, jobject, jlong id, jfloatArray input, jbool
         fail(env, "Parakeet inference failed");
     }
     return -1;
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL JNI_METHOD(tokenData)(JNIEnv * env, jobject, jlong id) {
+    try {
+        auto handle = lookup(id);
+        if (!handle) { fail(env, "Speech model is not open"); return nullptr; }
+        std::lock_guard<std::mutex> guard(handle->compute);
+        std::string json = "{\"text\":" + json_string(transcribe_full_text(handle->session)) + ",\"tokens\":[";
+        const int count = transcribe_n_tokens(handle->session);
+        for (int i = 0; i < count; ++i) {
+            transcribe_token token;
+            transcribe_token_init(&token);
+            if (transcribe_get_token(handle->session, i, &token) != TRANSCRIBE_OK) {
+                fail(env, "Cannot read speech token"); return nullptr;
+            }
+            if (i) json += ',';
+            json += "{\"id\":" + std::to_string(token.id) + ",\"text\":" + json_string(token.text) +
+                ",\"startMs\":" + std::to_string(token.t0_ms) + ",\"endMs\":" + std::to_string(token.t1_ms) + "}";
+        }
+        json += "]}";
+        return bytes(env, json.c_str());
+    } catch (const std::exception & error) { fail(env, error.what()); }
+    catch (...) { fail(env, "Speech token snapshot failed"); }
+    return nullptr;
 }

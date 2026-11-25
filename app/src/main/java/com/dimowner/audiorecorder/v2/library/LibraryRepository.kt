@@ -191,6 +191,7 @@ class LibraryRepository @Inject constructor(
     }
 
     fun readTranscript(id: Long): String = transcriptFiles.read(id)
+    fun readTimedTranscript(id: Long): com.dimowner.audiorecorder.v2.transcription.TimedTranscript? = transcriptFiles.readTimed(id)
     suspend fun discoverTranscriptFile(id: Long): Boolean = mutex.withLock {
         if (database.transcriptDao().get(id) != null) return@withLock false
         val record = records.getRecordById(id) ?: return@withLock false
@@ -201,11 +202,12 @@ class LibraryRepository @Inject constructor(
                 transcriptFiles.discover(id, storage.stat(record.path).name, storage.children(entry.folderUri))
             } else {
                 val audio = File(record.path)
-                val txt = File(audio.parentFile, audio.nameWithoutExtension + ".txt")
-                val children = if (txt.isFile) audio.parentFile?.listFiles().orEmpty()
-                    .filter { it.isFile && (SafStorage.supported(it.name) || it.name == txt.name) }
+                val sidecars = listOf(audio.nameWithoutExtension + ".txt", audio.nameWithoutExtension +
+                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.EXTENSION)
+                val children = audio.parentFile?.listFiles().orEmpty()
+                    .filter { it.isFile && (SafStorage.supported(it.name) || sidecars.any { name -> name.equals(it.name, true) }) }
                     .map { LibraryDocument(it.absolutePath, it.name, "", it.length(), it.lastModified()) }
-                    else emptyList()
+
                 transcriptFiles.discover(id, audio.name, children)
             }
         } catch (cancel: CancellationException) { throw cancel

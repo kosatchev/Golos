@@ -90,6 +90,54 @@ class TranscriptPersistenceTest {
         dao.cancelAll()
         assertEquals(Transcript.FAILED, dao.get(id)!!.state)
     }
+    private fun timed(): TimedTranscript {
+        val hash = audio.inputStream().use { java.security.MessageDigest.getInstance("SHA-256").digest(it.readBytes()).joinToString("") { b -> "%02x".format(b) } }
+        return TimedTranscript(text = "Привет", sourceHash = hash, durationMs = 1000,
+            engineId = "test", completedSamples = 16000, tokens = listOf(SpeechToken(7,"▁Привет",100,140)))
+    }
+    private fun saveTimed(doc: TimedTranscript = timed()) {
+        db.transcriptDao().save(Transcript(id, state = Transcript.DONE, text = doc.text,
+            sourceHash = doc.sourceHash, alignmentJson = doc.encode(), audioDurationMs = 1000))
+    }
+    @Test fun canonicalDocumentRenamesWithAudioAndRetainsExactTokens() = runBlocking {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        assertFalse(File(temporary.root, "meeting.txt").exists())
+        assertTrue(library.renameRecord(id, "renamed"))
+        assertFalse(File(temporary.root, "meeting.golos.json").exists())
+        assertEquals(doc, TimedTranscript.decode(File(temporary.root,"renamed.golos.json").readText()))
+        assertEquals(doc, files.readTimed(id))
+    }
+    @Test fun editedDocumentMovesWithAudioWithoutLosingItsChanges() {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val edited = doc.copy(text = "Исправлено")
+        File(temporary.root,"meeting.golos.json").writeText(edited.encode())
+        val target = File(temporary.newFolder("timed-category"), audio.name)
+        assertTrue(audio.renameTo(target)); db.recordDao().updateLocation(id,target.path)
+        files.ensure(id)
+        assertEquals(edited, TimedTranscript.decode(File(target.parentFile,"meeting.golos.json").readText()))
+        assertFalse(File(temporary.root,"meeting.golos.json").exists())
+    }
+    @Test fun upgradingToTimedDocumentKeepsAnExistingLegacyTxt() {
+        completed(); files.ensure(id)
+        val old = db.transcriptDao().get(id)!!
+        val doc = timed()
+        db.transcriptDao().update(old.copy(text=doc.text, sourceHash=doc.sourceHash, alignmentJson=doc.encode()))
+        files.ensure(id)
+        assertTrue(File(temporary.root,"meeting.txt").exists())
+        assertEquals(doc, files.readTimed(id))
+    }
+    @Test fun unrelatedCanonicalDocumentIsNotOverwritten() {
+        val doc=timed(); saveTimed(doc)
+        val unrelated = File(temporary.root,"meeting.golos.json").apply { writeText("user data") }
+        assertThrows(TranscriptFileConflict::class.java) { files.ensure(id) }
+        assertEquals("user data", unrelated.readText())
+    }
+    @Test fun modifiedAudioCannotDisplayTheOldTimedTrack() {
+        saveTimed(); files.ensure(id)
+        audio.writeText("different audio")
+        assertNull(files.readTimed(id))
+    }
+
     @Test fun savesUtf8BesideAudioAndRenamesBothWithoutLosingMetadata() = runBlocking {
         completed(); files.ensure(id)
         assertEquals("Привет, world!", File(temporary.root, "meeting.txt").readText())

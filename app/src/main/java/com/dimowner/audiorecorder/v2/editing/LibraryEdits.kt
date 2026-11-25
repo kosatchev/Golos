@@ -8,6 +8,7 @@ import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
 import com.dimowner.audiorecorder.v2.library.*
 import com.dimowner.audiorecorder.v2.transcription.Transcript
+import com.dimowner.audiorecorder.v2.transcription.rows
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFiles
 import com.google.gson.Gson
 import java.io.File
@@ -146,7 +147,10 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
             require(splitNames.all { SafStorage.validName(it) && it.toByteArray(Charsets.UTF_8).size <= 240 } &&
                 !splitNames[0].equals(splitNames[1], ignoreCase = true))
             val existing = children(parent)
-            val destinations = splitNames + splitNames.map { it.substringBeforeLast('.') + ".txt" }
+            val destinations = splitNames + splitNames.flatMap { name ->
+                listOf(".txt", com.dimowner.audiorecorder.v2.transcription.TimedTranscript.EXTENSION)
+                    .map { name.substringBeforeLast('.') + it }
+            }
             destinations.firstOrNull { name -> existing.any { it.name.equals(name, ignoreCase = true) } }
                 ?.let { throw AudioSplitNameConflict(it) }
         }
@@ -177,8 +181,10 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
                 } else archivedHash = copy(record.path, original, check)
                 val transcript = db.transcriptDao().get(id)
                 val text = if (transcript?.state == Transcript.DONE) {
-                    val local = File(work, "original.txt").apply { writeText(TranscriptFiles(context, db).read(id), Charsets.UTF_8) }
-                    reserve(job, folder, "original.txt", "text/plain").also { copy(local.path, it, check) }
+                    val timed = TranscriptFiles(context, db).readTimed(id)
+                    val name = "original" + if (timed != null) com.dimowner.audiorecorder.v2.transcription.TimedTranscript.EXTENSION else ".txt"
+                    val local = File(work, name).apply { writeText(timed?.encode() ?: TranscriptFiles(context, db).read(id), Charsets.UTF_8) }
+                    reserve(job, folder, name, if (timed != null) "application/json" else "text/plain").also { copy(local.path, it, check) }
                 } else ""
                 val metadata = gson.toJson(record)
                 val local = File(work, "metadata.json").apply { writeText(metadata) }
@@ -250,6 +256,9 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
                 if (external) storage.stat(item.path).name else File(item.path).name } else emptyMap()
             val restoredText = if (action == AudioEditAction.RESTORE && original.text.isNotEmpty())
                 storage.input(original.text).bufferedReader(Charsets.UTF_8).use { it.readText() } else null
+            val restoredTimed = if (restoredText != null && (if (isDocumentPath(original.text)) storage.stat(original.text).name else File(original.text).name)
+                    .endsWith(com.dimowner.audiorecorder.v2.transcription.TimedTranscript.EXTENSION))
+                com.dimowner.audiorecorder.v2.transcription.TimedTranscript.decode(restoredText) else null
             save(job); check()
             val ids = mutableListOf<Long>()
             beforeCommit()
@@ -265,7 +274,10 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
                         targetName = targetNames.getValue(item.path),
                         sha256 = outputHashes.getValue(item.path), modified = 0))
                     if (restoredText != null) {
-                        db.transcriptDao().save(Transcript(newId, state = Transcript.DONE, text = restoredText, progress = 100))
+                        db.transcriptDao().save(Transcript(newId, state = Transcript.DONE, text = restoredTimed?.text ?: restoredText, progress = 100,
+                            alignmentJson = restoredTimed?.metadataJson().orEmpty(), sourceHash = restoredTimed?.sourceHash.orEmpty(),
+                            engineId = restoredTimed?.engineId ?: Transcript.EXISTING_TEXT, audioDurationMs = sourceRecord.duration))
+                        if (restoredTimed != null) db.transcriptDao().insertTokens(restoredTimed.tokens.rows(newId))
                     }
                 }
                 job.committed = true; save(job)

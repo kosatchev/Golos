@@ -34,6 +34,10 @@ class TranscriptionQueueTest {
     private lateinit var engine: FakeEngine
 
     private class FakeEngine : SpeechEngine {
+        var timing = false
+        var snapshot = emptyList<SpeechToken>()
+        override val supportsTimings get() = timing
+        override fun timedTokens() = snapshot
         var loads = 0
         var releases = 0
         var loaded = false
@@ -78,6 +82,47 @@ class TranscriptionQueueTest {
             isMovedToRecycle = false, amps = intArrayOf(), description = ""))
     }
 
+    @Test fun recognitionWritesTokenDocumentBesideAudioAndDoesNotCreateTxt() = runBlocking {
+        val id = recording("timed")
+        engine.timing = true
+        engine.snapshot = listOf(SpeechToken(1, "▁recognized", 200, 240))
+        repository.enqueue(id); repository.processQueue()
+        val row = db.transcriptDao().get(id)!!
+        assertEquals(Transcript.DONE, row.state)
+        val doc = TimedTranscript.decode(File(temp.root, "timed.golos.json").readText())
+        assertEquals(engine.snapshot, doc.tokens)
+        assertEquals(16000L, doc.completedSamples)
+        assertEquals(row.sourceHash, doc.sourceHash)
+        assertFalse(File(temp.root, "timed.txt").exists())
+        assertEquals(doc, repository.readTimed(id))
+        assertEquals("recognized", repository.read(id))
+    }
+
+    @Test fun interruptedWindowWithNoTokensReplaysBeforePublishingTimedText() = runBlocking {
+        val id = recording("timed-resume")
+        engine.timing = true
+        var first = true
+        val sizes = mutableListOf<Int>()
+        engine.run = { input, _, commit ->
+            sizes += input.size
+            if (first) {
+                first = false
+                commit(8000, "unfinished")
+                runBlocking { repository.cancel(id) }
+                throw java.util.concurrent.CancellationException()
+            }
+            engine.snapshot = listOf(SpeechToken(1, "▁complete", 0, 40))
+            commit(input.size, "complete"); input.size
+        }
+        repository.enqueue(id); repository.processQueue()
+        assertEquals(8000L, db.transcriptDao().get(id)!!.completedSamples)
+        repository.enqueue(id); repository.processQueue()
+        assertEquals(listOf(16000, 16000), sizes)
+        val doc = TimedTranscript.decode(File(temp.root, "timed-resume.golos.json").readText())
+        assertEquals("complete", doc.text)
+        assertEquals(engine.snapshot, doc.tokens)
+    }
+
     @Test fun anExistingTxtIsLinkedBeforeQueueingAndNeverLoadsTheRecognitionModel() = runBlocking {
         val id = recording("ready")
         val existing = File(temp.root, "ready.txt").apply { writeText("Уже готовый текст") }
@@ -102,7 +147,7 @@ class TranscriptionQueueTest {
         assertEquals(1, engine.releases)
         assertEquals(Transcript.DONE, db.transcriptDao().get(first)!!.state)
         assertEquals(Transcript.DONE, db.transcriptDao().get(second)!!.state)
-        assertEquals("recognized", File(temp.root, "second.txt").readText())
+        assertEquals("recognized", TimedTranscript.decode(File(temp.root, "second.golos.json").readText()).text)
     }
 
     @Test fun cancelledSegmentResumesAtExactSampleWithoutRepeatingWords() = runBlocking {
@@ -137,14 +182,14 @@ class TranscriptionQueueTest {
         val id = recording("delete-text")
         repository.enqueue(id); repository.processQueue()
         val audio = File(temp.root, "delete-text.wav")
-        val text = File(temp.root, "delete-text.txt")
+        val text = File(temp.root, "delete-text.golos.json")
         assertTrue(text.exists())
         repository.deleteText(id)
         assertTrue(audio.exists()); assertFalse(text.exists())
         assertNull(db.transcriptDao().get(id))
         repository.enqueue(id); repository.processQueue()
         assertEquals(Transcript.DONE, db.transcriptDao().get(id)!!.state)
-        assertEquals("recognized", text.readText())
+        assertEquals("recognized", TimedTranscript.decode(text.readText()).text)
     }
 
     @Test fun deletingWholeRecordingRemovesAudioSidecarAndDatabaseRows() = runBlocking {
@@ -152,7 +197,7 @@ class TranscriptionQueueTest {
         repository.enqueue(id); repository.processQueue()
         assertTrue(library.deleteRecord(id))
         assertFalse(File(temp.root, "delete-pair.wav").exists())
-        assertFalse(File(temp.root, "delete-pair.txt").exists())
+        assertFalse(File(temp.root, "delete-pair.golos.json").exists())
         assertNull(db.recordDao().getRecordById(id))
         assertNull(db.transcriptDao().get(id))
     }
@@ -168,7 +213,7 @@ class TranscriptionQueueTest {
         repository.enqueue(id); repository.processQueue()
         assertNull(db.transcriptDao().get(id))
         assertTrue(File(temp.root, "delete-running.wav").exists())
-        assertFalse(File(temp.root, "delete-running.txt").exists())
+        assertFalse(File(temp.root, "delete-running.golos.json").exists())
     }
 
     @Test fun gpuReplayDoesNotRegressCheckpointOrDuplicateCumulativeText() = runBlocking {

@@ -12,7 +12,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 
-class TranscriptFileConflict(val fileName: String, val path: String) : IOException("A different TXT file already exists")
+class TranscriptFileConflict(val fileName: String, val path: String) : IOException("A different transcript file already exists")
 
 sealed interface TranscriptFileSaveResult {
     data object Saved : TranscriptFileSaveResult
@@ -29,8 +29,31 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         val transcript = requireNotNull(dao.get(id))
         val path = if (transcript.fileError.isNotEmpty()) transcript.previousSidecarPath else transcript.sidecarPath
         return if (path.isEmpty()) transcript.text else try {
-            storage.input(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val contents = storage.input(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (isTimedPath(path)) TimedTranscript.decode(contents).text else contents
         } catch (_: Exception) { transcript.text }
+    }
+
+    private fun isTimedPath(path: String): Boolean = (if (isDocumentPath(path)) storage.stat(path).name
+        else File(path).name).endsWith(TimedTranscript.EXTENSION, true)
+
+    private fun cachedDocument(transcript: Transcript): TimedTranscript? = transcript.alignmentJson
+        .takeIf { it.isNotBlank() }?.let { json -> TimedTranscript.decode(json).let { document ->
+            document.copy(tokens = dao.tokenRows(transcript.recordId).map { it.token() }.ifEmpty { document.tokens })
+        } }
+
+    /** Audio identity is checked on IO when a track is loaded, never on animation frames. */
+    fun readTimed(id: Long): TimedTranscript? {
+        val transcript = dao.get(id)?.takeIf { it.state == Transcript.DONE } ?: return null
+        val record = database.recordDao().getRecordById(id) ?: return null
+        val path = if (transcript.fileError.isNotEmpty()) transcript.previousSidecarPath else transcript.sidecarPath
+        val fromFile = if (path.isNotEmpty()) try {
+            if (isTimedPath(path)) storage.input(path).bufferedReader(Charsets.UTF_8).use { TimedTranscript.decode(it.readText()) }
+            else null
+        } catch (_: IOException) { null } else null
+        val document = fromFile ?: cachedDocument(transcript) ?: return null
+        return document.takeIf { it.durationMs == record.duration && it.sourceHash.isNotEmpty() &&
+            it.sourceHash == storage.digest(record.path) }
     }
 
     fun failed(id: Long, failure: Exception? = null) {
@@ -56,14 +79,20 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         // Two audio formats with the same stem cannot unambiguously own one TXT.
         if (children.count { !it.isDirectory && SafStorage.supported(it.name) &&
                 it.name.substringBeforeLast('.', it.name).equals(stem, ignoreCase = true) } > 1) return false
-        val existing = matchingTxt(audioName, children) ?: return false
-        val text = storage.input(existing.uri).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val existing = matchingFile(audioName, children, TimedTranscript.EXTENSION)
+            ?: matchingFile(audioName, children, ".txt") ?: return false
+        val contents = storage.input(existing.uri).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val timed = if (existing.name.endsWith(TimedTranscript.EXTENSION, true)) TimedTranscript.decode(contents) else null
+        if (timed != null && (timed.durationMs != record.duration || timed.sourceHash.isEmpty() ||
+                timed.sourceHash != storage.digest(record.path))) return false
+        val text = timed?.text ?: contents
         var linked = false
         database.runInTransaction {
             if (dao.get(id) == null) {
                 dao.save(Transcript(id, state = Transcript.DONE, progress = 100, text = text,
-                    sidecarPath = existing.uri, audioDurationMs = record.duration,
-                    sourceHash = database.libraryDao().get(id)?.sha256.orEmpty(), engineId = Transcript.EXISTING_TEXT))
+                    sidecarPath = existing.uri, audioDurationMs = record.duration, alignmentJson = timed?.metadataJson().orEmpty(),
+                    sourceHash = timed?.sourceHash ?: database.libraryDao().get(id)?.sha256.orEmpty(), engineId = timed?.engineId ?: Transcript.EXISTING_TEXT))
+                if (timed != null) dao.insertTokens(timed.tokens.rows(id))
                 linked = true
             }
         }
@@ -87,17 +116,25 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
             audioName = File(record.path).name
             directory = File(record.path).parent!!
         }
-        val name = audioName.substringBeforeLast('.', audioName) + ".txt"
-        val existing = if (external) matchingTxt(audioName, storage.children(directory))?.uri
+        val suffix = if (transcript.alignmentJson.isNotBlank()) TimedTranscript.EXTENSION else ".txt"
+        val name = audioName.substringBeforeLast('.', audioName) + suffix
+        val existing = if (external) matchingFile(audioName, storage.children(directory), suffix)?.uri
             else File(directory, name).takeIf { it.exists() }?.absolutePath
         if (keepExisting != null) {
             if (existing == null) throw java.io.FileNotFoundException(name)
             if (!sameFile(existing, keepExisting)) throw TranscriptFileConflict(name, existing)
-            val text = storage.input(existing).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val contents = storage.input(existing).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val timed = if (suffix == TimedTranscript.EXTENSION) TimedTranscript.decode(contents) else null
+            if (timed != null) require(timed.sourceHash == storage.digest(record.path) && timed.durationMs == record.duration)
+            val text = timed?.text ?: contents
             val previous = transcript.previousSidecarPath.ifEmpty { transcript.sidecarPath }
-            dao.update(transcript.copy(text = text, sidecarPath = existing,
-                previousSidecarPath = previous.takeUnless { sameFile(it, existing) }.orEmpty(),
-                engineId = Transcript.EXISTING_TEXT, fileError = ""))
+            database.runInTransaction {
+                dao.update(transcript.copy(text = text, sidecarPath = existing,
+                    previousSidecarPath = previous.takeUnless { sameFile(it, existing) }.orEmpty(),
+                    engineId = timed?.engineId ?: Transcript.EXISTING_TEXT, alignmentJson = timed?.metadataJson().orEmpty(), fileError = ""))
+                dao.deleteTokens(id)
+                if (timed != null) dao.insertTokens(timed.tokens.rows(id))
+            }
             return
         }
         val ownsExisting = existing != null && sameFile(existing, transcript.sidecarPath)
@@ -107,23 +144,33 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
             return
         }
         if (existing != null && !ownsExisting && !sameFile(existing, replaceExisting.orEmpty())) throw TranscriptFileConflict(name, existing)
-        val text = read(id)
-        val target = existing ?: if (external) storage.create(directory, "text/plain", name) else File(directory, name).absolutePath
+        val timedDocument = if (suffix == TimedTranscript.EXTENSION) readTimed(id)
+            ?: cachedDocument(transcript) else null
+        val text = timedDocument?.text ?: read(id)
+        val target = existing ?: if (external) storage.create(directory, if (suffix == TimedTranscript.EXTENSION) "application/json" else "text/plain", name) else File(directory, name).absolutePath
         if (target != transcript.sidecarPath) transcript = transcript.copy(
             previousSidecarPath = if (sameFile(target, transcript.sidecarPath)) transcript.previousSidecarPath
                 else transcript.previousSidecarPath.ifEmpty { transcript.sidecarPath }, sidecarPath = target)
         transcript = transcript.copy(fileError = context.getString(R.string.transcription_file_pending))
         dao.update(transcript)
-        val data = text.toByteArray(Charsets.UTF_8)
+        val data = (timedDocument?.encode() ?: text).toByteArray(Charsets.UTF_8)
         if (external) {
-            (context.contentResolver.openOutputStream(Uri.parse(target), "wt") ?: throw IOException("TXT write unavailable"))
+            (context.contentResolver.openOutputStream(Uri.parse(target), "wt") ?: throw IOException("Transcript write unavailable"))
                 .use { it.write(data); it.flush() }
         } else File(target).outputStream().use { it.write(data); it.fd.sync() }
         val expected = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-        check(storage.digest(target) == expected) { "TXT verification failed" }
+        check(storage.digest(target) == expected) { "Transcript verification failed" }
         val previous = transcript.previousSidecarPath
-        if (previous.isNotEmpty() && !sameFile(previous, target)) deletePath(previous)
-        dao.update(transcript.copy(previousSidecarPath = "", fileError = ""))
+        if (previous.isNotEmpty() && !sameFile(previous, target) &&
+            !(suffix == TimedTranscript.EXTENSION && !isTimedPath(previous))) deletePath(previous)
+        database.runInTransaction {
+            dao.update(transcript.copy(previousSidecarPath = "", fileError = "", text = text,
+                alignmentJson = timedDocument?.metadataJson() ?: transcript.alignmentJson))
+            if (timedDocument != null) {
+                dao.deleteTokens(id)
+                dao.insertTokens(timedDocument.tokens.rows(id))
+            }
+        }
     }
 
     data class Rename(val oldName: String, val newPath: String)
@@ -133,11 +180,12 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         val transcript = requireNotNull(dao.get(id))
         val old = transcript.sidecarPath
         val oldName = if (isDocumentPath(old)) storage.stat(old).name else File(old).name
+        val suffix = if (oldName.endsWith(TimedTranscript.EXTENSION, true)) TimedTranscript.EXTENSION else ".txt"
         if (isDocumentPath(old)) {
             val entry = requireNotNull(database.libraryDao().get(id))
-            require(storage.children(entry.folderUri).none { it.name == "$newName.txt" && !sameFile(it.uri, old) })
+            require(storage.children(entry.folderUri).none { it.name == "$newName$suffix" && !sameFile(it.uri, old) })
         }
-        val renamed = renamePath(old, "$newName.txt")
+        val renamed = renamePath(old, "$newName$suffix")
         dao.update(transcript.copy(sidecarPath = renamed))
         return Rename(oldName, renamed)
     }
@@ -167,8 +215,8 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
     private fun sameFile(first: String, second: String) = first.isNotEmpty() && second.isNotEmpty() &&
         SafStorage.identity(first) == SafStorage.identity(second)
 
-    private fun matchingTxt(audioName: String, children: List<LibraryDocument>): LibraryDocument? {
-        val name = audioName.substringBeforeLast('.', audioName) + ".txt"
+    private fun matchingFile(audioName: String, children: List<LibraryDocument>, suffix: String): LibraryDocument? {
+        val name = audioName.substringBeforeLast('.', audioName) + suffix
         val matches = children.filter { !it.isDirectory && it.name.equals(name, ignoreCase = true) }
         return matches.firstOrNull { it.name == name } ?: matches.singleOrNull()
     }

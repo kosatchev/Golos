@@ -111,6 +111,7 @@ internal fun HomeScreen(
     event: SharedFlow<HomeScreenEvent?>,
     onAction: (HomeScreenAction) -> Unit,
     showAudioEditorScreen: (String, Long) -> Unit = { _, _ -> },
+    transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionViewModel? = null,
 ) {
 
     ComposableLifecycle { _, lifecycleEvent ->
@@ -391,6 +392,12 @@ internal fun HomeScreen(
                 )
                 }
                 if (!uiState.isRecording()) {
+                    com.dimowner.audiorecorder.v2.transcription.PlaybackTranscriptTrack(
+                        recordId = uiState.recordId, path = uiState.recordPath, vm = transcription,
+                        positionMs = uiState.waveformState.progressMills,
+                        playing = uiState.showPause && !uiState.isSeek, speed = uiState.playbackSpeed.value,
+                        interval = uiState.playbackInterval,
+                        onSeek = { onAction(HomeScreenAction.SeekToTime(it)) })
                     PlayPanel(
                         // Wraps its content on purpose: the panel keeps a constant width and is
                         // centered by the parent, so the play controls stay put as playback starts.

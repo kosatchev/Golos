@@ -47,6 +47,23 @@ class LibraryEditsTest {
         edits = LibraryEdits(context, db, SafStorage(context))
     }
     @After fun close() { db.close() }
+    @Test fun restoringOriginalAlsoRestoresItsTimedTokensAndDocument() {
+        val hash = SafStorage(context).digest(source.path)
+        val document = com.dimowner.audiorecorder.v2.transcription.TimedTranscript(text="Речь",
+            sourceHash=hash,durationMs=3000,engineId="test",completedSamples=48000,
+            tokens=listOf(com.dimowner.audiorecorder.v2.transcription.SpeechToken(1,"▁Речь",200,240)))
+        db.transcriptDao().delete(id)
+        db.transcriptDao().save(Transcript(id,state=Transcript.DONE,text=document.text,
+            sourceHash=hash,alignmentJson=document.encode(),audioDurationMs=3000))
+        TranscriptFiles(context,db).ensure(id)
+        edits.apply(id,500,AudioEditAction.KEEP_RANGE,end=2500) {}
+        assertNull(db.transcriptDao().get(id))
+        edits.apply(id,0,AudioEditAction.RESTORE) {}
+        assertEquals(document, TranscriptFiles(context,db).readTimed(id))
+        val restoredAudio = File(db.recordDao().getRecordById(id)!!.path)
+        assertTrue(File(restoredAudio.parentFile,restoredAudio.nameWithoutExtension + ".golos.json").exists())
+    }
+
     @Test fun crossfadeAndMuteSaveTheSamePcmAsPreviewAndRestoreTheOriginal() {
         val original = source.readBytes()
         val timeline = joinSegments(listOf(AudioSegment(0, 1000)), listOf(AudioSegment(2000, 3000)), JoinTransition())

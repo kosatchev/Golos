@@ -690,6 +690,7 @@ class HomeViewModel @Inject constructor(
                     ),
                     startTime = TimeUtils.formatTimeIntervalHourMinSec2(0),
                     endTime = TimeUtils.formatTimeIntervalHourMinSec2(activeRecord.durationMills),
+                    recordId = activeRecord.id,
                     recordPath = activeRecord.path,
                     recordName = activeRecord.name,
                     recordDescription = activeRecord.description,
@@ -1594,6 +1595,7 @@ class HomeViewModel @Inject constructor(
 
 
 data class HomeScreenState(
+    val recordId: Long = -1,
     val waveformState: WaveformState = WaveformState(),
     val startTime: String = "",
     val endTime: String = "",

@@ -43,6 +43,9 @@ interface SpeechEngine {
     fun open(cancellation: TranscriptionCancellation): SpeechRuntime
     /** Callback contains cumulative text and committed sample boundary within this PCM buffer. */
     fun transcribe(samples: FloatArray, cancellation: TranscriptionCancellation, final: Boolean, segment: (Int, String) -> Unit): Int
+    val supportsTimings: Boolean get() = false
+    fun timedTokens(): List<SpeechToken> = emptyList()
+    fun timedText(): String? = null
     fun cancel()
     fun close()
 }
@@ -61,6 +64,7 @@ interface SpeechNativeApi {
     fun reset(handle: Long)
     fun abort(handle: Long)
     fun close(handle: Long)
+    fun tokenData(handle: Long): ByteArray
     fun backend(handle: Long): String
     fun transcribe(handle: Long, samples: FloatArray, final: Boolean, segment: NativeSegment): Int
 }
@@ -71,6 +75,7 @@ interface SpeechNativeApi {
     external override fun reset(handle: Long)
     external override fun abort(handle: Long)
     external override fun close(handle: Long)
+    external override fun tokenData(handle: Long): ByteArray
     external override fun backend(handle: Long): String
     external override fun transcribe(handle: Long, samples: FloatArray, final: Boolean, segment: NativeSegment): Int
 }
@@ -81,6 +86,7 @@ interface SpeechNativeApi {
     external override fun reset(handle: Long)
     external override fun abort(handle: Long)
     external override fun close(handle: Long)
+    external override fun tokenData(handle: Long): ByteArray
     external override fun backend(handle: Long): String
     external override fun transcribe(handle: Long, samples: FloatArray, final: Boolean, segment: NativeSegment): Int
 }
