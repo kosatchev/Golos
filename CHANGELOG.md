@@ -4,6 +4,14 @@
 
 Dates below identify source snapshots, not publication dates.
 
+## 3.0.0-beta.1 — 2026-11-26
+
+- Audio editor with trim, split and preview.
+- Offline transcription with GigaAM or Parakeet selected at build time.
+- Timed transcripts with synchronized playback and text search.
+
+[Release notes](docs/releases/3.0.0-beta.1.md)
+
 ## 3.0.0-alpha.3 — 2026-11-17
 
 - Bounded waveform sampling and safer service bindings.

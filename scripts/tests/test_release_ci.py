@@ -171,6 +171,7 @@ class ReleaseCiTest(unittest.TestCase):
         (output / 'SHA256SUMS').write_text(''.join(ci.checksum(p) + '  ' + p.name + '\n' for p in sorted(output.iterdir())))
         self.enterContext(patch.object(ci, 'validate_tag', return_value=info))
         self.enterContext(patch.object(ci, 'release_notes', return_value='Release notes'))
+        self.enterContext(patch.object(ci, 'verify_published_release', return_value='https://github.com/owner/project/releases/tag/' + self.tag))
         self.enterContext(patch.object(ci, 'git', return_value=self.commit))
         self.enterContext(patch.dict(os.environ, GH_REPO='owner/project'))
         self.enterContext(patch.object(ci.subprocess, 'check_output', return_value=json.dumps({'object': {'type': 'commit', 'sha': remote or self.commit}})))
@@ -352,6 +353,77 @@ class ReleaseCiTest(unittest.TestCase):
         destination = Path(self.temporary.name) / 'wrong-code'
         with self.assertRaisesRegex(ValueError, 'versionCode'):
             ci.prepare_source('v1.0', destination, self.root, allow_new=True)
+
+    def published_fixture(self):
+        output = self.root / 'release-files'
+        output.mkdir()
+        (output / 'application.apk').write_bytes(b'verified APK')
+        release = {'draft': False, 'prerelease': True, 'tag_name': self.tag,
+                   'html_url': 'https://github.com/owner/project/releases/tag/' + self.tag,
+                   'assets': [{'name': 'application.apk', 'digest': 'sha256:' + ci.checksum(output / 'application.apk')}]}
+        return output, release
+
+    def test_server_digest_mismatch_rejects_published_files(self):
+        output, release = self.published_fixture()
+        release['assets'][0]['digest'] = 'sha256:' + '0' * 64
+        with patch.object(ci.subprocess, 'check_output', return_value=json.dumps(release)), self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+            ci.verify_published_release(self.tag, {'application.apk'}, output, 'owner/project')
+
+    def test_remote_asset_set_must_match_verified_files(self):
+        output, release = self.published_fixture()
+        with patch.object(ci.subprocess, 'check_output', return_value=json.dumps(release)), self.assertRaisesRegex(ValueError, 'asset set mismatch'):
+            ci.verify_published_release(self.tag, {'application.apk', 'missing.apk'}, output, 'owner/project')
+
+    def test_draft_does_not_count_as_published(self):
+        output, release = self.published_fixture()
+        release['draft'] = True
+        with patch.object(ci.subprocess, 'check_output', return_value=json.dumps(release)), self.assertRaisesRegex(ValueError, 'identity/status'):
+            ci.verify_published_release(self.tag, {'application.apk'}, output, 'owner/project')
+
+    def test_missing_server_digest_downloads_and_checks_bytes(self):
+        output, release = self.published_fixture()
+        release['assets'][0]['digest'] = None
+        def download(args):
+            (Path(args[args.index('--dir') + 1]) / 'application.apk').write_bytes(b'wrong bytes')
+        with patch.object(ci.subprocess, 'check_output', return_value=json.dumps(release)), patch.object(ci, 'run', side_effect=download), self.assertRaisesRegex(ValueError, 'Downloaded published asset'):
+            ci.verify_published_release(self.tag, {'application.apk'}, output, 'owner/project')
+
+    def test_failed_summary_does_not_claim_qa_or_publication(self):
+        destination = self.root / 'summary.md'
+        env = {'GITHUB_STEP_SUMMARY': str(destination), 'SUMMARY_BUILD': 'failure',
+               'SUMMARY_PUBLISH': 'skipped', 'RELEASE_URL': 'https://example.invalid/not-confirmed',
+               'GOLOS_RELEASE_STORE_PASSWORD': 'never-copy-this-secret'}
+        ci.write_summary('publish', self.root, env)
+        content = destination.read_text()
+        self.assertIn('failure', content)
+        self.assertIn('Publication has not been confirmed', content)
+        self.assertNotIn('[Published release]', content)
+        self.assertNotIn('never-copy-this-secret', content)
+
+    def test_model_release_has_one_manifest_and_separate_lint_reports(self):
+        self.initialize_history()
+        output = ci.release_directory(self.root)
+        output.mkdir(parents=True)
+        for model in ['gigaam', 'parakeet']:
+            stem = 'golos-' + model + '-release-universal'
+            apk = output / (stem + '.apk')
+            apk.write_bytes(b'verified APK fixture')
+            row = dict(ci.identity(self.root), source_commit=self.current,
+                       controller_commit=self.current, model=model, apk=apk.name,
+                       sha256=ci.checksum(apk), abis=sorted(ci.ABIS), signature_verified=True)
+            (output / (stem + '-build.json')).write_text(json.dumps(row))
+        reports = self.root / 'app/build/reports'
+        reports.mkdir()
+        (reports / 'lint-results-releaseConfigRelease.xml').write_text('<issues/>')
+        with patch.object(ci, 'build_tools', return_value={'runtime': {'java': '21'}}):
+            ci.finish(self.root)
+        manifest = json.loads((output / 'build.json').read_text())
+        self.assertEqual({'gigaam', 'parakeet'}, {r['model'] for r in manifest['artifacts']})
+        self.assertEqual([], list(output.glob('*-build.json')))
+        self.assertEqual([], list(output.glob('*lint*.xml')))
+        self.assertTrue((reports / 'lint-results-releaseConfigRelease.xml').is_file())
+        self.assertIn('build.json', (output / 'SHA256SUMS').read_text())
+        self.assertEqual('21', manifest['tools']['runtime']['java'])
 
 
 if __name__ == '__main__':

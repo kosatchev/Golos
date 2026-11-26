@@ -42,7 +42,8 @@ Before restoring the key, the controller runs unit tests, debug lint and the
 source snapshot's license verifier when present. Release lint, compilation, R8
 and packaging use separate bounded JVMs. It verifies app/version, signature,
 ABIs, model, ARM64 Vulkan, APK/64-bit ELF alignment and assets. A separate job
-verifies checksums and the tag before publication. Investigate failures rather
+verifies checksums and the tag before publication, then verifies the remote
+asset set and checksums after upload. Investigate failures rather
 than disabling a gate to release. Device checks remain separate.
 
 ## Files and notes
@@ -53,11 +54,12 @@ contain `golos-gigaam-release-universal.apk` and
 Preserve each APK and R8 mapping in `app/build/outputs/releases/` before
 building the next model.
 
-The set also includes signature reports, lint XML, R8 mappings,
-`Golos-<version>-sources.zip`, `build.json` with separate source/controller SHAs
-and `SHA256SUMS`. A historical lint baseline is included only when the source
-actually uses it; beta/RC have none. The source archive includes fetch scripts
-and licenses, not model weights. Actions retains artifacts for 30 days and
+The set also includes signature reports, R8 mappings,
+`Golos-<version>-sources.zip`, one `build.json` with source/controller SHAs, tool versions, variants, ABIs,
+hashes and signature status; `SHA256SUMS` covers the whole set. A historical lint baseline is included only when the source
+actually uses it; beta/RC have none. For beta/RC, unit/lint reports are separate in the Actions artifact
+`release-checks-<run_id>`, outside the installable set. The source archive includes
+fetch scripts and licenses, not model weights. Actions retains artifacts for 30 days and
 verification reports for 14 days.
 
 Canonical notes are `docs/releases/<version>.md`: English first, then Russian.
@@ -69,3 +71,11 @@ in the full [release list](https://github.com/kosatchev/Golos/releases).
 
 Beta/RC treat warnings as errors. The earlier findings have been resolved;
 no historical baseline applies here.
+
+## Run names and summaries
+
+Runs are named `Release · <tag>`. Job summaries show version and versionCode,
+full source/controller SHAs, trigger and attempt, stage outcomes, APK variants,
+ABIs, signatures and checksums. The release link appears only after publication
+and remote-file verification succeed. A successful build alone does not mean
+publication; device tests are not part of this workflow.

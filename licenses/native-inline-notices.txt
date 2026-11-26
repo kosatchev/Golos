@@ -1,0 +1,327 @@
+Inline copyright and license notices from retained native sources.
+Source paths describe retained code; optional backends are not all linked into every APK.
+
+===== third_party/SPIRV-Headers/include/spirv/1.0/spirv.h, third_party/SPIRV-Headers/include/spirv/1.1/spirv.h, third_party/SPIRV-Headers/include/spirv/1.2/spirv.h =====
+/*
+** Copyright: 2014-2018 The Khronos Group Inc.
+** License: MIT
+**
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+** KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+** SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+** https://www.khronos.org/registry/
+*/
+
+===== third_party/transcribe.cpp/src/third_party/miniz/miniz.c =====
+/**************************************************************************
+ *
+ * Copyright 2013-2014 RAD Game Tools and Valve Software
+ * Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+ * All Rights Reserved.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ *
+ **************************************************************************/
+
+===== third_party/transcribe.cpp/src/transcribe-vad.cpp =====
+// Probability segmentation adapted from Silero VAD 6.2.3.
+// Copyright (c) 2020-present Silero Team
+// MIT license: src/third_party/silero_vad/LICENSE (distributed with artifacts).
+
+
+===== third_party/transcribe.cpp/ggml/include/ggml-sycl.h =====
+//
+//  MIT license
+//  Copyright (C) 2024 Intel Corporation
+//  SPDX-License-Identifier: MIT
+//
+
+
+===== third_party/Vulkan-Headers/include/vulkan/vulkan_video.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_video.hpp =====
+// Copyright 2021-2026 The Khronos Group Inc.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//
+
+
+===== third_party/transcribe.cpp/ggml/src/ggml-cpu/kleidiai/kernels.cpp, third_party/transcribe.cpp/ggml/src/ggml-cpu/kleidiai/kernels.h, third_party/transcribe.cpp/ggml/src/ggml-cpu/kleidiai/kleidiai.cpp =====
+// SPDX-FileCopyrightText: Copyright 2025-2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-License-Identifier: MIT
+//
+
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/DebugInfo.h =====
+// Copyright: 2017-2024 The Khronos Group Inc.
+// License: MIT
+// 
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS KHRONOS
+// STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS SPECIFICATIONS AND
+// HEADER INFORMATION ARE LOCATED AT https://www.khronos.org/registry/ 
+// 
+
+
+===== third_party/SPIRV-Headers/include/spirv/1.0/spirv.hpp, third_party/SPIRV-Headers/include/spirv/1.1/spirv.hpp, third_party/SPIRV-Headers/include/spirv/1.2/spirv.hpp =====
+// Copyright: 2014-2018 The Khronos Group Inc.
+// License: MIT
+// 
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+// KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+// SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+// https://www.khronos.org/registry/
+
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/ArmMotionEngine.100.h, third_party/SPIRV-Headers/include/spirv/unified1/TOSA.001000.1.h =====
+// SPDX-FileCopyrightText: 2022-2025 Arm Ltd.
+// SPDX-License-Identifier: MIT
+
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticShaderDebugInfo.h =====
+// SPDX-FileCopyrightText: 2018-2026 The Khronos Group Inc.
+// SPDX-License-Identifier: MIT
+//
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+// KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+// SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+//    https://www.khronos.org/registry/
+
+
+===== third_party/SPIRV-Headers/include/spirv/1.0/GLSL.std.450.h, third_party/SPIRV-Headers/include/spirv/1.1/GLSL.std.450.h, third_party/SPIRV-Headers/include/spirv/1.2/GLSL.std.450.h =====
+/*
+** SPDX-FileCopyrightText: 2014-2016 The Khronos Group Inc.
+** SPDX-License-Identifier: MIT
+**
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+** KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+** SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+**    https://www.khronos.org/registry/
+*/
+
+===== third_party/transcribe.cpp/ggml/include/ggml-cann.h =====
+/*
+ * Copyright (c) 2023-2026 The ggml authors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to
+ * deal in the Software without restriction, including without limitation the
+ * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+ * sell copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+ * IN THE SOFTWARE.
+ */
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/ArmExperimentalMLOperations.h =====
+// SPDX-FileCopyrightText: 2025 Arm Ltd.
+// SPDX-License-Identifier: MIT
+
+
+===== third_party/transcribe.cpp/ggml/src/ggml-cpu/kleidiai/kleidiai.h =====
+// SPDX-FileCopyrightText: Copyright 2025 Arm Limited and/or its affiliates <open-source-office@arm.com>
+// SPDX-License-Identifier: MIT
+//
+
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/OpenCLDebugInfo100.h =====
+// Copyright: 2018-2024 The Khronos Group Inc.
+// License: MIT
+// 
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS KHRONOS
+// STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS SPECIFICATIONS AND
+// HEADER INFORMATION ARE LOCATED AT https://www.khronos.org/registry/ 
+// 
+
+
+===== third_party/transcribe.cpp/ggml/src/ggml-cpu/llamafile/sgemm.cpp =====
+// Copyright 2024 Mozilla Foundation
+//
+// Permission is hereby granted, free of charge, to any person obtaining
+// a copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be
+// included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+// NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+// BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+// ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/spirv.h =====
+/*
+** Copyright: 2014-2024 The Khronos Group Inc.
+** License: MIT
+** 
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+** KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+** SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+** https://www.khronos.org/registry/
+*/
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticShaderDebugInfo100.h =====
+// SPDX-FileCopyrightText: 2018-2024 The Khronos Group Inc.
+// SPDX-License-Identifier: MIT
+//
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+// KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+// SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+//    https://www.khronos.org/registry/
+//
+// This file is a frozen snapshot of the NonSemantic.Shader.DebugInfo version
+// 100 instruction set. It will not be updated with new instructions. New code
+// should include NonSemanticShaderDebugInfo.h, which covers all versions.
+
+
+===== third_party/Vulkan-Headers/include/vulkan/vulkan.h =====
+/*
+** Copyright 2015-2026 The Khronos Group Inc.
+** SPDX-License-Identifier: Apache-2.0 OR MIT
+*/
+
+===== third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_av1std.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_av1std_decode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_av1std_encode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_h264std.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_h264std_decode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_h264std_encode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_h265std.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_h265std_decode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_h265std_encode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_vp9std.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codec_vp9std_decode.h, third_party/Vulkan-Headers/include/vk_video/vulkan_video_codecs_common.h, third_party/Vulkan-Headers/include/vulkan/vulkan_android.h, third_party/Vulkan-Headers/include/vulkan/vulkan_beta.h, third_party/Vulkan-Headers/include/vulkan/vulkan_core.h, third_party/Vulkan-Headers/include/vulkan/vulkan_directfb.h, third_party/Vulkan-Headers/include/vulkan/vulkan_fuchsia.h, third_party/Vulkan-Headers/include/vulkan/vulkan_ggp.h, third_party/Vulkan-Headers/include/vulkan/vulkan_ios.h, third_party/Vulkan-Headers/include/vulkan/vulkan_macos.h, third_party/Vulkan-Headers/include/vulkan/vulkan_metal.h, third_party/Vulkan-Headers/include/vulkan/vulkan_ohos.h, third_party/Vulkan-Headers/include/vulkan/vulkan_screen.h, third_party/Vulkan-Headers/include/vulkan/vulkan_ubm.h, third_party/Vulkan-Headers/include/vulkan/vulkan_vi.h, third_party/Vulkan-Headers/include/vulkan/vulkan_wayland.h, third_party/Vulkan-Headers/include/vulkan/vulkan_win32.h, third_party/Vulkan-Headers/include/vulkan/vulkan_xcb.h, third_party/Vulkan-Headers/include/vulkan/vulkan_xlib.h, third_party/Vulkan-Headers/include/vulkan/vulkan_xlib_xrandr.h =====
+/*
+** Copyright 2015-2026 The Khronos Group Inc.
+**
+** SPDX-License-Identifier: Apache-2.0 OR MIT
+*/
+
+===== third_party/Vulkan-Headers/include/vulkan/vk_icd.h, third_party/Vulkan-Headers/include/vulkan/vk_layer.h =====
+/*
+ * Copyright 2015-2023 The Khronos Group Inc.
+ * Copyright 2015-2023 Valve Corporation
+ * Copyright 2015-2023 LunarG, Inc.
+ * SPDX-License-Identifier: Apache-2.0 OR MIT
+ */
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/spirv.hpp =====
+// Copyright: 2014-2024 The Khronos Group Inc.
+// License: MIT
+// 
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+// KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+// SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+// https://www.khronos.org/registry/
+
+
+===== third_party/Vulkan-Headers/include/vulkan/vulkan.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_enums.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_extension_inspection.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_format_traits.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_funcs.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_handles.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_hash.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_hpp_macros.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_raii.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_shared.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_static_assertions.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_structs.hpp, third_party/Vulkan-Headers/include/vulkan/vulkan_to_string.hpp, third_party/Vulkan-Hpp/vulkan/vulkan.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_enums.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_extension_inspection.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_format_traits.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_funcs.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_handles.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_hash.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_hpp_macros.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_raii.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_shared.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_static_assertions.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_structs.hpp, third_party/Vulkan-Hpp/vulkan/vulkan_to_string.hpp =====
+// Copyright 2015-2026 The Khronos Group Inc.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//
+
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/GLSL.std.450.h =====
+/*
+** SPDX-FileCopyrightText: 2014-2024 The Khronos Group Inc.
+** SPDX-License-Identifier: MIT
+**
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+** KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+** SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+**    https://www.khronos.org/registry/
+*/
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticGraphDebugInfo.h =====
+// SPDX-FileCopyrightText: 2022-2026 Arm Ltd.
+// SPDX-License-Identifier: MIT
+
+
+===== third_party/transcribe.cpp/src/third_party/miniz/miniz.c =====
+/*
+  This is free and unencumbered software released into the public domain.
+
+  Anyone is free to copy, modify, publish, use, compile, sell, or
+  distribute this software, either in source code form or as a compiled
+  binary, for any purpose, commercial or non-commercial, and by any
+  means.
+
+  In jurisdictions that recognize copyright laws, the author or authors
+  of this software dedicate any and all copyright interest in the
+  software to the public domain. We make this dedication for the benefit
+  of the public at large and to the detriment of our heirs and
+  successors. We intend this dedication to be an overt act of
+  relinquishment in perpetuity of all present and future rights to this
+  software under copyright law.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+  OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+  ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+  OTHER DEALINGS IN THE SOFTWARE.
+
+  For more information, please refer to <http://unlicense.org/>
+*/
+
+===== third_party/Vulkan-Headers/include/vulkan/vk_platform.h =====
+/*
+** Copyright 2014-2026 The Khronos Group Inc.
+** SPDX-License-Identifier: Apache-2.0 OR MIT
+*/
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/OpenCL.std.h =====
+/*
+** SPDX-FileCopyrightText: 2015-2024 The Khronos Group Inc.
+** SPDX-License-Identifier: MIT
+**
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+** KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+** SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+**    https://www.khronos.org/registry/
+*/
+
+===== third_party/SPIRV-Headers/include/spirv/1.0/OpenCL.std.h, third_party/SPIRV-Headers/include/spirv/1.1/OpenCL.std.h, third_party/SPIRV-Headers/include/spirv/1.2/OpenCL.std.h =====
+/*
+** SPDX-FileCopyrightText: 2015-2017 The Khronos Group Inc.
+** SPDX-License-Identifier: MIT
+**
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+** KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+** SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+**    https://www.khronos.org/registry/
+*/
+
+===== third_party/SPIRV-Headers/include/spirv/unified1/AMD_gcn_shader.h, third_party/SPIRV-Headers/include/spirv/unified1/AMD_shader_ballot.h, third_party/SPIRV-Headers/include/spirv/unified1/AMD_shader_explicit_vertex_parameter.h, third_party/SPIRV-Headers/include/spirv/unified1/AMD_shader_trinary_minmax.h, third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticClspvReflection.h, third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticDebugBreak.h, third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticDebugPrintf.h, third_party/SPIRV-Headers/include/spirv/unified1/NonSemanticVkspReflection.h =====
+// SPDX-FileCopyrightText: 2020-2024 The Khronos Group Inc.
+// SPDX-License-Identifier: MIT
+// 
+// MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+// KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+// SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+//    https://www.khronos.org/registry/
+// 
+// 
+
+

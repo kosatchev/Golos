@@ -4,7 +4,7 @@
 
 Record, edit and transcribe audio on Android.
 
-**Next beta · development sources** · Android 8.0 or later (API 26).
+**3.0.0-beta.1** · Android 8.0 or later (API 26).
 
 Golos is a fork of [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 by Dmytro Ponomarenko.
@@ -17,13 +17,22 @@ by Dmytro Ponomarenko.
 - Transcribe recordings on the device with GigaAM or Parakeet.
 - Read timed transcripts, search text and follow playback.
 
-The native runtime and model variants target the next beta. Published alpha APKs do not contain speech models.
+## Installation and upgrade
+
+Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version and expand **Assets**. Preview versions are marked **Pre-release**. Install one of the two APKs:
+
 | APK | Model | Model weights | Model license |
 | --- | --- | --- | --- |
 | `golos-gigaam-release-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
 | `golos-parakeet-release-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
 
 Sizes above describe model weights, not total APK sizes. The model is selected at build time; there is no in-app selector. Both APKs install the same app and replace each other. Universal release APKs include `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`.
+
+Allow APK installation for the browser or file manager you use, then open the file. To update, install over your existing Golos installation: the application ID and signing lineage must match. This also applies when changing model APKs. Upstream Audio Recorder uses the same ID but may have a different signature. Export important recordings before switching builds; do not uninstall the app to bypass a signature error.
+
+## Getting started
+
+Start a recording and grant microphone access. After stopping, open the recording to play, edit or transcribe it. Import through the file picker or share audio to Golos from another app.
 
 ## Limitations
 
@@ -52,4 +61,4 @@ Report bugs and suggestions in [Issues](https://github.com/kosatchev/Golos/issue
 
 Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app is licensed under [Apache 2.0](LICENCE). Native components and models retain their own licenses. See [third-party notices and attribution](THIRD_PARTY_NOTICES.md).
 
-[Changelog](CHANGELOG.md)
+[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0-beta.1.md)

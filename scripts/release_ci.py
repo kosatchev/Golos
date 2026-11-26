@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import struct
@@ -191,6 +192,44 @@ def release_directory(root=ROOT):
     return root / 'app/build/outputs/releases'
 
 
+def build_tools(root=ROOT):
+    """Record declared build inputs separately from the tools actually running CI."""
+    build = (root / 'app/build.gradle.kts').read_text()
+    wrapper = (root / 'gradle/wrapper/gradle-wrapper.properties').read_text()
+    catalog = (root / 'gradle/libs.versions.toml').read_text()
+    def declared(pattern, text):
+        match = re.search(pattern, text)
+        return match[1] if match else None
+    java = subprocess.run([str(Path(os.environ['JAVA_HOME']) / 'bin/java'), '-version'],
+                          capture_output=True, text=True, check=True)
+    sdk = Path(os.environ['ANDROID_HOME'])
+    def revision(path):
+        if not path.is_file():
+            return None
+        return declared(r'(?m)^Pkg.Revision\s*=\s*(.+)$', path.read_text())
+    return {
+        'declared': {
+            'gradle': declared(r'gradle-([0-9.]+)-', wrapper),
+            'gradle_distribution_sha256': declared(r'(?m)^distributionSha256Sum=(.+)$', wrapper),
+            'agp': declared(r'androidGradlePlugin\s*=\s*"([^"]+)"', catalog),
+            'kotlin': declared(r'(?m)^kotlin\s*=\s*"([^"]+)"', catalog),
+            'compile_sdk': profile(root)['sdk'],
+            'min_sdk': declared(r'minSdk\s*=\s*(\d+)', build),
+            'target_sdk': declared(r'targetSdk\s*=\s*(\d+)', build),
+            'ndk': declared(r'ndkVersion\s*=\s*"([^"]+)"', build),
+            'cmake': declared(r'version\s*=\s*"(3\.[0-9.]+)"', build),
+            'jvm_target': declared(r'targetCompatibility\s*=\s*JavaVersion.VERSION_(\d+)', build),
+        },
+        'runtime': {
+            'java': declared(r'(?m)^(?:openjdk|java) version "([0-9A-Za-z._+-]+)"', java.stderr + java.stdout),
+            'python': platform.python_version(),
+            'android_build_tools': revision(sdk / 'build-tools/36.0.0/source.properties'),
+            'ndk': revision(sdk / 'ndk/28.2.13676358/source.properties'),
+            'cmake': revision(sdk / 'cmake/3.22.1/source.properties'),
+        },
+    }
+
+
 def collect(model=None, root=ROOT):
     info = identity(root)
     base = root / 'app/build/outputs/apk/releaseConfig/release'
@@ -213,8 +252,11 @@ def collect(model=None, root=ROOT):
     shutil.copy2(apk, destination)
     (output / (stem + '-signature.txt')).write_text(signature)
     shutil.copy2(root / 'app/build/outputs/mapping/releaseConfigRelease/mapping.txt', output / (stem + '-mapping.txt'))
+    with zipfile.ZipFile(apk) as archive:
+        abis = sorted({name.split('/')[1] for name in archive.namelist()
+                       if name.startswith('lib/') and name.endswith('.so')})
     receipt = dict(info, source_commit=git(root, 'rev-parse', 'HEAD'), controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'), model=model,
-                   apk=destination.name, sha256=checksum(destination))
+                   apk=destination.name, sha256=checksum(destination), abis=abis, signature_verified=True)
     (output / (stem + '-build.json')).write_text(json.dumps(receipt, indent=2) + '\n')
     print('Verified release:', destination.name)
 
@@ -237,8 +279,11 @@ def finish(root=ROOT):
     baseline = lint_baseline(root)
     if baseline:
         shutil.copy2(baseline, output / ('Golos-' + info['version'] + '-lint-baseline.xml'))
-    for report in sorted((root / 'app/build/reports').glob('lint-results-*.xml')):
-        shutil.copy2(report, output / ('Golos-' + info['version'] + '-' + report.name))
+    # Retain the historical alpha artifact contract. Model releases keep QA reports
+    # in the separate release-checks Actions artifact, outside the installable set.
+    if not profile(root)['models']:
+        for report in sorted((root / 'app/build/reports').glob('lint-results-*.xml')):
+            shutil.copy2(report, output / ('Golos-' + info['version'] + '-' + report.name))
     package_sources(output, root)
     for source in output.glob('*-sources.zip'):
         with zipfile.ZipFile(source) as archive:
@@ -247,9 +292,42 @@ def finish(root=ROOT):
     rows = [json.loads(p.read_text()) for p in sorted(output.glob('*-build.json'))]
     if len(rows) != len(expected) or any(r['source_commit'] != git(root, 'rev-parse', 'HEAD') for r in rows):
         raise ValueError('Release provenance does not match checkout')
-    (output / 'build.json').write_text(json.dumps(dict(info, source_commit=git(root, 'rev-parse', 'HEAD'), controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'), artifacts=rows), indent=2) + '\n')
+    internal_receipts = set(output.glob('*-build.json')) if profile(root)['models'] else set()
+    files = [{'name': p.name, 'bytes': p.stat().st_size, 'sha256': checksum(p)}
+             for p in sorted(output.iterdir()) if p.is_file() and p not in internal_receipts
+             and p.name not in {'build.json', 'SHA256SUMS'}]
+    (output / 'build.json').write_text(json.dumps(dict(info, schema=2, tag='v' + info['version'],
+        source_commit=git(root, 'rev-parse', 'HEAD'), controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'),
+        tools=build_tools(root), artifacts=rows, files=files), indent=2) + '\n')
+    for receipt in internal_receipts:
+        receipt.unlink()
     files = sorted(p for p in output.iterdir() if p.is_file() and p.name != 'SHA256SUMS')
     (output / 'SHA256SUMS').write_text(''.join(checksum(p) + '  ' + p.name + '\n' for p in files))
+
+
+def verify_published_release(tag, names, output, repo):
+    encoded = urllib.parse.quote(tag, safe='')
+    release = json.loads(subprocess.check_output(
+        ['gh', 'api', 'repos/' + repo + '/releases/tags/' + encoded], text=True))
+    if (release['draft'] or release['tag_name'] != tag or
+            release['prerelease'] != ('-' in tag[1:])):
+        raise ValueError('Published release identity/status mismatch')
+    assets = {asset['name']: asset for asset in release['assets']}
+    if set(assets) != names or len(assets) != len(release['assets']):
+        raise ValueError('Published release asset set mismatch')
+    for name, asset in assets.items():
+        expected = checksum(output / name)
+        if asset.get('digest'):
+            if asset['digest'] != 'sha256:' + expected:
+                raise ValueError('Published release checksum mismatch: ' + name)
+        else:
+            # Older GitHub assets may have no server-side digest.
+            with tempfile.TemporaryDirectory(prefix='golos-release-verify-', dir=output.parent) as temporary:
+                run(['gh', 'release', 'download', tag, '--repo', repo,
+                     '--pattern', name, '--dir', temporary])
+                if checksum(Path(temporary) / name) != expected:
+                    raise ValueError('Downloaded published asset checksum mismatch: ' + name)
+    return release['html_url']
 
 
 def publish(tag, root=ROOT, allow_new=False):
@@ -309,6 +387,59 @@ def publish(tag, root=ROOT, allow_new=False):
             (output / 'release-notes.md').unlink()
     run(['gh', 'release', 'upload', tag, *[str(p) for p in sorted(output.iterdir()) if p.is_file()], '--clobber'])
     run(['gh', 'release', 'edit', tag, '--draft=false'])
+    url = verify_published_release(tag, names | {'SHA256SUMS'}, output, repo)
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as summary:
+            summary.write('release_url=' + url + '\n')
+    print('Published and verified:', url)
+    return url
+
+
+def write_summary(phase, root=ROOT, env=None):
+    """Use only allowlisted public metadata; never dump the build environment."""
+    env = os.environ if env is None else env
+    if not env.get('GITHUB_STEP_SUMMARY'):
+        return
+    repo = env.get('GITHUB_REPOSITORY', '')
+    server = env.get('GITHUB_SERVER_URL', 'https://github.com')
+    def commit_link(sha):
+        if re.fullmatch(r'[0-9a-f]{40}', sha or '') and re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
+            return '[' + sha + '](' + server + '/' + repo + '/commit/' + sha + ')'
+        return 'not selected'
+    report = release_directory(root) / 'build.json'
+    receipt = json.loads(report.read_text()) if report.is_file() else {}
+    lines = ['## Release ' + phase, '',
+             '- Repository: `' + repo + '`',
+             '- Tag: `' + env.get('RELEASE_TAG', '') + '`',
+             '- Version: `' + env.get('RELEASE_VERSION', receipt.get('version', 'not selected')) + '`',
+             '- versionCode: `' + str(env.get('RELEASE_CODE', receipt.get('code', 'not selected'))) + '`',
+             '- Source: ' + commit_link(env.get('RELEASE_SOURCE_COMMIT', receipt.get('source_commit', ''))),
+             '- Controller: ' + commit_link(env.get('RELEASE_CONTROLLER_COMMIT', receipt.get('controller_commit', ''))),
+             '- Trigger: `' + env.get('GITHUB_EVENT_NAME', '') + '`; attempt `' + env.get('GITHUB_RUN_ATTEMPT', '') + '`',
+             '- Job outcome before summary: `' + env.get('SUMMARY_JOB', 'unknown') + '`', '']
+    statuses = [('Source selection', 'SUMMARY_SOURCE'), ('Signing configuration', 'SUMMARY_PREFLIGHT'),
+                ('Unit tests / lint / licenses', 'SUMMARY_CHECKS'),
+                ('Signing key verification', 'SUMMARY_SIGNING'), ('Build / APK verification', 'SUMMARY_BUILD'),
+                ('Private key cleanup', 'SUMMARY_CLEANUP'),
+                ('Source archive / SHA256SUMS', 'SUMMARY_PACKAGE'), ('Artifact upload', 'SUMMARY_UPLOAD')]
+    if phase == 'publish':
+        statuses = [('Release build job', 'SUMMARY_BUILD'), ('Publication / remote checksum verification', 'SUMMARY_PUBLISH')]
+    lines += ['| Stage | Outcome |', '| --- | --- |']
+    lines += ['| ' + label + ' | ' + env.get(key, 'skipped') + ' |' for label, key in statuses]
+    if receipt.get('artifacts'):
+        lines += ['', '### Verified APKs', '', '| APK | Model | ABIs | SHA-256 |', '| --- | --- | --- | --- |']
+        for artifact in receipt['artifacts']:
+            lines += ['| `' + artifact['apk'] + '` | ' + str(artifact.get('model') or 'none') + ' | ' +
+                      ', '.join(artifact.get('abis', [])) + ' | `' + artifact['sha256'] + '` |']
+        lines += ['', '- APK signatures: verified against certificate `' + receipt['certificate'] + '`.',
+                  '- `SHA256SUMS`: included in the verified build artifact.']
+    if phase == 'publish' and env.get('SUMMARY_PUBLISH') == 'success' and env.get('RELEASE_URL'):
+        lines += ['', '[Published release](' + env['RELEASE_URL'] + ') — remote assets and checksums verified.']
+    else:
+        lines += ['', 'Publication has not been confirmed by this job.']
+    lines += ['', 'Device tests are not part of this workflow. APK inspection does not prove GPU operation or runtime on every ABI.', '']
+    with open(env['GITHUB_STEP_SUMMARY'], 'a') as destination:
+        destination.write('\n'.join(lines))
 
 
 def profile(root=ROOT):
@@ -483,7 +614,8 @@ def release_notes(version, controller=CONTROL_ROOT):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['prepare', 'checkout', 'checks', 'build', 'validate', 'preflight', 'prepare-signing', 'cleanup', 'collect', 'finish', 'publish'])
+    parser.add_argument('command', choices=['prepare', 'checkout', 'checks', 'build', 'validate', 'preflight', 'prepare-signing', 'cleanup', 'collect', 'finish', 'publish', 'summary'])
+    parser.add_argument('--phase', choices=['build', 'publish'], default='build')
     parser.add_argument('--tag')
     parser.add_argument('--commit')
     parser.add_argument('--model', choices=['gigaam', 'parakeet'])
@@ -523,6 +655,8 @@ def main():
         finish()
     elif args.command == 'publish':
         publish(args.tag, allow_new=args.allow_new_tag)
+    elif args.command == 'summary':
+        write_summary(args.phase)
 
 
 if __name__ == '__main__':

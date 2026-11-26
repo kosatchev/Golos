@@ -1,4 +1,5 @@
 name: Release
+run-name: Release · ${{ inputs.tag || github.ref_name }}
 
 on:
   push:
@@ -24,18 +25,22 @@ env:
 
 jobs:
   build:
+    name: Build and verify
     runs-on: ubuntu-24.04
     env:
       CI_SOURCE_DIRECTORY: ${{ github.workspace }}/release-source
     timeout-minutes: 180
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      code: ${{ steps.version.outputs.code }}
       source_commit: ${{ steps.version.outputs.source_commit }}
       controller_commit: ${{ steps.version.outputs.controller_commit }}
       new_tag: ${{ steps.version.outputs.new_tag }}
     steps:
       # The current controller builds old sources without requiring workflows in their trees.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: controller
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
@@ -49,6 +54,7 @@ jobs:
           fi
           python3 scripts/release_ci.py "${release_args[@]}"
       - name: Check signing configuration
+        id: preflight
         env:
           GOLOS_RELEASE_KEYSTORE_BASE64: ${{ secrets.GOLOS_RELEASE_KEYSTORE_BASE64 }}
           GOLOS_RELEASE_STORE_PASSWORD: ${{ secrets.GOLOS_RELEASE_STORE_PASSWORD }}
@@ -71,6 +77,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
       - name: Test and lint selected sources without signing credentials
+        id: checks
         run: python3 scripts/release_ci.py checks
       - name: Restore and verify release signing key
         id: signing
@@ -81,6 +88,7 @@ jobs:
           GOLOS_RELEASE_KEY_PASSWORD: ${{ secrets.GOLOS_RELEASE_KEY_PASSWORD }}
         run: python3 scripts/release_ci.py prepare-signing
       - name: Build and verify release APKs
+        id: build
         env:
           GOLOS_RELEASE_STORE_FILE: ${{ steps.signing.outputs.store_file }}
           GOLOS_RELEASE_STORE_PASSWORD: ${{ secrets.GOLOS_RELEASE_STORE_PASSWORD }}
@@ -88,13 +96,16 @@ jobs:
           GOLOS_RELEASE_KEY_PASSWORD: ${{ secrets.GOLOS_RELEASE_KEY_PASSWORD }}
         run: python3 scripts/release_ci.py build
       - name: Remove private signing files
+        id: cleanup
         if: ${{ always() && steps.signing.outputs.directory != '' }}
         env:
           SIGNING_DIRECTORY: ${{ steps.signing.outputs.directory }}
         run: python3 scripts/release_ci.py cleanup --directory "$SIGNING_DIRECTORY"
       - name: Package exact source snapshot and provenance
+        id: package
         run: python3 scripts/release_ci.py finish
       - name: Upload release artifacts
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ steps.version.outputs.tag }}
@@ -112,8 +123,26 @@ jobs:
             ${{ env.CI_SOURCE_DIRECTORY }}/app/build/test-results/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Summarize release build
+        if: ${{ always() && steps.controller.outcome == 'success' }}
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_CODE: ${{ steps.version.outputs.code }}
+          RELEASE_SOURCE_COMMIT: ${{ steps.version.outputs.source_commit }}
+          RELEASE_CONTROLLER_COMMIT: ${{ steps.version.outputs.controller_commit }}
+          SUMMARY_JOB: ${{ job.status }}
+          SUMMARY_SOURCE: ${{ steps.version.outcome }}
+          SUMMARY_PREFLIGHT: ${{ steps.preflight.outcome }}
+          SUMMARY_CHECKS: ${{ steps.checks.outcome }}
+          SUMMARY_SIGNING: ${{ steps.signing.outcome }}
+          SUMMARY_BUILD: ${{ steps.build.outcome }}
+          SUMMARY_CLEANUP: ${{ steps.cleanup.outcome }}
+          SUMMARY_PACKAGE: ${{ steps.package.outcome }}
+          SUMMARY_UPLOAD: ${{ steps.upload.outcome }}
+        run: python3 scripts/release_ci.py summary --phase build
 
   publish:
+    name: Publish release
     needs: build
     concurrency:
       group: publish-${{ needs.build.outputs.tag }}
@@ -128,6 +157,7 @@ jobs:
       RELEASE_SOURCE_COMMIT: ${{ needs.build.outputs.source_commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: controller
         with:
           ref: ${{ needs.build.outputs.controller_commit }}
           fetch-depth: 0
@@ -139,6 +169,7 @@ jobs:
           name: release-${{ needs.build.outputs.tag }}
           path: ${{ env.CI_SOURCE_DIRECTORY }}/app/build/outputs/releases/
       - name: Publish verified GitHub release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -148,3 +179,14 @@ jobs:
             release_args+=(--allow-new-tag)
           fi
           python3 scripts/release_ci.py "${release_args[@]}"
+      - name: Summarize release publication
+        if: ${{ always() && steps.controller.outcome == 'success' }}
+        env:
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_CODE: ${{ needs.build.outputs.code }}
+          RELEASE_CONTROLLER_COMMIT: ${{ needs.build.outputs.controller_commit }}
+          SUMMARY_JOB: ${{ job.status }}
+          SUMMARY_BUILD: ${{ needs.build.result }}
+          SUMMARY_PUBLISH: ${{ steps.publish.outcome }}
+          RELEASE_URL: ${{ steps.publish.outputs.release_url }}
+        run: python3 scripts/release_ci.py summary --phase publish
