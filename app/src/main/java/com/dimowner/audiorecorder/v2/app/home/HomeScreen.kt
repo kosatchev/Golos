@@ -292,11 +292,10 @@ internal fun HomeScreen(
         TopAppBar(
             canSaveAs = !externalMode && !com.dimowner.audiorecorder.v2.transcription.isSharedRecording(uiState.recordPath,
                 com.dimowner.audiorecorder.v2.transcription.privateRecordingDirectories(LocalContext.current)),
-            onImportClick = {
-                launcher.launch("audio/*")
-            },
+            onEditAudioClick = { showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills) },
             onHomeMenuItemClick = {
                 when (it) {
+                    HomeDropDownMenuItemId.IMPORT -> launcher.launch("audio/*")
                     HomeDropDownMenuItemId.EDIT_AUDIO -> showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills)
                     HomeDropDownMenuItemId.RESET_AB -> onAction(HomeScreenAction.ResetPlaybackMarkers)
                     HomeDropDownMenuItemId.SHARE -> {
@@ -330,8 +329,9 @@ internal fun HomeScreen(
             },
             canResetAB = uiState.playbackInterval?.hasMarkers == true,
             canEditAudio = !uiState.isShowRecordProcessing && uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
-            showImportButton = !uiState.isRecording(),
-            showMenuButton = !uiState.isRecording() && uiState.isShowWaveform
+            hasRecord = uiState.isShowWaveform && uiState.recordPath.isNotEmpty(),
+            showEditAudioButton = !uiState.isRecording(),
+            showMenuButton = !uiState.isRecording()
         )
     }
     val statusPanels: @Composable () -> Unit = {
@@ -397,25 +397,21 @@ internal fun HomeScreen(
                         positionMs = uiState.waveformState.progressMills,
                         playing = uiState.showPause && !uiState.isSeek, speed = uiState.playbackSpeed.value,
                         interval = uiState.playbackInterval,
-                        onSeek = { onAction(HomeScreenAction.SeekToTime(it)) })
-                    PlayPanel(
-                        // Wraps its content on purpose: the panel keeps a constant width and is
-                        // centered by the parent, so the play controls stay put as playback starts.
-                        modifier = Modifier
-                            .wrapContentSize()
-                            .padding(8.dp, 8.dp),
-                        showPause = uiState.showPause,
-                        showStop = uiState.showStop,
-                        selectedSpeed = uiState.playbackSpeed,
+                        onSeek = { onAction(HomeScreenAction.SeekToTime(it)) },
+                        onSeekStart = { onAction(HomeScreenAction.OnSeekStart) },
+                        onSeekProgress = { onAction(HomeScreenAction.OnSeekProgress(it)) },
+                        onSeekEnd = { onAction(HomeScreenAction.OnSeekEnd(it)) },
+                        onPause = { onAction(HomeScreenAction.OnPauseClick) },
+                        onSelectRange = { a, b -> onAction(HomeScreenAction.SelectPlaybackRange(uiState.recordPath, a, b)) })
+                    com.dimowner.audiorecorder.v2.app.components.PlaybackControls(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                        isPlaying = uiState.showPause,
                         repeat = uiState.playbackInterval?.repeat == true,
+                        speed = uiState.playbackSpeed,
+                        onPlayPause = { onAction(if (uiState.showPause) HomeScreenAction.OnPauseClick else HomeScreenAction.OnPlayClick) },
+                        onStop = { onAction(HomeScreenAction.OnStopClick) },
                         onRepeat = { onAction(HomeScreenAction.TogglePlaybackRepeat) },
-                        onPlayClick = { onAction(HomeScreenAction.OnPlayClick) },
-                        onStopClick = { onAction(HomeScreenAction.OnStopClick) },
-                        onPauseClick = { onAction(HomeScreenAction.OnPauseClick) },
-                        onPlaybackSpeedClick = {
-                            onAction(HomeScreenAction.OnPlaybackSpeedClick(it))
-                        }
-                    )
+                        onSpeed = { onAction(HomeScreenAction.OnPlaybackSpeedClick(it)) })
                 }
             } else {
                 val waveformPainter = rememberSafePainterResource(R.drawable.waveform)
@@ -428,15 +424,6 @@ internal fun HomeScreen(
                     )
                 }
             }
-        }
-    }
-    val editPanel: @Composable () -> Unit = {
-        if (!uiState.isRecording() && uiState.isShowWaveform) {
-            androidx.compose.material3.FilledTonalButton(
-                onClick = { showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills) },
-                enabled = !uiState.isShowRecordProcessing &&
-                    uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
-            ) { Text(stringResource(R.string.edit_title)) }
         }
     }
     val timePanel: @Composable () -> Unit = {
@@ -514,7 +501,8 @@ internal fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight(),
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -528,8 +516,6 @@ internal fun HomeScreen(
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            editPanel()
-                            Spacer(modifier = Modifier.height(12.dp))
                             timePanel()
                             Spacer(modifier = Modifier.height(16.dp))
                             bottomBar()
@@ -566,10 +552,6 @@ internal fun HomeScreen(
                                     .weight(1f)
                                     .wrapContentHeight()
                             )
-                            Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
-                                editPanel()
-                            }
-                            Spacer(modifier = Modifier.weight(1f).wrapContentHeight())
                             Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_NARROW)) {
                                 timePanel()
                             }

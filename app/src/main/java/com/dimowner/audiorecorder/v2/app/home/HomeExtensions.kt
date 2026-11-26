@@ -20,8 +20,9 @@ import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.DropDownMenuItem
 
 fun getHomeDroDownMenuItems(): List<DropDownMenuItem<HomeDropDownMenuItemId>> {
-    return HomeDropDownMenuItemId.entries.map {
+    return HomeDropDownMenuItemId.entries.filterNot { it == HomeDropDownMenuItemId.RESET_AB || it == HomeDropDownMenuItemId.EDIT_AUDIO }.map {
         when (it) {
+            HomeDropDownMenuItemId.IMPORT -> DropDownMenuItem(it, R.string.btn_import, R.drawable.ic_import)
             HomeDropDownMenuItemId.EDIT_AUDIO -> DropDownMenuItem(it, R.string.edit_title, R.drawable.ic_pencil)
             HomeDropDownMenuItemId.RESET_AB -> DropDownMenuItem(it, R.string.player_reset_ab, R.drawable.ic_reset_ab)
             HomeDropDownMenuItemId.SHARE -> DropDownMenuItem(

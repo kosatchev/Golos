@@ -1,11 +1,13 @@
 package com.dimowner.audiorecorder.v2.transcription
 
 import android.os.SystemClock
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -18,86 +20,219 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
-/** Kept off the screen altogether when there is no trustworthy timed transcript. */
+/** Timed transcripts get a moving track; older text-only transcripts get a search reader. */
 @Composable
 fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionViewModel?,
-    positionMs: Long, playing: Boolean, speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit) {
+    positionMs: Long, playing: Boolean, speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit,
+    onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
+    onSeekEnd: (Long) -> Unit = onSeek, onPause: () -> Unit = {},
+    onSelectRange: (Long, Long) -> Unit = { _, _ -> }) {
     if (recordId < 0 || vm == null) return
     val flow = remember(recordId, vm) { vm.repository.observeTranscript(recordId) }
     val transcript by flow.collectAsState(initial = null)
     val source = transcript
-    val words by produceState<List<TranscriptWord>>(emptyList(), recordId, path, source?.alignmentJson,
-        source?.state, source?.sidecarPath, source?.fileError) {
-        value = emptyList()
+    val content by produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson,
+        source?.state, source?.sidecarPath, source?.fileError, source?.text) {
+        value = null
         if (source?.state == Transcript.DONE) try {
-            value = withContext(Dispatchers.IO) { vm.repository.readTimed(recordId)?.words().orEmpty() }
+            value = withContext(Dispatchers.IO) {
+                val timed = try { vm.repository.readTimed(recordId) }
+                    catch (cancel: CancellationException) { throw cancel }
+                    catch (failure: Exception) { timber.log.Timber.w(failure, "Timed transcript unavailable"); null }
+                SearchableTranscript(timed?.text ?: vm.repository.read(recordId), timed?.words().orEmpty())
+            }
         } catch (cancel: CancellationException) { throw cancel
-        } catch (failure: Exception) { timber.log.Timber.w(failure, "Timed transcript unavailable") }
+        } catch (failure: Exception) { timber.log.Timber.w(failure, "Transcript unavailable") }
     }
-    if (words.isEmpty()) return
-    TimedTextTrack(words, positionMs, playing, speed, interval, onSeek)
+    val data = content ?: return
+    if (data.labels.isEmpty()) return
+    key(recordId, path) {
+        TranscriptSearchPlayer(data, positionMs, playing, speed, interval, onSeek,
+            onSeekStart, onSeekProgress, onSeekEnd, onPause, onSelectRange)
+    }
 }
+
+private data class TextDrag(val time: Double, val offset: Double, val timelineOffset: Double, val min: Double, val max: Double)
 
 @Composable
 internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playing: Boolean,
-    speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit) {
-    // Extrapolate between player callbacks so the active word follows audio on every frame.
-    val position by produceState(positionMs, positionMs, playing, speed) {
-        value = positionMs
-        if (playing) {
-            val started = SystemClock.uptimeMillis()
-            while (true) { withFrameNanos { }
-                value = (positionMs + ((SystemClock.uptimeMillis() - started) * speed).toLong())
-                    .coerceAtMost(interval?.end ?: Long.MAX_VALUE)
+    speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
+    onSeekEnd: (Long) -> Unit = onSeek,
+    matchedWords: BooleanArray? = null, onWordTap: ((Int, Long) -> Unit)? = null,
+    onWordLongPress: ((Int) -> Unit)? = null, wordMenu: @Composable (Int) -> Unit = {}) {
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val style = MaterialTheme.typography.bodyLarge
+    val density = LocalDensity.current
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+    // Match each side's actual layout rounding, including fractional screen densities.
+    val wordPadding = with(density) { 2.0 * 6.dp.roundToPx() }
+    val duration = interval?.duration ?: words.last().endMs.coerceAtLeast(1)
+    val motion by produceState<TranscriptMotion?>(null, words, measurer, style, wordPadding, duration) {
+        value = null
+        val widths = DoubleArray(words.size)
+        for (i in words.indices) {
+            widths[i] = measurer.measure(words[i].text, style).size.width.coerceAtLeast(1) + wordPadding
+            // Preparing a long recording must leave time for input and rendering.
+            if (i % 32 == 31) yield()
+        }
+        value = TranscriptMotion(words, widths, duration, wordPadding)
+    }
+    val scale = motion ?: return
+    val clock = remember(scale) { TranscriptPlaybackClock() }
+    val initialOffset = remember(scale) {
+        wordAt(words, positionMs).takeIf { it >= 0 }?.let(scale::wordCenter)
+            ?: scale.offsetAt(positionMs.toDouble())
+    }
+    val viewport = remember(scale) { TranscriptReadingViewport(initialOffset, scale.totalWidth) }
+    val transition = remember(scale) { Animatable(1f) }
+    var viewportFrom by remember(scale) { mutableDoubleStateOf(initialOffset) }
+    var viewportTo by remember(scale) { mutableDoubleStateOf(initialOffset) }
+    var viewportReset by remember(scale) { mutableStateOf<Double?>(null) }
+    var viewportRevision by remember(scale) { mutableIntStateOf(0) }
+    var viewportWidth by remember(scale) { mutableIntStateOf(0) }
+    var framePosition by remember(scale) { mutableDoubleStateOf(positionMs.toDouble()) }
+    var drag by remember(scale) { mutableStateOf<TextDrag?>(null) }
+    var pendingDragTime by remember(scale) { mutableStateOf<Long?>(null) }
+    var lastReport by remember(scale) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(positionMs, playing, speed, interval?.end, interval?.repeat, scale) {
+        val now = SystemClock.uptimeMillis()
+        val previousTime = framePosition
+        val continuous = clock.update(positionMs, playing, speed, now, interval?.takeIf { it.repeat }?.end)
+        val before = lastReport
+        val manual = drag != null || pendingDragTime == positionMs
+        if (!manual && before != null && positionMs != before &&
+            (!playing || positionMs < before || !continuous && abs(previousTime - positionMs) > 250)) {
+            viewportReset = scale.offsetAt(positionMs.toDouble())
+            viewportRevision++
+        }
+        if (drag == null && pendingDragTime != positionMs) pendingDragTime = null
+        lastReport = positionMs
+        framePosition = clock.positionAt(now)
+        if (playing) while (true) {
+            withFrameNanos { }
+            framePosition = clock.positionAt(SystemClock.uptimeMillis())
+                .coerceIn(0.0, (interval?.end ?: duration).toDouble())
+        }
+    }
+    LaunchedEffect(scale, playing, drag != null, viewportRevision) {
+        if (drag != null) return@LaunchedEffect
+        viewportReset?.let { offset ->
+            viewportFrom = offset; viewportTo = offset
+            transition.snapTo(1f)
+            viewport.reset(offset)
+            viewportReset = null
+        }
+        if (!playing) return@LaunchedEffect
+        // Collection is deliberately conflated while moving and resting. Fast short words
+        // form a readable group instead of repeatedly restarting the animation.
+        snapshotFlow { wordAt(words, framePosition.toLong()) to viewportWidth }.collect { (word, width) ->
+            val target = viewport.follow(word.takeIf { it >= 0 }?.let(scale::wordCenter), width.toDouble())
+            val offset = viewportFrom + (viewportTo - viewportFrom) * transition.value
+            if (abs(target - offset) > 0.1) {
+                viewportFrom = offset; viewportTo = target
+                transition.snapTo(0f)
+                transition.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+                delay(220) // Give the eye time to read the stationary words.
             }
         }
     }
-    val current = wordAt(words, position)
-    // Keep context visible during silence; no word is falsely marked as spoken in a gap.
-    val anchor = if (current >= 0) current else words.binarySearchBy(position) { it.startMs }
-        .let { if (it >= 0) it else (-it - 2).coerceIn(0, words.lastIndex) }
+    val position = (drag?.time ?: framePosition).coerceIn(0.0, duration.toDouble())
+    val current = wordAt(words, position.toLong())
+    val displayedOffset = drag?.offset ?: (viewportFrom + (viewportTo - viewportFrom) * transition.value)
+    val scroll = scale.scrollPosition(displayedOffset)
     val list = rememberLazyListState()
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodyLarge
-    val density = LocalDensity.current
+    LaunchedEffect(scale, scroll.index, scroll.offset) {
+        list.scrollToItem(scroll.index, scroll.offset)
+    }
+    val currentPosition by rememberUpdatedState(position)
+    val currentDisplayedOffset by rememberUpdatedState(displayedOffset)
+    val currentPlaying by rememberUpdatedState(playing)
+    val currentInterval by rememberUpdatedState(interval)
+    val seekStart by rememberUpdatedState(onSeekStart)
+    val seekProgress by rememberUpdatedState(onSeekProgress)
+    val seekEnd by rememberUpdatedState(onSeekEnd)
+    fun finishDrag() {
+        val last = drag ?: return
+        framePosition = last.time
+        pendingDragTime = last.time.roundToLong()
+        viewportReset = last.offset.coerceIn(0.0, scale.totalWidth)
+        viewportRevision++
+        drag = null
+        seekEnd(last.time.roundToLong())
+    }
     val description = stringResource(R.string.transcript_track)
-    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 48.dp).clipToBounds()
-        .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 48.dp).clipToBounds()
+        .onSizeChanged { viewportWidth = it.width }
+        .semantics { contentDescription = description }
+        .pointerInput(scale, direction) {
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    val bounds = currentInterval.takeIf { currentPlaying }
+                    val start = currentPosition.coerceIn((bounds?.start ?: 0).toDouble(),
+                        (bounds?.end ?: duration).toDouble())
+                    drag = TextDrag(start, currentDisplayedOffset, scale.offsetAt(start),
+                        scale.offsetAt((bounds?.start ?: 0).toDouble()),
+                        scale.offsetAt((bounds?.end ?: duration).toDouble()))
+                    seekStart()
+                },
+                onHorizontalDrag = { change, amount ->
+                    change.consume()
+                    drag?.let { previous ->
+                        val x = (previous.timelineOffset - amount * direction).coerceIn(previous.min, previous.max)
+                        val time = scale.timeAt(x)
+                        drag = previous.copy(time = time, offset = previous.offset + x - previous.timelineOffset, timelineOffset = x)
+                        seekProgress(time.roundToLong())
+                    }
+                },
+                onDragEnd = { finishDrag() },
+                onDragCancel = { finishDrag() },
+            )
+        }, contentAlignment = Alignment.Center) {
         val padding = maxWidth / 2
-        LaunchedEffect(anchor, words, style, playing) {
-            val width = measurer.measure(words[anchor].text, style).size.width + with(density) { 12.dp.roundToPx() }
-            val visible = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == anchor }
-            if (playing && visible != null) {
-                val viewportCenter = (list.layoutInfo.viewportStartOffset + list.layoutInfo.viewportEndOffset) / 2f
-                list.animateScrollBy(visible.offset + visible.size / 2f - viewportCenter,
-                    tween(180, easing = LinearOutSlowInEasing))
-            } else if (playing) list.animateScrollToItem(anchor, width / 2)
-            else list.scrollToItem(anchor, width / 2)
-        }
         LazyRow(state = list, contentPadding = PaddingValues(horizontal = padding),
+            modifier = Modifier.graphicsLayer { translationX = -scroll.fraction * direction },
             userScrollEnabled = false, verticalAlignment = Alignment.CenterVertically) {
             itemsIndexed(words) { index, word ->
                 val selected = interval?.takeIf { it.hasMarkers }?.let { wordOverlaps(word, it.start, it.end) } == true
-                Text(word.text, style = style,
-                    color = if (index == current) MaterialTheme.colorScheme.onSurface else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                    modifier = Modifier.semantics { this.selected = selected }
-                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                            RoundedCornerShape(4.dp))
-                        .clickable { onSeek(word.startMs) }.padding(horizontal = 6.dp, vertical = 8.dp))
+                Box {
+                    Text(word.text, style = style,
+                        textDecoration = if (matchedWords?.getOrNull(index) == true) TextDecoration.Underline else TextDecoration.None,
+                        color = if (index == current) MaterialTheme.colorScheme.onSurface else
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.semantics { this.selected = selected }
+                            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                RoundedCornerShape(4.dp))
+                            .combinedClickable(
+                                onClick = { onWordTap?.invoke(index, currentPosition.roundToLong()) ?: onSeek(word.startMs) },
+                                onLongClick = onWordLongPress?.let { handler -> { handler(index) } },
+                                onLongClickLabel = stringResource(R.string.transcript_select_word))
+                            .padding(horizontal = 6.dp, vertical = 8.dp))
+                    wordMenu(index)
+                }
             }
         }
     }

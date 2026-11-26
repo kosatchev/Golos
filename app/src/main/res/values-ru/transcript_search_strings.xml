@@ -1,0 +1,14 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="transcript_search">Поиск по тексту</string>
+    <string name="transcript_search_close">Закрыть поиск</string>
+    <string name="transcript_search_clear">Очистить запрос</string>
+    <string name="transcript_search_previous">Предыдущее совпадение</string>
+    <string name="transcript_search_next">Следующее совпадение</string>
+    <string name="transcript_search_count">%1$d/%2$d</string>
+    <string name="transcript_search_selection">В выделении</string>
+    <string name="transcript_search_all">Вся запись</string>
+    <string name="transcript_search_no_matches">Совпадений нет</string>
+    <string name="transcript_search_no_timing">У этой расшифровки нет временных меток: поиск работает только по тексту.</string>
+    <string name="transcript_select_word">Выделить слово как A–B</string>
+    <string name="transcript_search_select_match">Выделить найденную фразу</string>
+</resources>

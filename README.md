@@ -15,6 +15,7 @@ by Dmytro Ponomarenko.
 - Play recordings with a waveform and playback controls.
 - Trim and split recordings, preview edits, and import audio.
 - Transcribe recordings on the device with GigaAM or Parakeet.
+- Read timed transcripts, search text and follow playback.
 
 The native runtime and model variants target the next beta. Published alpha APKs do not contain speech models.
 | APK | Model | Model weights | Model license |

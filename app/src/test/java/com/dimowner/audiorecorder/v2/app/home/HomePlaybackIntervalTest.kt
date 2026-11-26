@@ -48,6 +48,48 @@ class HomePlaybackIntervalTest {
         vm.onStart(); dispatcher.scheduler.runCurrent()
     }
     @After fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }
+    @Test fun textScrubbingPreviewsPositionWithoutSeekingAudioOnEveryMove() {
+        every { player.isPlaying() } returns true
+        clearMocks(player, answers = false, recordedCalls = true)
+        vm.onAction(HomeScreenAction.OnSeekStart)
+        vm.onAction(HomeScreenAction.OnSeekProgress(3400))
+        callback.captured.onPlayProgress(4000)
+        assertTrue(vm.state.value.isSeek)
+        assertEquals(3400L, vm.state.value.waveformState.progressMills)
+        verify(exactly = 0) { player.seek(any()) }
+        vm.onAction(HomeScreenAction.OnSeekEnd(3500))
+        assertFalse(vm.state.value.isSeek)
+        assertEquals(3500L, vm.state.value.waveformState.progressMills)
+        verify(exactly = 1) { player.seek(3500) }
+    }
+
+    @Test fun textScrubbingPreviewsWithoutSeekingAndIgnoresPlaybackTicksUntilRelease() {
+        every { player.isPlaying() } returns true
+        clearMocks(player, answers = false, recordedCalls = true)
+        vm.onAction(HomeScreenAction.OnSeekStart)
+        vm.onAction(HomeScreenAction.OnSeekProgress(2200))
+        callback.captured.onPlayProgress(3000)
+        assertTrue(vm.state.value.isSeek)
+        assertEquals(2200L, vm.state.value.waveformState.progressMills)
+        verify(exactly = 0) { player.seek(any()) }
+        vm.onAction(HomeScreenAction.OnSeekEnd(2400))
+        assertFalse(vm.state.value.isSeek)
+        assertEquals(2400L, vm.state.value.waveformState.progressMills)
+        verify(exactly = 1) { player.seek(2400L) }
+    }
+
+    @Test fun releasingTextScrubRespectsABWhilePlaying() {
+        vm.setPlaybackMarker(1000, true)
+        vm.setPlaybackMarker(3000, false)
+        every { player.isPlaying() } returns true
+        vm.onAction(HomeScreenAction.OnSeekStart)
+        vm.onAction(HomeScreenAction.OnSeekProgress(5000))
+        vm.onAction(HomeScreenAction.OnSeekEnd(5000))
+        assertFalse(vm.state.value.isSeek)
+        assertEquals(3000L, vm.state.value.waveformState.progressMills)
+        verify { player.seek(3000L) }
+    }
+
     @Test fun markersAreHiddenUntilTapAndResetPreservesRepeat() {
         assertFalse(vm.state.value.playbackInterval!!.hasMarkers)
         vm.setPlaybackMarker(1000, true, true)
@@ -83,5 +125,73 @@ class HomePlaybackIntervalTest {
         assertFalse(vm.state.value.playbackInterval!!.repeat)
         assertEquals(0f, vm.state.value.playbackZoom)
         assertEquals(0L, vm.state.value.waveformState.progressMills)
+    }
+
+    @Test fun wordSelectionReplacesBothBoundsAtomicallyPausesAndKeepsRepeat() {
+        vm.setPlaybackMarker(1000, true)
+        vm.setPlaybackMarker(2000, false)
+        vm.togglePlaybackRepeat()
+        clearMocks(player, answers = false, recordedCalls = true)
+
+        vm.onAction(HomeScreenAction.SelectPlaybackRange(current.path, 3000, 4000))
+
+        val interval = vm.state.value.playbackInterval!!
+        assertEquals(3000L, interval.a)
+        assertEquals(4000L, interval.b)
+        assertTrue(interval.repeat)
+        assertFalse(vm.state.value.showPause)
+        assertTrue(vm.state.value.showStop)
+        verify(exactly = 1) { player.pause() }
+        verify(exactly = 1) { player.setPlaybackInterval(interval) }
+        verify(exactly = 0) { player.seek(any()) }
+    }
+
+    @Test fun wordSelectionRejectsStaleSourceAndInvalidBoundsWithoutChangingPlayback() {
+        val before = vm.state.value.playbackInterval
+        clearMocks(player, answers = false, recordedCalls = true)
+        vm.selectPlaybackRange("another-record.wav", 1000, 2000)
+        vm.selectPlaybackRange(current.path, -1, 2000)
+        vm.selectPlaybackRange(current.path, 2000, 2000)
+        vm.selectPlaybackRange(current.path, 3000, 2000)
+        vm.selectPlaybackRange(current.path, 1000, 10001)
+        assertEquals(before, vm.state.value.playbackInterval)
+        verify(exactly = 0) { player.pause() }
+        verify(exactly = 0) { player.setPlaybackInterval(any()) }
+    }
+
+    @Test fun pausedSearchCanPreviewOutsideABAndPlayStillStartsInsideTheSelection() {
+        vm.setPlaybackMarker(1000, true)
+        vm.setPlaybackMarker(3000, false)
+        val before = vm.state.value.playbackInterval
+        every { player.isPlaying() } returns false
+        clearMocks(player, answers = false, recordedCalls = true)
+
+        vm.onAction(HomeScreenAction.SeekToTime(5000))
+
+        assertEquals(5000L, vm.state.value.waveformState.progressMills)
+        assertEquals(before, vm.state.value.playbackInterval)
+        verify(exactly = 0) { player.seek(any()) }
+        verify(exactly = 0) { player.setPlaybackInterval(any()) }
+
+        vm.onAction(HomeScreenAction.OnPlayClick)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(1000L, vm.state.value.waveformState.progressMills)
+        verify { player.seek(1000L) }
+        verify { player.setPlaybackInterval(before) }
+    }
+
+    @Test fun pausedTextDragOutsideABKeepsPreviewAndInsideABSeeksAudio() {
+        vm.setPlaybackMarker(1000, true)
+        vm.setPlaybackMarker(3000, false)
+        every { player.isPlaying() } returns false
+        clearMocks(player, answers = false, recordedCalls = true)
+        vm.onAction(HomeScreenAction.OnSeekStart)
+        vm.onAction(HomeScreenAction.OnSeekEnd(5000))
+        assertEquals(5000L, vm.state.value.waveformState.progressMills)
+        assertFalse(vm.state.value.isSeek)
+        verify(exactly = 0) { player.seek(any()) }
+
+        vm.onAction(HomeScreenAction.SeekToTime(2000))
+        verify(exactly = 1) { player.seek(2000L) }
     }
 }

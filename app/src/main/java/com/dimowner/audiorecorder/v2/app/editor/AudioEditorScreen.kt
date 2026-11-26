@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
@@ -44,8 +43,6 @@ import com.dimowner.audiorecorder.v2.app.components.CachedWaveform
 import com.dimowner.audiorecorder.v2.app.components.MAX_CONTENT_WIDTH_WIDE
 import com.dimowner.audiorecorder.v2.app.components.rememberWindowLayout
 import com.dimowner.audiorecorder.v2.app.home.LegacySlider
-import com.dimowner.audiorecorder.v2.app.home.PlaybackActionButton
-import com.dimowner.audiorecorder.v2.app.home.PlaybackSpeedMenu
 import com.dimowner.audiorecorder.v2.app.home.formatPlaybackPosition
 import com.dimowner.audiorecorder.v2.app.home.parsePlaybackPosition
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
@@ -285,28 +282,13 @@ private fun EditorControlGrid(state: AudioEditorState, enabled: Boolean, onPrevi
     onLoop: () -> Unit, onSpeed: (PlaybackSpeed) -> Unit, onAction: (AudioEditAction) -> Unit, onDelete: () -> Unit, onGain: () -> Unit, onSplit: () -> Unit) {
     val at = state.position
     val duration = state.duration
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(3f)) {
-            Row(Modifier.fillMaxWidth()) {
-                Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
-                    EditorTooltip(stringResource(R.string.editor_loop)) {
-                        com.dimowner.audiorecorder.v2.app.components.RepeatToggleButton(checked = state.loop, onCheckedChange = { onLoop() }, enabled = enabled) {
-                            Icon(Icons.Default.Repeat, stringResource(R.string.editor_loop))
-                        }
-                    }
-                }
-                Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
-                    EditorTooltip(stringResource(if (state.isPlaying) R.string.button_pause else R.string.btn_play)) {
-                        PlaybackActionButton(onClick = onPreview, isPlaying = state.isPlaying || state.previewPreparing, enabled = enabled)
-                    }
-                }
-                Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
-                    EditorTooltip(stringResource(R.string.editor_stop)) {
-                        PlaybackActionButton(onClick = onStop, stop = true, enabled = enabled, description = stringResource(R.string.editor_stop))
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth()) {
+    Column {
+        com.dimowner.audiorecorder.v2.app.components.PlaybackControls(
+            modifier = Modifier.fillMaxWidth(), isPlaying = state.isPlaying || state.previewPreparing,
+            repeat = state.loop, speed = state.playbackSpeed, enabled = enabled,
+            onPlayPause = onPreview, onStop = onStop, onRepeat = onLoop, onSpeed = onSpeed)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(3f)) {
                 Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
                     val label = stringResource(R.string.editor_delete_selection)
                     EditorIconAction(label, enabled && state.draft?.selection?.length != duration, onDelete) {
@@ -324,13 +306,8 @@ private fun EditorControlGrid(state: AudioEditorState, enabled: Boolean, onPrevi
                     EditorIconAction(label, enabled, onGain) { Icon(Icons.Default.VolumeUp, label) }
                 }
             }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) {
-                PlaybackSpeedMenu(state.playbackSpeed, onSpeed, alpha = 1f, isShown = true, enabled = enabled)
-            }
-            Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
                 EditorIconAction(stringResource(R.string.edit_split), enabled && at in 1 until duration, onSplit) {
                     Icon(Icons.Default.ContentCut, stringResource(R.string.edit_split))
                 }

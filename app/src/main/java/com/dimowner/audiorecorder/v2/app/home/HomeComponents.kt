@@ -115,13 +115,14 @@ private val PLAY_CONTROLS_WIDTH = PLAY_BUTTON_SIZE * 2 + STOP_BUTTON_GAP
 
 @Composable
 fun TopAppBar(
-    onImportClick: () -> Unit,
+    onEditAudioClick: () -> Unit,
     onHomeMenuItemClick: (HomeDropDownMenuItemId) -> Unit,
-    showImportButton: Boolean = true,
+    showEditAudioButton: Boolean = true,
     showMenuButton: Boolean = true,
     canSaveAs: Boolean = true,
     canResetAB: Boolean = false,
     canEditAudio: Boolean = true,
+    hasRecord: Boolean = true,
 ) {
     val expanded = remember { mutableStateOf(false) }
 
@@ -132,16 +133,17 @@ fun TopAppBar(
             .padding(0.dp, 4.dp, 0.dp, 0.dp)
             .background(color = MaterialTheme.colorScheme.surface),
     ) {
-        if (showImportButton) {
+        if (showEditAudioButton) {
             IconButton(
-                onClick = onImportClick,
+                onClick = onEditAudioClick,
+                enabled = canEditAudio,
                 modifier = Modifier
                     .padding(8.dp)
                     .align(Alignment.CenterStart),
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_import),
-                    contentDescription = stringResource(id = R.string.btn_import),
+                    painter = painterResource(id = R.drawable.ic_pencil),
+                    contentDescription = stringResource(id = R.string.edit_title),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -163,29 +165,36 @@ fun TopAppBar(
         )
 
         if (showMenuButton) {
-            Box(
-                modifier = Modifier.align(Alignment.CenterEnd)
-            ) {
-                RecordsDropDownMenu(
-                    items = remember(canSaveAs, canResetAB, canEditAudio) { getHomeDroDownMenuItems().filter {
-                        (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs) &&
-                        (it.id != HomeDropDownMenuItemId.RESET_AB || canResetAB) &&
-                        (it.id != HomeDropDownMenuItemId.EDIT_AUDIO || canEditAudio)
-                    } },
-                    onItemClick = { itemId ->
-                        onHomeMenuItemClick(itemId)
-                    },
-                    expanded = expanded
-                )
-                IconButton(
-                    onClick = { expanded.value = true },
-                    modifier = Modifier.padding(8.dp),
+            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                if (canResetAB) {
+                    IconButton(onClick = { onHomeMenuItemClick(HomeDropDownMenuItemId.RESET_AB) }) {
+                        Icon(painterResource(R.drawable.ic_reset_ab), stringResource(R.string.player_reset_ab),
+                            modifier = Modifier.size(24.dp))
+                    }
+                }
+                Box(
+                    modifier = Modifier
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_more_vert),
-                        contentDescription = stringResource(id = R.string.golos_dropdown_menu),
-                        modifier = Modifier.size(24.dp)
+                    RecordsDropDownMenu(
+                        items = remember(canSaveAs, hasRecord) { getHomeDroDownMenuItems().filter {
+                            it.id == HomeDropDownMenuItemId.IMPORT || hasRecord &&
+                                (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs)
+                        } },
+                        onItemClick = { itemId ->
+                            onHomeMenuItemClick(itemId)
+                        },
+                        expanded = expanded
                     )
+                    IconButton(
+                        onClick = { expanded.value = true },
+                        modifier = Modifier.padding(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_more_vert),
+                            contentDescription = stringResource(id = R.string.golos_dropdown_menu),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }

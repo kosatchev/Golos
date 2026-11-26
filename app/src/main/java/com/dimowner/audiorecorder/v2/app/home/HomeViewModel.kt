@@ -1175,7 +1175,7 @@ class HomeViewModel @Inject constructor(
                 showStop = true
             )
         }
-        audioPlayer.seek(mills)
+        seekPlayerForPreview(mills)
     }
 
     fun handleProgressBarStateChange(value: Float) {
@@ -1193,6 +1193,15 @@ class HomeViewModel @Inject constructor(
                 progressMills = mills
             )
         )
+        seekPlayerForPreview(mills)
+    }
+
+    private fun seekPlayerForPreview(mills: Long) {
+        val bounds = _state.value.playbackInterval
+        // A paused cursor can inspect the whole recording. Sending an out-of-range seek
+        // to the clipped player would emit its clamped position and undo that preview.
+        // Play reapplies A–B and seeks explicitly before starting the service.
+        if (!audioPlayer.isPlaying() && bounds?.hasMarkers == true && bounds.seekPosition(mills) != mills) return
         audioPlayer.seek(mills)
     }
 
@@ -1207,6 +1216,18 @@ class HomeViewModel @Inject constructor(
         if (!boundaryDragging) audioPlayer.setPlaybackInterval(next)
         if (moveCursor) seekToTime(value)
     }
+    fun selectPlaybackRange(path: String, start: Long, end: Long) {
+        if (_state.value.isRecording() || path != _state.value.recordPath) return
+        val before = _state.value.playbackInterval?.takeIf { it.path == path } ?: return
+        if (start < 0 || end > before.duration || start >= end) return
+        val next = before.copy(a = start, b = end)
+        playbackStartJob?.cancel()
+        playbackStartJob = null
+        audioPlayer.pause()
+        _state.value = _state.value.copy(playbackInterval = next, showPause = false, showStop = true, isSeek = false)
+        audioPlayer.setPlaybackInterval(next)
+    }
+
     fun beginBoundaryDrag() { boundaryDragging = true; audioPlayer.pause() }
     fun endBoundaryDrag() { boundaryDragging = false; audioPlayer.setPlaybackInterval(_state.value.playbackInterval) }
     fun togglePlaybackRepeat() {
@@ -1398,6 +1419,7 @@ class HomeViewModel @Inject constructor(
             HomeScreenAction.OnStopClick -> handlePlaybackStopClick()
             HomeScreenAction.TogglePlaybackRepeat -> togglePlaybackRepeat()
             HomeScreenAction.ResetPlaybackMarkers -> resetPlaybackMarkers()
+            is HomeScreenAction.SelectPlaybackRange -> selectPlaybackRange(action.path, action.start, action.end)
             is HomeScreenAction.SetPlaybackMarker -> setPlaybackMarker(action.time, action.start, action.moveCursor)
             is HomeScreenAction.SetPlaybackViewport -> setPlaybackViewport(action.position, action.zoom)
             HomeScreenAction.BeginBoundaryDrag -> beginBoundaryDrag()
@@ -1685,6 +1707,7 @@ sealed class HomeScreenAction {
     data object OnPlayClick : HomeScreenAction()
     data object TogglePlaybackRepeat : HomeScreenAction()
     data object ResetPlaybackMarkers : HomeScreenAction()
+    data class SelectPlaybackRange(val path: String, val start: Long, val end: Long) : HomeScreenAction()
     data object BeginBoundaryDrag : HomeScreenAction()
     data object EndBoundaryDrag : HomeScreenAction()
     data class SetPlaybackMarker(val time: Long, val start: Boolean, val moveCursor: Boolean = false) : HomeScreenAction()
