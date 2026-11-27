@@ -6,7 +6,7 @@
 
 - Linux, JDK 21 (Gradle), JVM target 17 (приложение), Python 3.11+.
 - Android SDK 37.1, NDK 28.2.13676358 и CMake 3.22.1.
-- Wrapper Gradle 9.7.1; AGP 9.4.0. Версии закреплены в [каталоге](../gradle/libs.versions.toml).
+- Wrapper Gradle 9.9.3; AGP 9.5.3. Версии закреплены в [каталоге](../gradle/libs.versions.toml).
 
 Задайте `ANDROID_HOME` или `sdk.dir` в игнорируемом `local.properties`.
 Из корня репозитория запускайте `./gradlew`; системный Gradle не требуется.
