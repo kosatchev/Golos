@@ -16,7 +16,6 @@
 
 package com.dimowner.audiorecorder.v2.app.records
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,13 +50,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -68,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -77,7 +71,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.ComposableLifecycle
 import com.dimowner.audiorecorder.v2.app.DeleteDialog
@@ -93,13 +86,10 @@ import com.dimowner.audiorecorder.v2.app.components.PlayerUiState
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsDialog
 import com.dimowner.audiorecorder.v2.app.records.models.RecordDropDownMenuItemId
 import com.dimowner.audiorecorder.v2.data.model.Record
-import com.dimowner.audiorecorder.v2.library.LibraryMoveRecordsDialog
 import com.dimowner.audiorecorder.v2.library.LibrarySnapshot
-import com.dimowner.audiorecorder.v2.library.LibraryViewModel
 import com.dimowner.audiorecorder.v2.library.canMoveRecord
 import com.dimowner.audiorecorder.v2.library.rootLabel
 import com.dimowner.audiorecorder.v2.transcription.*
-import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -107,7 +97,7 @@ import timber.log.Timber
 @Composable
 internal fun RecordsScreen(
     onPopBackStack: () -> Unit,
-    showRecordInfoScreen: (String) -> Unit,
+    showRecordInfoScreen: (Long) -> Unit,
     showDeletedRecordsScreen: () -> Unit,
     showLostRecordsScreen: (List<Record>) -> Unit,
     uiState: RecordsScreenState,
@@ -115,23 +105,22 @@ internal fun RecordsScreen(
     onAction: (RecordsScreenAction) -> Unit,
     playerState: PlayerUiState,
     onPlayerAction: (PlaybackAction) -> Unit,
+    transcriptionVm: com.dimowner.audiorecorder.v2.transcription.TranscriptionPresentation? = null,
+    librarySnapshot: LibrarySnapshot = LibrarySnapshot(),
+    libraryFolderFilter: String? = null,
+    pendingOnly: Boolean = false,
+    onDeleteFolder: (String) -> Unit = {},
+    onRecordInto: (String) -> Unit = {},
+    libraryControls: @Composable () -> Unit = {},
+    moveDialog: @Composable (List<Long>, () -> Unit, () -> Unit) -> Unit = { _, _, _ -> },
     showAudioEditorScreen: (Long, String, Long, Long) -> Unit = { _, _, _, _ -> },
 ) {
     // Get a CoroutineScope tied to the Composable
     val coroutineScope = rememberCoroutineScope()
 
     val context = LocalContext.current
-    com.dimowner.audiorecorder.v2.editing.AudioEditFeedback {
-        onPlayerAction(PlaybackAction.Reload)
-        onAction(RecordsScreenAction.RefreshLibraryList)
-    }
     val privateDirectories = remember(context) { privateRecordingDirectories(context) }
-    val transcriptionVm = if (LocalInspectionMode.current) null else hiltViewModel<TranscriptionViewModel>()
     var expandedTranscripts by rememberSaveable { mutableStateOf(emptyList<Long>()) }
-    val libraryViewModel = if (LocalInspectionMode.current) null else hiltViewModel<LibraryViewModel>()
-    val librarySnapshot = libraryViewModel?.library?.snapshot?.collectAsState()?.value ?: LibrarySnapshot()
-    val libraryFolderFilter = libraryViewModel?.library?.selectedFolder?.collectAsState()?.value
-    val pendingOnly = libraryViewModel?.library?.pendingOnly?.collectAsState()?.value ?: false
     var collapsedCategories by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val recordingCategories = remember(uiState.recordsMap, librarySnapshot.folders, librarySnapshot.entries,
         uiState.filter, uiState.searchQuery, libraryFolderFilter, pendingOnly) {
@@ -144,9 +133,9 @@ internal fun RecordsScreen(
             if (uiState.searchQuery.isNotBlank()) emptySet() else collapsedCategories.toSet())
     }
     var moveRecordIds by remember { mutableStateOf<List<Long>>(emptyList()) }
-    if (moveRecordIds.isNotEmpty()) LibraryMoveRecordsDialog(moveRecordIds,
-        onDismiss = { moveRecordIds = emptyList() },
-        onMoved = { onAction(RecordsScreenAction.MultiSelectCancel) })
+    if (moveRecordIds.isNotEmpty()) moveDialog(moveRecordIds,
+        { moveRecordIds = emptyList() },
+        { onAction(RecordsScreenAction.MultiSelectCancel) })
     if (transcriptionVm?.error?.isNotEmpty() == true) AlertDialog(onDismissRequest = transcriptionVm::dismissError,
         text = { Text(transcriptionVm.error) }, confirmButton = {
             TextButton(onClick = transcriptionVm::dismissError) { Text(stringResource(R.string.library_done)) }
@@ -187,9 +176,9 @@ internal fun RecordsScreen(
             }
             is RecordsScreenEvent.StopPlayback -> onPlayerAction(PlaybackAction.Stop)
             is RecordsScreenEvent.RecordInformationEvent -> {
-                val json = Uri.encode(Gson().toJson(event.recordInfo))
-                Timber.v("ON EVENT: ShareRecord json = $json")
-                showRecordInfoScreen(json)
+                val id = event.recordInfo.id
+                Timber.v("ON EVENT: ShareRecord json = $id")
+                showRecordInfoScreen(id)
             }
             is RecordsScreenEvent.RecordMovedToRecycleSnack -> {
                 scope.launch {
@@ -376,7 +365,7 @@ internal fun RecordsScreen(
                     }
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
-                    com.dimowner.audiorecorder.v2.library.LibraryControls(onChanged = { onAction(RecordsScreenAction.RefreshLibraryList) })
+                    libraryControls()
                     TranscriptionQueueStrip(transcriptionVm)
                     LazyColumn(
                         state = listState,
@@ -442,9 +431,9 @@ internal fun RecordsScreen(
                                                 collapsedCategories - category.key else collapsedCategories + category.key
                                         },
                                         onDelete = if (folder != null && folder.depth > 0 && !librarySnapshot.busy)
-                                            ({ libraryViewModel?.deleteFolder(folder.uri) {} }) else null,
+                                            ({ onDeleteFolder(folder.uri) }) else null,
                                         onRecordHere = if (folder != null && !librarySnapshot.busy)
-                                            ({ libraryViewModel?.recordInto(folder.uri) }) else null,
+                                            ({ onRecordInto(folder.uri) }) else null,
                                     )
                                 }
                                 is RecordingTreeRow.Recording -> {

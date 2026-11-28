@@ -1,9 +1,6 @@
 package com.dimowner.audiorecorder.v2.transcription
 
-import android.app.Application
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -21,7 +18,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,100 +25,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.R
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
-import java.io.File
-import javax.inject.Inject
 
 data class TranscriptFileReplacement(val recordId: Long, val file: TranscriptFileSaveResult.Conflict)
 
-@HiltViewModel
-class TranscriptionViewModel @Inject constructor(application: Application, val repository: TranscriptionRepository) : AndroidViewModel(application) {
-    var error by mutableStateOf("")
-        private set
-    var fileReplacement by mutableStateOf<TranscriptFileReplacement?>(null)
-        private set
-    private fun action(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            try { withContext(Dispatchers.IO) { block() }
-            } catch (cancel: CancellationException) { throw cancel
-            } catch (failure: Exception) { timber.log.Timber.w(failure); error = getApplication<Application>().getString(R.string.transcription_failed) }
-        }
-    }
-    fun start(id: Long) = action {
-        if (!repository.enqueue(id)) return@action
-        repository.diagnostics.event("record=$id: service requested")
-        repository.watchServiceStart()
-        val requested = withContext(Dispatchers.Main) { TranscriptionService.request(getApplication()) }
-        if (!requested) { repository.startFailed(); throw IllegalStateException("Foreground start refused") }
-    }
-    fun deleteText(id: Long) = action { repository.deleteText(id) }
-    fun cancel(id: Long) = action { repository.cancel(id) }
-    fun cancelAll() = action { repository.cancelAll() }
-    fun retryFile(id: Long, replaceExisting: String? = null) = action {
-        val result = repository.retryFile(id, replaceExisting)
-        withContext(Dispatchers.Main) {
-            fileReplacement = if (result is TranscriptFileSaveResult.Conflict) TranscriptFileReplacement(id, result) else null
-        }
-    }
-    fun dismissFileReplacement() { fileReplacement = null }
-    fun replaceFile() {
-        val replacement = fileReplacement ?: return
-        fileReplacement = null
-        retryFile(replacement.recordId, replacement.file.path)
-    }
-    fun keepExistingFile() {
-        val replacement = fileReplacement ?: return
-        fileReplacement = null
-        action {
-            val result = repository.keepExistingFile(replacement.recordId, replacement.file.path)
-            withContext(Dispatchers.Main) {
-                fileReplacement = if (result is TranscriptFileSaveResult.Conflict) TranscriptFileReplacement(replacement.recordId, result) else null
-            }
-        }
-    }
-    suspend fun read(id: Long) = withContext(Dispatchers.IO) { repository.read(id) }
-    fun dismissError() { error = "" }
-    fun exportDiagnostics(context: Context) {
-        viewModelScope.launch {
-            try {
-            val file = withContext(Dispatchers.IO) {
-                File(context.cacheDir, "transcript-share").mkdirs()
-                File(context.cacheDir, "transcript-share/transcription-diagnostics.txt").apply { writeText(repository.diagnostics.read()) }
-            }
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.app_file_provider", file)
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("diagnostics", uri) }
-            context.startActivity(Intent.createChooser(send, context.getString(R.string.transcription_diagnostics)))
-            } catch (cancel: CancellationException) { throw cancel
-            } catch (failure: Exception) {
-                repository.diagnostics.event("diagnostics export failed", failure)
-                error = context.getString(R.string.transcription_export_failed)
-            }
-        }
-    }
-    fun export(context: Context, id: Long, name: String) {
-        viewModelScope.launch {
-            try {
-                val file = withContext(Dispatchers.IO) {
-                    val directory = File(context.cacheDir, "transcript-share/$id").apply { mkdirs() }
-                    File(directory, name.replace('/', '_').replace('\\', '_') + ".txt").apply { writeText(repository.read(id), Charsets.UTF_8) }
-                }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.app_file_provider", file)
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TITLE, name)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                send.clipData = ClipData.newRawUri(name, uri)
-                context.startActivity(Intent.createChooser(send, context.getString(R.string.transcription_share)))
-            } catch (cancel: CancellationException) { throw cancel
-            } catch (failure: Exception) { error = context.getString(R.string.transcription_export_failed) }
-        }
-    }
-}
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,7 +52,7 @@ fun TranscriptionRecordAction(status: TranscriptStatus?, enabled: Boolean, onRea
 }
 
 @Composable
-fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionViewModel) {
+fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionPresentation) {
     var text by remember(id) { mutableStateOf<String?>(null) }
     var failed by remember(id) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -154,10 +61,7 @@ fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionViewModel) {
         try { text = vm.read(id) } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { failed = true }
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null && text != null) scope.launch(Dispatchers.IO) {
-            try { context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter(Charsets.UTF_8).use { it.write(text!!) }
-            } catch (error: Exception) { withContext(Dispatchers.Main) { failed = true } }
-        }
+        if (uri != null) vm.saveText(id, uri)
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         if (text == null && !failed) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -203,17 +107,17 @@ private fun TranscriptIconAction(label: String, onClick: () -> Unit, icon: @Comp
 }
 
 @Composable
-fun RecordTranscript(id: Long, vm: TranscriptionViewModel?, content: @Composable (TranscriptStatus?) -> Unit) {
-    val flow = remember(id, vm) { vm?.repository?.observeStatus(id) }
-    val status = flow?.collectAsState(initial = null)?.value
+fun RecordTranscript(id: Long, vm: TranscriptionPresentation?, content: @Composable (TranscriptStatus?) -> Unit) {
+    val flow = remember(id, vm) { vm?.observeStatus(id) }
+    val status = flow?.collectAsStateWithLifecycle(initialValue = null)?.value
     content(status)
 }
 
 @Composable
-fun TranscriptionQueueStrip(vm: TranscriptionViewModel?) {
+fun TranscriptionQueueStrip(vm: TranscriptionPresentation?) {
     if (vm == null) return
     TranscriptFileReplacementDialog(vm)
-    val state by vm.repository.overview.collectAsState()
+    val state by vm.overview.collectAsStateWithLifecycle()
     val context = LocalContext.current
     if (state.showDiagnostics) TextButton(onClick = { vm.exportDiagnostics(context) }) { Text(stringResource(R.string.transcription_diagnostics)) }
     state.progress?.let { progress ->
@@ -223,7 +127,7 @@ fun TranscriptionQueueStrip(vm: TranscriptionViewModel?) {
 }
 
 @Composable
-private fun TranscriptFileReplacementDialog(vm: TranscriptionViewModel) {
+private fun TranscriptFileReplacementDialog(vm: TranscriptionPresentation) {
     val replacement = vm.fileReplacement ?: return
     AlertDialog(onDismissRequest = vm::dismissFileReplacement,
         title = { Text(stringResource(R.string.transcription_replace_title)) },
@@ -240,16 +144,16 @@ private fun TranscriptFileReplacementDialog(vm: TranscriptionViewModel) {
 }
 
 @Composable
-fun TranscriptionQueueSettings(vm: TranscriptionViewModel?, enabled: Boolean) {
+fun TranscriptionQueueSettings(vm: TranscriptionPresentation?, enabled: Boolean) {
     if (vm == null) return
-    val state by vm.repository.overview.collectAsState()
+    val state by vm.overview.collectAsStateWithLifecycle()
     SpeechSettingsButton(enabled && !state.active)
 }
 
 @Composable
-fun TranscriptionCancelButton(vm: TranscriptionViewModel?) {
+fun TranscriptionCancelButton(vm: TranscriptionPresentation?) {
     if (vm == null) return
-    val state by vm.repository.overview.collectAsState()
+    val state by vm.overview.collectAsStateWithLifecycle()
     if (state.active) IconButton(onClick = vm::cancelAll) {
         Icon(painterResource(R.drawable.ic_stop), stringResource(R.string.transcription_cancel_all))
     }

@@ -15,13 +15,21 @@ import javax.inject.Inject
 data class BookmarksState(val recordId: Long = -1, val bookmarks: List<AudioBookmark> = emptyList(),
     val ready: Boolean = false, val busy: Boolean = false, val error: String = "")
 
+interface BookmarksPresentation {
+    val state: BookmarksState
+    fun load(id: Long)
+    fun add(at: Long)
+    fun save(bookmark: AudioBookmark, done: () -> Unit)
+    fun delete(bookmark: AudioBookmark, done: () -> Unit)
+}
+
 @HiltViewModel
 class BookmarksViewModel @Inject constructor(application: Application, private val database: AppDatabase,
-    private val library: LibraryRepository) : AndroidViewModel(application) {
-    var state by mutableStateOf(BookmarksState())
+    private val library: LibraryRepository) : AndroidViewModel(application), BookmarksPresentation {
+    override var state by mutableStateOf(BookmarksState())
         private set
     private var observer: Job? = null
-    fun load(id: Long) {
+    override fun load(id: Long) {
         observer?.cancel()
         state = BookmarksState(recordId = id)
         if (id < 0) return
@@ -35,9 +43,9 @@ class BookmarksViewModel @Inject constructor(application: Application, private v
             } catch (failure: Exception) { if (state.recordId == id) state = state.copy(error = message(failure)) }
         }
     }
-    fun add(at: Long) = save(AudioBookmark(java.util.UUID.randomUUID().toString(), at)) { }
-    fun save(bookmark: AudioBookmark, done: () -> Unit) = change({ id -> library.saveBookmark(id, bookmark) }, done)
-    fun delete(bookmark: AudioBookmark, done: () -> Unit) = change({ id -> library.deleteBookmark(id, bookmark.id) }, done)
+    override fun add(at: Long) = save(AudioBookmark(java.util.UUID.randomUUID().toString(), at)) { }
+    override fun save(bookmark: AudioBookmark, done: () -> Unit) = change({ id -> library.saveBookmark(id, bookmark) }, done)
+    override fun delete(bookmark: AudioBookmark, done: () -> Unit) = change({ id -> library.deleteBookmark(id, bookmark.id) }, done)
     private fun change(action: suspend (Long) -> Unit, done: () -> Unit) {
         if (state.busy || !state.ready) return
         val id = state.recordId

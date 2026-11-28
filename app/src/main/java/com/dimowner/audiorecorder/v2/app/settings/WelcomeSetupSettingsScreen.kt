@@ -28,8 +28,8 @@ import com.dimowner.audiorecorder.v2.data.model.SampleRate
 
 @Composable
 internal fun WelcomeSetupSettingsScreen(onPopBackStack: () -> Unit, onApplySettings: () -> Unit,
-    showNameFormatConstructorScreen: () -> Unit, uiState: SettingsState, onAction: (SettingsScreenAction) -> Unit) {
-    SettingsPage(true, uiState, onAction, onPopBackStack, showNameFormatConstructorScreen, onFinishSetup = onApplySettings)
+    showNameFormatConstructorScreen: () -> Unit, uiState: SettingsState, onAction: (SettingsScreenAction) -> Unit, storageSettings: @Composable () -> Unit = {}) {
+    SettingsPage(true, uiState, onAction, onPopBackStack, showNameFormatConstructorScreen, onFinishSetup = onApplySettings, storageSettings = storageSettings)
 }
 
 @Composable

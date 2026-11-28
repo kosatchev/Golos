@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.transcription
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -46,7 +47,7 @@ import kotlin.math.roundToLong
 
 /** Timed transcripts get a moving track; older text-only transcripts get a search reader. */
 @Composable
-fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionViewModel?,
+fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionPresentation?,
     positionMs: Long, playing: Boolean, speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit,
     onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
     onSeekEnd: (Long) -> Unit = onSeek, onPause: () -> Unit = {},
@@ -54,18 +55,18 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionViewM
     timelineSegments: List<AudioSegment>? = null, enabled: Boolean = true, selectionResetKey: Int = 0, interactionState: TranscriptInteractionState? = null) {
     val interaction = interactionState ?: rememberTranscriptInteractionState(recordId)
     if (recordId < 0 || vm == null) return
-    val flow = remember(recordId, vm) { vm.repository.observeTranscript(recordId) }
-    val transcript by flow.collectAsState(initial = null)
+    val flow = remember(recordId, vm) { vm.observeTranscript(recordId) }
+    val transcript by flow.collectAsStateWithLifecycle(initialValue = null)
     val source = transcript
     val content by produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson,
         source?.state, source?.sidecarPath, source?.fileError, source?.text) {
         value = null
         if (source?.state == Transcript.DONE) try {
             value = withContext(Dispatchers.IO) {
-                val timed = try { vm.repository.readTimed(recordId) }
+                val timed = try { vm.readTimed(recordId) }
                     catch (cancel: CancellationException) { throw cancel }
                     catch (failure: Exception) { timber.log.Timber.w(failure, "Timed transcript unavailable"); null }
-                SearchableTranscript(timed?.text ?: vm.repository.read(recordId), timed?.words().orEmpty())
+                SearchableTranscript(timed?.text ?: vm.read(recordId), timed?.words().orEmpty())
             }
         } catch (cancel: CancellationException) { throw cancel
         } catch (failure: Exception) { timber.log.Timber.w(failure, "Transcript unavailable") }

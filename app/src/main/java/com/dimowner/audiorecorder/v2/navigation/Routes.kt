@@ -13,6 +13,13 @@ object Routes {
     const val WELCOME_SETUP_SETTINGS_SCREEN = "WELCOME_SETUP_SETTINGS_SCREEN"
     const val NAME_FORMAT_CONSTRUCTOR_SCREEN = "NAME_FORMAT_CONSTRUCTOR_SCREEN"
 
-    const val RECORD_INFO = "RECORD_INFO"
+    const val RECORD_ID = "recordId"
+    fun info(id: Long): String { require(id >= 0); return "$RECORD_INFO_SCREEN/$id" }
+    fun editor(session: com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession): String =
+        "$AUDIO_EDITOR_SCREEN?path=${android.net.Uri.encode(session.path)}&position=${session.position}&recordId=${session.recordId}"
+    fun lost(ids: List<Long>): String {
+        require(ids.isNotEmpty() && ids.all { it >= 0 })
+        return "$LOST_RECORDS_SCREEN/${ids.distinct().joinToString(",")}"
+    }
     const val LOST_RECORD_IDS = "lost_record_ids"
 }

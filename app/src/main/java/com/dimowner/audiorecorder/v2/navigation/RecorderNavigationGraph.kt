@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.navigation
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -10,7 +11,6 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -24,12 +24,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.dimowner.audiorecorder.v2.app.deleted.DeletedRecordsScreen
 import com.dimowner.audiorecorder.v2.app.deleted.DeletedRecordsViewModel
-import com.dimowner.audiorecorder.v2.app.home.HomeScreen
-import com.dimowner.audiorecorder.v2.app.home.onPlaybackAction
+import com.dimowner.audiorecorder.v2.app.home.HomeRoute
 import com.dimowner.audiorecorder.v2.app.home.toPlayerUiState
-import com.dimowner.audiorecorder.v2.app.home.HomeViewModel
+import com.dimowner.audiorecorder.v2.app.home.HomePresentation
 import com.dimowner.audiorecorder.v2.app.isDescriptionFileWriteSupported
-import com.dimowner.audiorecorder.v2.app.info.AssetParamType
 import com.dimowner.audiorecorder.v2.app.info.RecordInfoState
 import com.dimowner.audiorecorder.v2.app.info.RecordInfoScreen
 import com.dimowner.audiorecorder.v2.app.info.RecordInfoViewModel
@@ -38,7 +36,7 @@ import com.dimowner.audiorecorder.v2.app.nameformat.NameFormatConstructorAction
 import com.dimowner.audiorecorder.v2.app.nameformat.NameFormatConstructorScreen
 import com.dimowner.audiorecorder.v2.app.nameformat.NameFormatConstructorViewModel
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsViewModel
-import com.dimowner.audiorecorder.v2.app.records.RecordsScreen
+import com.dimowner.audiorecorder.v2.app.records.RecordsRoute
 import com.dimowner.audiorecorder.v2.app.records.RecordsViewModel
 import com.dimowner.audiorecorder.v2.app.settings.SettingsScreen
 import com.dimowner.audiorecorder.v2.app.settings.SettingsScreenAction
@@ -76,10 +74,11 @@ private fun NavController.popBackStackFrom(from: NavBackStackEntry) {
 @Composable
 fun RecorderNavigationGraph(
     coroutineScope: CoroutineScope,
-    homeViewModel: HomeViewModel,
+    homeViewModel: HomePresentation,
     isFirstRun: Boolean,
     onSwitchToLegacyApp: () -> Unit,
     onCheckNotificationPermission: () -> Unit = {},
+    screens: RecorderScreens = androidx.compose.runtime.remember { RecorderScreens() },
 ) {
     val navController = rememberNavController()
     val playerTranscript = androidx.compose.runtime.saveable.rememberSaveable {
@@ -97,21 +96,17 @@ fun RecorderNavigationGraph(
             LaunchedEffect(Unit) {
                 onCheckNotificationPermission()
             }
-            val transcriptVm: com.dimowner.audiorecorder.v2.transcription.TranscriptionViewModel =
-                androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-            HomeScreen(
-                transcription = transcriptVm,
+            screens.Home(
                 initialTranscriptInteraction = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot.fromBundle(
                     playerTranscript.value?.takeIf { it.getLong("recordId", -1) == homeViewModel.state.value.recordId }),
                 onTranscriptState = { id, text -> playerTranscript.value = text.toBundle().apply { putLong("recordId", id) } },
                 showRecordsScreen = { navController.navigateFrom(entry, Routes.RECORDS_SCREEN) },
                 showSettingsScreen = { navController.navigateFrom(entry, Routes.SETTINGS_SCREEN) },
-                showRecordInfoScreen = { json ->
-                    navController.navigateFrom(entry, Routes.RECORD_INFO_SCREEN + "/${json}")
+                showRecordInfoScreen = { id ->
+                    navController.navigateFrom(entry, Routes.info(id))
                 },
                 showLostRecordsScreen = { lostRecord ->
-                    val idsString = lostRecord.id.toString()
-                    navController.navigateFrom(entry, "${Routes.LOST_RECORDS_SCREEN}/$idsString")
+                    navController.navigateFrom(entry, Routes.lost(listOf(lostRecord.id)))
                 },
                 uiState = homeViewModel.state.value,
                 event = homeViewModel.event,
@@ -120,7 +115,7 @@ fun RecorderNavigationGraph(
                     if (entry.isResumed()) {
                         homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)
                         navController.navigateFrom(entry,
-                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(session.path)}&position=${session.position}&recordId=${session.recordId}")
+                            Routes.editor(session))
                         navController.currentBackStackEntry?.savedStateHandle?.set(
                             com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY, session.toBundle())
                     }
@@ -132,7 +127,7 @@ fun RecorderNavigationGraph(
             navArgument("position") { type = NavType.LongType; defaultValue = 0L },
             navArgument("recordId") { type = NavType.LongType; defaultValue = -1L },
         )) { entry ->
-            com.dimowner.audiorecorder.v2.app.editor.AudioEditorRoute(
+            screens.Editor(
                 initialSession = com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.fromBundle(
                     entry.savedStateHandle.get<android.os.Bundle>(com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY)),
                 onBack = { position ->
@@ -145,28 +140,24 @@ fun RecorderNavigationGraph(
                     }
                 },
                 onSaved = {
-                    homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.ReloadEditedRecord)
-                    navController.popBackStackFrom(entry)
+                    if (entry.isResumed()) {
+                        homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.ReloadEditedRecord)
+                        navController.popBackStackFrom(entry)
+                    }
                 },
             )
         }
         composable(Routes.RECORDS_SCREEN) { entry ->
-            val recordsViewModel: RecordsViewModel = hiltViewModel()
-            RecordsScreen(
+            screens.Records(
                 onPopBackStack = {
                     navController.popBackStackFrom(entry)
                 },
-                showRecordInfoScreen = { json ->
-                    navController.navigateFrom(entry, Routes.RECORD_INFO_SCREEN + "/${json}")
+                showRecordInfoScreen = { id ->
+                    navController.navigateFrom(entry, Routes.info(id))
                 }, showDeletedRecordsScreen = {
                     navController.navigateFrom(entry, Routes.DELETED_RECORDS_SCREEN)
                 }, showLostRecordsScreen = { lostRecords ->
-                    val idsString = lostRecords.joinToString(",") { it.id.toString() }
-                    navController.navigateFrom(entry, "${Routes.LOST_RECORDS_SCREEN}/$idsString")
-                }, uiState = recordsViewModel.state.value,
-                event = recordsViewModel.event.collectAsState(null).value,
-                onAction = {
-                    recordsViewModel.onAction(it)
+                    navController.navigateFrom(entry, Routes.lost(lostRecords.map { it.id }))
                 },
                 playerState = homeViewModel.state.value.toPlayerUiState(),
                 onPlayerAction = { homeViewModel.onPlaybackAction(it) },
@@ -182,7 +173,7 @@ fun RecorderNavigationGraph(
                             if (sameRecord) player.playbackSpeed else com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed.NORMAL, text)
                         homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)
                         navController.navigateFrom(entry,
-                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(path)}&position=$position&recordId=$recordId")
+                            Routes.editor(session))
                         navController.currentBackStackEntry?.savedStateHandle?.set(
                             com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY, session.toBundle())
                     }
@@ -194,8 +185,8 @@ fun RecorderNavigationGraph(
             DeletedRecordsScreen(onPopBackStack = {
                     navController.popBackStackFrom(entry)
                 },
-                showRecordInfoScreen = { json ->
-                    navController.navigateFrom(entry, Routes.RECORD_INFO_SCREEN + "/${json}")
+                showRecordInfoScreen = { id ->
+                    navController.navigateFrom(entry, Routes.info(id))
                 }, uiState = deletedViewModel.state.value,
                 event = deletedViewModel.event,
                 onAction = { deletedViewModel.onAction(it) }
@@ -211,23 +202,23 @@ fun RecorderNavigationGraph(
         ) { backStackEntry ->
             val lostRecordsViewModel: LostRecordsViewModel = hiltViewModel()
             val idsString = backStackEntry.arguments?.getString(Routes.LOST_RECORD_IDS) ?: ""
-            lostRecordsViewModel.loadRecordsByIds(idsString)
+            LaunchedEffect(idsString) { lostRecordsViewModel.loadRecordsByIds(idsString) }
             LostRecordsScreen(
                 onPopBackStack = {
                     navController.popBackStackFrom(backStackEntry)
                 },
-                showRecordInfoScreen = { json ->
-                    navController.navigateFrom(backStackEntry, Routes.RECORD_INFO_SCREEN + "/${json}")
+                showRecordInfoScreen = { id ->
+                    navController.navigateFrom(backStackEntry, Routes.info(id))
                 },
                 uiState = lostRecordsViewModel.state.value,
-                event = lostRecordsViewModel.event.collectAsState(null).value,
+                event = lostRecordsViewModel.event.collectAsStateWithLifecycle(null).value,
                 onAction = { lostRecordsViewModel.onAction(it) }
             )
         }
         composable(Routes.SETTINGS_SCREEN) { entry ->
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             val libraryViewModel: com.dimowner.audiorecorder.v2.library.LibraryViewModel = hiltViewModel()
-            val libraryState = libraryViewModel.library.snapshot.collectAsState().value
+            val libraryState = libraryViewModel.library.snapshot.collectAsStateWithLifecycle().value
             val settingsContext = LocalContext.current
             SettingsScreen(onPopBackStack = {
                     navController.popBackStackFrom(entry)
@@ -235,7 +226,8 @@ fun RecorderNavigationGraph(
                     navController.navigateFrom(entry, Routes.DELETED_RECORDS_SCREEN)
                 }, showNameFormatConstructorScreen = {
                     navController.navigateFrom(entry, Routes.NAME_FORMAT_CONSTRUCTOR_SCREEN)
-                }, uiState = settingsViewModel.state.value,
+                }, storageSettings = { com.dimowner.audiorecorder.v2.library.LibraryStorageSettings() },
+                uiState = settingsViewModel.state.value,
                 onAction = {
                     if (it is SettingsScreenAction.SetAppV2 &&
                         (libraryState.rootUri.isNotEmpty() || libraryState.entries.isNotEmpty())) {
@@ -273,70 +265,22 @@ fun RecorderNavigationGraph(
                     }
                 }, showNameFormatConstructorScreen = {
                     navController.navigateFrom(entry, Routes.NAME_FORMAT_CONSTRUCTOR_SCREEN)
-                }, uiState = settingsViewModel.state.value,
+                }, storageSettings = { com.dimowner.audiorecorder.v2.library.LibraryStorageSettings() },
+                uiState = settingsViewModel.state.value,
                     onAction = { settingsViewModel.onAction(it) }
             )
         }
         composable(
-            "${Routes.RECORD_INFO_SCREEN}/{${Routes.RECORD_INFO}}",
+            "${Routes.RECORD_INFO_SCREEN}/{${Routes.RECORD_ID}}",
             arguments = listOf(
-                navArgument(Routes.RECORD_INFO) {
-                    type = AssetParamType()
+                navArgument(Routes.RECORD_ID) {
+                    type = NavType.LongType
                 }
             ),
         ) { entry ->
-            val recordInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                entry.arguments?.getParcelable(Routes.RECORD_INFO,  RecordInfoState::class.java)
-            } else {
-                entry.arguments?.getParcelable(Routes.RECORD_INFO)
-            }
-            val recordInfoViewModel: RecordInfoViewModel = hiltViewModel()
-            LaunchedEffect(recordInfo?.location) {
-                recordInfo?.location?.let { path -> recordInfoViewModel.loadAuthorName(path) }
-            }
-//            RecordInfoScreen(onPopBackStack = {
-//                navController.popBackStack()
-//            }, recordInfo?.copy(
-//                authorName = recordInfoViewModel.authorName.value ?: ""
-//            ))
-            LaunchedEffect(recordInfo?.id) {
-                if (recordInfo != null) {
-                    recordInfoViewModel.loadDescription(
-                        recordId = recordInfo.id,
-                        filePath = recordInfo.location,
-                        fallback = recordInfo.description
-                    )
-                }
-            }
-            val resolvedAuthorName = recordInfoViewModel.authorName.value ?: ""
-            val resolvedDescription = recordInfoViewModel.description.value ?: recordInfo?.description ?: ""
-            val context = LocalContext.current
-
-            RecordInfoScreen(
-                onPopBackStack = { navController.popBackStackFrom(entry) },
-                recordInfo = recordInfo?.copy(
-                    authorName = resolvedAuthorName,
-                    description = resolvedDescription
-                ),
-                saveDescriptionToFile = recordInfoViewModel.saveDescriptionToFile,
-                onSaveDescription = { description, writeToFile ->
-                    if (recordInfo != null) {
-                        recordInfoViewModel.saveDescription(
-                            recordId = recordInfo.id,
-                            description = description,
-                            writeToFile = writeToFile,
-                            writeToFileSupported = isDescriptionFileWriteSupported(recordInfo.format, recordInfo.location),
-                            onDone = { success ->
-                                if (success) {
-                                    Toast.makeText(context, R.string.msg_saved_successfully, Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, R.string.error_unknown, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                    }
-                },
-            )
+            com.dimowner.audiorecorder.v2.app.info.RecordInfoRoute(
+                entry.arguments?.getLong(Routes.RECORD_ID) ?: -1L,
+                onBack = { navController.popBackStackFrom(entry) })
         }
     }
 }

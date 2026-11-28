@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -49,7 +48,6 @@ import com.dimowner.audiorecorder.v2.data.toRecord
 import com.dimowner.audiorecorder.util.TimeUtils
 import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
 import com.dimowner.audiorecorder.v2.transcription.PlaybackTranscriptTrack
-import com.dimowner.audiorecorder.v2.transcription.TranscriptionViewModel
 import com.dimowner.audiorecorder.v2.transcription.*
 import com.dimowner.audiorecorder.v2.app.home.formatPlaybackPosition
 import com.dimowner.audiorecorder.v2.app.home.parsePlaybackPosition
@@ -61,91 +59,10 @@ import com.dimowner.audiorecorder.v2.editing.canCopyPackets
 import com.dimowner.audiorecorder.v2.editing.LevelChange
 import com.dimowner.audiorecorder.v2.editing.JoinTransition
 import com.dimowner.audiorecorder.v2.editing.CutTransitions
-import com.dimowner.audiorecorder.v2.editing.AudioSegments
 import com.dimowner.audiorecorder.v2.editing.needsPcm
-import com.dimowner.audiorecorder.v2.editing.sourcePosition
-import com.dimowner.audiorecorder.v2.editing.AudioEditFeedback
-import com.dimowner.audiorecorder.v2.editing.AudioEditViewModel
 import com.dimowner.audiorecorder.v2.theme.AppTheme
-import kotlinx.coroutines.launch
 
 private val frameAlignedFormats = setOf("m4a", "mp4", "3gp", "3gpp", "aac", "amr", "awb")
-
-@Composable
-internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession? = null) {
-    val vm: AudioEditorViewModel = hiltViewModel()
-    remember(vm, initialSession) { vm.seedSession(initialSession); true }
-    val edits: AudioEditViewModel = hiltViewModel()
-    val transcription: TranscriptionViewModel = hiltViewModel()
-    val bookmarks: BookmarksViewModel = hiltViewModel()
-    LaunchedEffect(vm.state.record?.id, vm.state.record?.path) { vm.state.record?.let { bookmarks.load(it.id) } }
-    val sourceBookmarks = bookmarks.state.takeIf { it.recordId == vm.state.record?.id } ?: BookmarksState()
-    val workingBookmarks = remember(sourceBookmarks.bookmarks, vm.state.draft?.segments) {
-        vm.state.draft?.segments?.let { sourceBookmarks.bookmarks.onTimeline(it) }.orEmpty()
-    }
-    val editState by edits.status.state.collectAsState()
-    val scope = rememberCoroutineScope()
-    var transcribeAfterSave by rememberSaveable { mutableStateOf(false) }
-    var output by rememberSaveable { mutableStateOf(AudioEditOutput.AUTO) }
-    var starting by remember { mutableStateOf(false) }
-    var savedResult by rememberSaveable { mutableStateOf(false) }
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-    var hasOriginal by remember(vm.state.record?.path) { mutableStateOf(false) }
-    LaunchedEffect(vm.state.record?.path, editState.revision) {
-        vm.state.record?.path?.let { hasOriginal = edits.hasOriginal(it) }
-    }
-    AudioEditFeedback { vm.stopPreview(); savedResult = true }
-    LaunchedEffect(savedResult, lifecycleState) {
-        if (savedResult && lifecycleState == Lifecycle.State.RESUMED) {
-            savedResult = false
-            onSaved()
-        }
-    }
-    fun start(at: Long, action: AudioEditAction, end: Long?, names: List<String>? = null, sourceStart: Long = 0, segments: String? = null) {
-        val record = vm.state.record ?: return
-        if (editState.busy || starting || vm.state.isRenaming) return
-        starting = true
-        scope.launch {
-            try {
-                vm.prepareSave()
-                edits.start(record.path, at, action, end, names, sourceStart, segments, transcribeAfterSave, output)
-            } finally { starting = false }
-        }
-    }
-    AudioEditorScreen(state = vm.state, busy = editState.busy || starting || vm.state.isRenaming, hasOriginal = hasOriginal,
-        onBack = { onBack(vm.state.draft?.segments?.sourcePosition(vm.state.position) ?: vm.state.position) }, onSeek = vm::seek, onStart = vm::setStart, onEnd = vm::setEnd,
-        onViewport = vm::viewport, onPreview = vm::preview, onStop = vm::stop,
-        onRename = { if (!editState.busy && !starting) vm.rename(it) }, onUndo = vm::undo,
-        onRedo = vm::redo, onDeleteSelection = vm::applyDelete, onGain = vm::applyLevel,
-        onTrim = vm::applyTrim, onPreviewTrim = vm::previewTrim, onPreviewDelete = vm::previewDelete, onTap = vm::tapBoundary,
-        onCheckGain = vm::checkLevel, onPreviewGain = vm::previewLevel, onCloseGain = vm::closeGain,
-        onStopPreview = vm::stopPreview, onLoop = vm::toggleLoop, onAction = vm::selectAction,
-        onDismissError = vm::dismissError, onSpeed = vm::speed,
-        onSplitPoint = { vm.stopPreview(); vm.state.position },
-        onSplit = vm::stageSplit, onSelectionGestureStart = vm::beginSelectionGesture,
-        onSelectionGestureEnd = vm::finishSelectionGesture, onCancelRestore = vm::cancelRestore,
-        onOutput = { output = it }, onTranscribe = { transcribeAfterSave = it }, transcription = transcription,
-        onPause = vm::pause, onSelectRange = vm::setSelection, onResetRange = vm::resetSelection,
-        bookmarkState = sourceBookmarks.copy(bookmarks = workingBookmarks), onBookmarkSave = { bookmark, done ->
-            val previous = workingBookmarks.firstOrNull { it.id == bookmark.id }
-            val sourceTime = if (previous?.timeMs == bookmark.timeMs) sourceBookmarks.bookmarks.first { it.id == bookmark.id }.timeMs
-                else vm.state.draft?.segments?.let { bookmarkSourceTime(it, bookmark.timeMs) } ?: bookmark.timeMs
-            bookmarks.save(bookmark.copy(timeMs = sourceTime), done)
-        }, onBookmarkDelete = bookmarks::delete, onBookmarkRetry = { vm.state.record?.let { bookmarks.load(it.id) } },
-        onSave = {
-            vm.state.draft?.takeIf { it.canSave }?.let { start(if (it.action == AudioEditAction.SPLIT) requireNotNull(it.splitPosition) else 0,
-                it.action, it.selection.duration, it.splitNames?.map { name ->
-                    val extension = when (output) {
-                        AudioEditOutput.WAV -> "wav"
-                        AudioEditOutput.ORIGINAL -> vm.state.exportProfile?.extension ?: vm.state.record!!.format
-                        AudioEditOutput.AUTO -> if (it.segments.canCopyPackets && vm.state.record!!.format.lowercase() in frameAlignedFormats && vm.state.exportProfile?.packetSilence == true)
-                            vm.state.exportProfile?.extension ?: splitOutputExtension(vm.state.record!!.format) else name.substringAfterLast('.')
-                    }
-                    name.substringBeforeLast('.') + "." + extension
-                }, 0,
-                if (it.action == AudioEditAction.RESTORE) null else AudioSegments.encode(it.segments)) }
-        })
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,7 +77,7 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     onTrim: (CutTransitions) -> Unit = {}, onPreviewTrim: (CutTransitions) -> Unit = {},
     onPreviewDelete: (JoinTransition) -> Unit = {}, onTap: (Long, Boolean) -> Unit = { _, _ -> },
     onSelectionGestureStart: () -> Unit = {}, onSelectionGestureEnd: () -> Unit = {}, onCancelRestore: () -> Unit = {}, onSpeed: (PlaybackSpeed) -> Unit = {}, onTranscribe: (Boolean) -> Unit = {},
-    transcription: TranscriptionViewModel? = null, onPause: () -> Unit = onStopPreview,
+    transcription: TranscriptionPresentation? = null, onPause: () -> Unit = onStopPreview,
     onSelectRange: (Long, Long) -> Unit = { _, _ -> }, onResetRange: () -> Unit = {},
     bookmarkState: BookmarksState = BookmarksState(), onBookmarkSave: (AudioBookmark, () -> Unit) -> Unit = { _, _ -> },
     onBookmarkDelete: (AudioBookmark, () -> Unit) -> Unit = { _, _ -> }, onBookmarkRetry: () -> Unit = {},

@@ -68,9 +68,12 @@ class SafStorage(private val context: Context) {
         }
     }
 
-    fun input(path: String): InputStream = if (path.startsWith("content://")) {
-        resolver.openInputStream(path.toUri()) ?: throw IOException("File unavailable")
-    } else File(path).inputStream()
+    fun input(path: String): InputStream = open(AudioLocation.parse(path))
+
+    fun open(location: AudioLocation): InputStream = when (location) {
+        is AudioLocation.Document -> resolver.openInputStream(location.uri) ?: throw IOException("File unavailable")
+        is AudioLocation.LocalFile -> location.file.inputStream()
+    }
 
     fun copy(source: String, destination: String, checkCancelled: () -> Unit = {}) {
         input(source).use { input ->

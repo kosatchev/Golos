@@ -8,6 +8,7 @@ import android.os.IBinder
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.dimowner.audiorecorder.v2.audio.isOutOfSpace
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.HomeActivity
 import com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
@@ -79,7 +80,12 @@ class AudioImportService : Service() {
                         } catch (cancel: CancellationException) { throw cancel
                         } catch (error: Exception) {
                             timber.log.Timber.w(error, "Audio import failed")
-                            Toast.makeText(this@AudioImportService, if (imported) R.string.transcription_start_failed else R.string.import_failed, Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@AudioImportService, when {
+                                imported -> R.string.transcription_start_failed
+                                error is com.dimowner.audiorecorder.v2.audio.NotEnoughSpaceException || error.isOutOfSpace() -> R.string.msg_not_enough_storage_space
+                                error is SecurityException -> R.string.error_permission_denied
+                                else -> R.string.import_failed
+                            }, Toast.LENGTH_LONG).show()
                         }
                     }
                 }

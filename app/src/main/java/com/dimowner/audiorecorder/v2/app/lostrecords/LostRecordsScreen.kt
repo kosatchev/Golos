@@ -16,7 +16,6 @@
 
 package com.dimowner.audiorecorder.v2.app.lostrecords
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,14 +53,13 @@ import com.dimowner.audiorecorder.v2.app.DeleteDialog
 import com.dimowner.audiorecorder.v2.app.ScrollableTitleBar
 import com.dimowner.audiorecorder.v2.app.components.MAX_CONTENT_WIDTH_WIDE
 import com.dimowner.audiorecorder.v2.app.lostrecords.widget.LostRecordsListItemWidget
-import com.google.gson.Gson
 import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LostRecordsScreen(
     onPopBackStack: () -> Unit,
-    showRecordInfoScreen: (String) -> Unit,
+    showRecordInfoScreen: (Long) -> Unit,
     uiState: LostRecordsScreenState,
     event: LostRecordsScreenEvent?,
     onAction: (LostRecordsScreenAction) -> Unit,
@@ -73,9 +71,9 @@ internal fun LostRecordsScreen(
     LaunchedEffect(key1 = event) {
         when (event) {
             is LostRecordsScreenEvent.RecordInformationEvent -> {
-                val json = Uri.encode(Gson().toJson(event.recordInfo))
-                Timber.v("ON EVENT: RecordInfo json = $json")
-                showRecordInfoScreen(json)
+                val id = event.recordInfo.id
+                Timber.v("ON EVENT: RecordInfo json = $id")
+                showRecordInfoScreen(id)
             }
             else -> {
                 Timber.v("ON EVENT: Unknown")

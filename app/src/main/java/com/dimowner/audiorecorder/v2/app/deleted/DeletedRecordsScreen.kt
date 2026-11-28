@@ -16,7 +16,6 @@
 
 package com.dimowner.audiorecorder.v2.app.deleted
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +66,6 @@ import com.dimowner.audiorecorder.v2.app.ConfirmationAlertDialog
 import com.dimowner.audiorecorder.v2.app.ScrollableTitleBar
 import com.dimowner.audiorecorder.v2.app.components.MAX_CONTENT_WIDTH_WIDE
 import com.dimowner.audiorecorder.v2.app.deleted.widget.DeletedRecordsListItemWidget
-import com.google.gson.Gson
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import timber.log.Timber
@@ -76,7 +74,7 @@ import timber.log.Timber
 @Composable
 internal fun DeletedRecordsScreen(
     onPopBackStack: () -> Unit,
-    showRecordInfoScreen: (String) -> Unit,
+    showRecordInfoScreen: (Long) -> Unit,
     uiState: DeletedRecordsScreenState,
     event: SharedFlow<DeletedRecordsScreenEvent?>,
     onAction: (DeletedRecordsScreenAction) -> Unit,
@@ -112,9 +110,9 @@ internal fun DeletedRecordsScreen(
             .collect { event ->
                 when (event) {
                     is DeletedRecordsScreenEvent.RecordInformationEvent -> {
-                        val json = Uri.encode(Gson().toJson(event.recordInfo))
-                        Timber.v("ON EVENT: ShareRecord json = $json")
-                        showRecordInfoScreen(json)
+                        val id = event.recordInfo.id
+                        Timber.v("ON EVENT: ShareRecord json = $id")
+                        showRecordInfoScreen(id)
                     }
 
                     is DeletedRecordsScreenEvent.RecordRestoredEvent -> {

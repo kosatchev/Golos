@@ -48,6 +48,22 @@ class RecordInfoViewModel @Inject constructor(
     private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations = com.dimowner.audiorecorder.v2.data.RecordOperations(recordsDataSource, prefs),
 ) : ViewModel() {
 
+    private val _recordInfo = mutableStateOf<RecordInfoState?>(null)
+    val recordInfo: State<RecordInfoState?> = _recordInfo
+    private var loadedId: Long? = null
+    fun load(id: Long) {
+        if (loadedId == id) return
+        loadedId = id
+        viewModelScope.launch {
+            val record = withContext(ioDispatcher) { recordsDataSource.getRecord(id) }
+            if (loadedId != id) return@launch
+            _authorName.value = null
+            _description.value = null
+            _recordInfo.value = record?.toRecordInfoState()
+            record?.let { loadAuthorName(it.path); loadDescription(it.id, it.path, it.description) }
+        }
+    }
+
     /** Last chosen state of the "Also save to audio file" checkbox in the description dialog. */
     val saveDescriptionToFile: Boolean
         get() = prefs.saveDescriptionToFile

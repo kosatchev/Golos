@@ -26,7 +26,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.dimowner.audiorecorder.ARApplication
 import com.dimowner.audiorecorder.AppConstantsV2
 import com.dimowner.audiorecorder.AppConstantsV2.RECORDING_GRID_STEP
 import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
@@ -37,7 +36,6 @@ import com.dimowner.audiorecorder.audio.player.AudioPlaybackService
 import com.dimowner.audiorecorder.audio.player.PlayerState
 import com.dimowner.audiorecorder.v2.audio.PlaybackController
 import com.dimowner.audiorecorder.exception.AppException
-import com.dimowner.audiorecorder.exception.CantCreateFileException
 import com.dimowner.audiorecorder.exception.ErrorParser
 import com.dimowner.audiorecorder.util.AndroidUtils
 import com.dimowner.audiorecorder.util.AudioManagerHelper
@@ -57,7 +55,6 @@ import com.dimowner.audiorecorder.v2.audio.AudioServiceConnections
 import com.dimowner.audiorecorder.v2.audio.AudioRecordingServiceEvent
 import com.dimowner.audiorecorder.v2.audio.RecordingServiceState
 import com.dimowner.audiorecorder.v2.audio.RecordingState
-import com.dimowner.audiorecorder.v2.audio.readDescription
 import com.dimowner.audiorecorder.v2.data.FileDataSource
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.RecordsDataSource
@@ -83,7 +80,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.IOException
 import javax.inject.Inject
 
 private const val RECORDING_PROGRESS_UPDATE_INTERVAL = 1000L //mills.
@@ -102,7 +98,7 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val operations: RecordOperations = RecordOperations(recordsDataSource, prefs),
     private val importStatus: AudioImportStatus = AudioImportStatus(),
-) : AndroidViewModel(context as Application) {
+) : AndroidViewModel(context as Application), HomePresentation {
 
     @Inject lateinit var transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
 
@@ -114,11 +110,11 @@ class HomeViewModel @Inject constructor(
     private var bluetoothAutoEnableRequested = false
 
     private val _state = mutableStateOf(HomeScreenState())
-    val state: State<HomeScreenState> = _state
+    override val state: State<HomeScreenState> = _state
 
 
     private val _event = MutableSharedFlow<HomeScreenEvent?>()
-    val event: SharedFlow<HomeScreenEvent?> = _event
+    override val event: SharedFlow<HomeScreenEvent?> = _event
 
     private var cleared = false
     private val services = AudioServiceConnections(context.applicationContext,
@@ -349,16 +345,19 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    override fun onPlaybackAction(action: com.dimowner.audiorecorder.v2.app.components.PlaybackAction) = dispatchPlaybackAction(action)
+
     private fun subscribePlayerUpdates() {
         viewModelScope.launch {
             var previous = audioPlayer.snapshot.value
+            var firstDelivery = true
             audioPlayer.snapshot.collect { player ->
-                if (player.status != previous.status || player.path != previous.path) {
+                if (firstDelivery || player.status != previous.status || player.path != previous.path) {
                     _state.value = _state.value.copy(
                         showPause = player.status == PlayerState.PLAYING,
                         showStop = player.status != PlayerState.STOPPED)
                 }
-                if (!_state.value.isSeek && player.position != previous.position &&
+                if (!_state.value.isSeek && (firstDelivery || player.position != previous.position) &&
                     player.status != PlayerState.STOPPED) {
                     _state.value = _state.value.copy(
                         waveformState = _state.value.waveformState.copy(progressMills = player.position),
@@ -371,6 +370,7 @@ class HomeViewModel @Inject constructor(
                     handleError(player.error)
                 }
                 previous = player
+                firstDelivery = false
             }
         }
     }
@@ -1132,7 +1132,7 @@ class HomeViewModel @Inject constructor(
     }
 
     @SuppressWarnings("CyclomaticComplexMethod")
-    fun onAction(action: HomeScreenAction) {
+    override fun onAction(action: HomeScreenAction) {
         when (action) {
             HomeScreenAction.OnStartHomeScreen -> onStart()
             HomeScreenAction.LoadActiveRecordAndPlay -> {

@@ -32,6 +32,7 @@ class HomePlaybackIntervalTest {
     private val player = mockk<PlayerContractNew.Player>(relaxed = true)
     private val audio = mockk<AudioManagerHelper>(relaxed = true)
     private val callback = slot<PlayerContractNew.PlayerCallback>()
+    private lateinit var controller: com.dimowner.audiorecorder.v2.audio.PlaybackController
     private lateinit var vm: HomeViewModel
     private var current = record(1)
     private fun record(id: Long) = Record(id, "test$id", 6000, 0, 0, Long.MAX_VALUE, "/tmp/player-test-$id.wav", "wav",
@@ -44,11 +45,24 @@ class HomePlaybackIntervalTest {
         every { player.addPlayerCallback(capture(callback)) } just Runs
         coEvery { records.getActiveRecord() } answers { current }
         coEvery { records.getRecord(any()) } answers { current.takeIf { it.id == firstArg<Long>() } }
-        vm = HomeViewModel(records, mockk(relaxed = true), prefs, com.dimowner.audiorecorder.v2.audio.PlaybackController(player), audio, mockk(relaxed = true),
+        controller = com.dimowner.audiorecorder.v2.audio.PlaybackController(player)
+        vm = HomeViewModel(records, mockk(relaxed = true), prefs, controller, audio, mockk(relaxed = true),
             dispatcher, dispatcher, ApplicationProvider.getApplicationContext<Application>())
         vm.onStart(); dispatcher.scheduler.runCurrent()
     }
     @After fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }
+    @Test fun recreatedHomeImmediatelyRendersAlreadyPlayingController() = runTest(dispatcher) {
+        controller.play(current.path)
+        callback.captured.onStartPlay()
+        callback.captured.onPlayProgress(2400)
+        vm.viewModelScope.cancel()
+        vm = HomeViewModel(records, mockk(relaxed = true), prefs, controller, audio, mockk(relaxed = true),
+            dispatcher, dispatcher, ApplicationProvider.getApplicationContext<Application>())
+        runCurrent()
+        assertTrue(vm.state.value.showPause)
+        assertTrue(vm.state.value.showStop)
+        assertEquals(2400L, vm.state.value.waveformState.progressMills)
+    }
     @Test fun finishingRecordingBindsItsIdentityAndDismissRefreshesItsTransferredPath() = runTest(dispatcher) {
         current = record(42)
         every { prefs.askToRenameAfterRecordingStopped } returns true

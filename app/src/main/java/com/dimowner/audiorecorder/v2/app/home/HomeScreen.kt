@@ -56,7 +56,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -96,7 +95,6 @@ import com.dimowner.audiorecorder.v2.app.getTestRecordingWaveformData
 import com.dimowner.audiorecorder.v2.app.getTestWaveformData
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsDialog
 import com.dimowner.audiorecorder.v2.data.model.Record
-import com.google.gson.Gson
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -107,13 +105,15 @@ import timber.log.Timber
 internal fun HomeScreen(
     showRecordsScreen: () -> Unit,
     showSettingsScreen: () -> Unit,
-    showRecordInfoScreen: (String) -> Unit,
+    showRecordInfoScreen: (Long) -> Unit,
     showLostRecordsScreen: (Record) -> Unit,
     uiState: HomeScreenState,
     event: SharedFlow<HomeScreenEvent?>,
     onAction: (HomeScreenAction) -> Unit,
     showAudioEditorScreen: (com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession) -> Unit = {},
-    transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionViewModel? = null,
+    transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionPresentation? = null,
+    bookmarksVm: BookmarksPresentation? = null,
+    canSaveAs: Boolean = false,
     initialTranscriptInteraction: TranscriptInteractionSnapshot = TranscriptInteractionSnapshot(),
     onTranscriptState: (Long, TranscriptInteractionSnapshot) -> Unit = { _, _ -> },
 ) {
@@ -144,11 +144,8 @@ internal fun HomeScreen(
     }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val bookmarksVm = if (androidx.compose.ui.platform.LocalInspectionMode.current) null else
-        androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<BookmarksViewModel>()
     val bookmarkUi = rememberBookmarkUiState("${uiState.recordId}:${uiState.recordPath}")
     val bookmarkState = bookmarksVm?.state?.takeIf { it.recordId == uiState.recordId } ?: BookmarksState()
-    LaunchedEffect(uiState.recordId, uiState.recordPath) { bookmarksVm?.load(uiState.recordId) }
     LaunchedEffect(bookmarkState.error, bookmarkState.recordId) {
         if (bookmarkState.error.isNotEmpty()) snackbarHostState.showSnackbar(bookmarkState.error)
     }
@@ -167,7 +164,6 @@ internal fun HomeScreen(
     val showRenameDialog = remember { mutableStateOf(false) }
     val showDeleteDialog = remember { mutableStateOf(false) }
     val showSaveAsDialog = remember { mutableStateOf(false) }
-    com.dimowner.audiorecorder.v2.editing.AudioEditFeedback { onAction(HomeScreenAction.ReloadEditedRecord) }
 
     val context = LocalContext.current
 
@@ -263,9 +259,9 @@ internal fun HomeScreen(
                     }
 
                     is HomeScreenEvent.RecordInformationEvent -> {
-                        val json = Uri.encode(Gson().toJson(event.recordInfo))
-                        Timber.v("ON EVENT: ShareRecord json = $json")
-                        showRecordInfoScreen(json)
+                        val id = event.recordInfo.id
+                        Timber.v("ON EVENT: ShareRecord json = $id")
+                        showRecordInfoScreen(id)
                     }
 
                     is HomeScreenEvent.RecordMovedToRecycleSnack -> {
@@ -319,12 +315,8 @@ internal fun HomeScreen(
     val windowLayout = rememberWindowLayout()
 
     val topBar: @Composable () -> Unit = {
-        val libraryVm = if (androidx.compose.ui.platform.LocalInspectionMode.current) null else
-            androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.dimowner.audiorecorder.v2.library.LibraryViewModel>()
-        val externalMode = libraryVm?.library?.snapshot?.collectAsState()?.value?.externalMode ?: false
         TopAppBar(
-            canSaveAs = !externalMode && !com.dimowner.audiorecorder.v2.transcription.isSharedRecording(uiState.recordPath,
-                com.dimowner.audiorecorder.v2.transcription.privateRecordingDirectories(LocalContext.current)),
+            canSaveAs = canSaveAs,
             onEditAudioClick = { editAudio() },
             onHomeMenuItemClick = {
                 when (it) {

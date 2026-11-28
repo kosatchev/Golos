@@ -22,13 +22,12 @@ import com.dimowner.audiorecorder.v2.app.ComposableLifecycle
 import com.dimowner.audiorecorder.v2.app.ScrollableTitleBar
 import com.dimowner.audiorecorder.v2.app.components.MAX_CONTENT_WIDTH_NARROW
 import com.dimowner.audiorecorder.v2.data.model.AudioSource
-import com.dimowner.audiorecorder.v2.library.LibraryStorageSettings
 
 /** One layout and the same preference controls for onboarding and ordinary settings. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun SettingsPage(initialSetup: Boolean, uiState: SettingsState,
     onAction: (SettingsScreenAction) -> Unit, onBack: () -> Unit,
-    onNameConstructor: () -> Unit, onFinishSetup: () -> Unit = {}, onTrash: () -> Unit = {}) {
+    onNameConstructor: () -> Unit, onFinishSetup: () -> Unit = {}, onTrash: () -> Unit = {}, storageSettings: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var info by remember { mutableStateOf<AnnotatedString?>(null) }
@@ -57,7 +56,7 @@ import com.dimowner.audiorecorder.v2.library.LibraryStorageSettings
                 .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 SettingsSection(stringResource(R.string.settings_files)) {
-                    LibraryStorageSettings()
+                    storageSettings()
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     DropDownSetting(uiState.nameFormats, uiState.selectedNameFormat,
                         { onAction(SettingsScreenAction.SetNameFormat(it)) }, onNameConstructor,

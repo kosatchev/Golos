@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.library
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.net.toUri
 import android.app.Application
 import android.content.Intent
@@ -74,6 +75,7 @@ class LibraryViewModel @Inject constructor(
     }
     fun refresh() { LibraryService.request(getApplication()) }
     fun selectFolder(uri: String?) = action(refresh = false) { library.selectFolder(uri) }
+    fun showPendingOnly(enabled: Boolean) = action(refresh = false) { library.showPendingOnly(enabled) }
     fun setMode(enabled: Boolean) = action(refresh = false) { library.setExternalMode(enabled) }
     fun createFolder(parent: String, name: String, onComplete: (Boolean) -> Unit) =
         action(onComplete = onComplete) { library.createFolder(parent, name) }
@@ -92,7 +94,7 @@ fun LibraryStorageSettings(onChanged: () -> Unit = {}) {
         return
     }
     val vm: LibraryViewModel = hiltViewModel()
-    val snapshot by vm.library.snapshot.collectAsState()
+    val snapshot by vm.library.snapshot.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let(vm::chooseRoot) }
     var showFolders by remember { mutableStateOf(false) }
     LaunchedEffect(snapshot.revision) { onChanged() }
@@ -123,16 +125,16 @@ fun LibraryControls(settings: Boolean = false, onChanged: () -> Unit = {}) {
     if (settings) { LibraryStorageSettings(onChanged); return }
     if (LocalInspectionMode.current) return
     val vm: LibraryViewModel = hiltViewModel()
-    val snapshot by vm.library.snapshot.collectAsState()
-    val folder by vm.library.selectedFolder.collectAsState()
-    val pending by vm.library.pendingOnly.collectAsState()
+    val snapshot by vm.library.snapshot.collectAsStateWithLifecycle()
+    val folder by vm.library.selectedFolder.collectAsStateWithLifecycle()
+    val pending by vm.library.pendingOnly.collectAsStateWithLifecycle()
     var showTree by remember { mutableStateOf(false) }
     LaunchedEffect(snapshot.revision, folder, pending) { onChanged() }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(selected = folder == null && !pending, onClick = { vm.selectFolder(null) }, label = { Text(stringResource(R.string.library_all)) })
             FilterChip(selected = folder == "" && !pending, onClick = { vm.selectFolder("") }, label = { Text(stringResource(R.string.library_private)) })
-            FilterChip(selected = pending, onClick = { vm.library.selectedFolder.value = null; vm.library.pendingOnly.value = !pending },
+            FilterChip(selected = pending, onClick = { vm.showPendingOnly(!pending) },
                 label = { Text(stringResource(R.string.library_pending)) })
             TextButton(onClick = { showTree = true }, enabled = snapshot.folders.isNotEmpty()) {
                 Icon(Icons.Default.Folder, null, Modifier.size(18.dp)); Text(stringResource(R.string.library_new_folder))
@@ -157,7 +159,7 @@ fun LibraryControls(settings: Boolean = false, onChanged: () -> Unit = {}) {
 fun LibraryRecordStatus(recordId: Long) {
     if (LocalInspectionMode.current) return
     val vm: LibraryViewModel = hiltViewModel()
-    val snapshot by vm.library.snapshot.collectAsState()
+    val snapshot by vm.library.snapshot.collectAsStateWithLifecycle()
     val entry = snapshot.entries[recordId]
     var showDetails by remember { mutableStateOf(false) }
     val pending = entry != null && (entry.state != LibraryEntry.READY || entry.sourcePath.isNotEmpty())
@@ -196,7 +198,7 @@ fun LibraryRecordStatus(recordId: Long) {
 @Composable
 fun LibraryMoveRecordsDialog(recordIds: List<Long>, onDismiss: () -> Unit, onMoved: () -> Unit) {
     val vm: LibraryViewModel = hiltViewModel()
-    val snapshot by vm.library.snapshot.collectAsState()
+    val snapshot by vm.library.snapshot.collectAsStateWithLifecycle()
     FolderDialog(vm, recordIds.singleOrNull()?.let { snapshot.entries[it]?.folderUri } ?: snapshot.recordingFolder,
         moving = true, onDismiss = onDismiss) {
         vm.move(recordIds, it) { success -> if (success) onMoved() }
@@ -220,7 +222,7 @@ private fun FolderDialog(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    val snapshot by vm.library.snapshot.collectAsState()
+    val snapshot by vm.library.snapshot.collectAsStateWithLifecycle()
     val folders = snapshot.folders
     var selectedUri by remember { mutableStateOf(initialFolder) }
     var creatingIn by remember {

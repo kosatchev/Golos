@@ -53,14 +53,20 @@ class LibraryRepository @Inject constructor(
     private val edits = LibraryEdits(context, database, storage)
     private val mutex = Mutex()
     private val processing = ConcurrentHashMap.newKeySet<Long>()
+    private val files = AudioStorage(context, storage)
+    private val scanner = LibraryScanner(database, storage, transcriptFiles, edits::pendingPaths, processing)
+    private val transfers = LibraryTransfers(database, storage, files, transcriptFiles, ::publish, ::errorMessage)
+    private val documents = LibraryDocuments(context, database, recorderPrefs, storage, transcriptFiles, mutex, ::publish)
     private val _snapshot = MutableStateFlow(LibrarySnapshot(
         externalMode = preferences.getBoolean("external", false),
         rootUri = preferences.getString("root", "") ?: "",
         recordingFolder = preferences.getString("folder", "") ?: "",
     ))
     val snapshot = _snapshot.asStateFlow()
-    val selectedFolder = MutableStateFlow<String?>(null)
-    val pendingOnly = MutableStateFlow(false)
+    private val selected = MutableStateFlow(preferences.getString("selectedFilter", null))
+    val selectedFolder = selected.asStateFlow()
+    private val pending = MutableStateFlow(preferences.getBoolean("pendingFilter", false))
+    val pendingOnly = pending.asStateFlow()
     val hasRoots: Boolean get() = preferences.getStringSet("roots", emptySet()).orEmpty().isNotEmpty()
 
     fun beginProcessing(id: Long) { processing.add(id) }
@@ -72,9 +78,9 @@ class LibraryRepository @Inject constructor(
         storage.children(folder) // Validate the grant before changing the working configuration.
         val roots = preferences.getStringSet("roots", emptySet()).orEmpty().toSet() + tree
         commitPreferences { putStringSet("roots", roots); putString("root", tree)
-            putString("folder", folder); putString("folderPath", ""); putBoolean("external", true) }
+            putString("folder", folder); putString("folderPath", ""); putBoolean("external", true); remove("selectedFilter") }
         _snapshot.update { it.copy(externalMode = true, rootUri = tree, recordingFolder = folder, message = "") }
-        selectedFolder.value = null
+        selected.value = null
     }
 
     fun setExternalMode(enabled: Boolean) {
@@ -85,11 +91,20 @@ class LibraryRepository @Inject constructor(
     }
 
     fun selectFolder(uri: String?) {
-        selectedFolder.value = uri
-        pendingOnly.value = false
-        val folder = _snapshot.value.folders.firstOrNull { it.uri == uri } ?: return
-        commitPreferences { putString("root", folder.rootUri); putString("folder", folder.uri); putString("folderPath", folder.path) }
-        _snapshot.update { it.copy(rootUri = folder.rootUri, recordingFolder = folder.uri) }
+        val folder = _snapshot.value.folders.firstOrNull { it.uri == uri }
+        commitPreferences {
+            putString("selectedFilter", uri); putBoolean("pendingFilter", false)
+            if (folder != null) { putString("root", folder.rootUri); putString("folder", folder.uri); putString("folderPath", folder.path) }
+        }
+        selected.value = uri
+        pending.value = false
+        if (folder != null) _snapshot.update { it.copy(rootUri = folder.rootUri, recordingFolder = folder.uri) }
+    }
+
+    fun showPendingOnly(enabled: Boolean) {
+        commitPreferences { remove("selectedFilter"); putBoolean("pendingFilter", enabled) }
+        selected.value = null
+        pending.value = enabled
     }
 
     fun useRecordingFolder(uri: String) {
@@ -183,93 +198,16 @@ class LibraryRepository @Inject constructor(
         require(storage.digest(_snapshot.value.playbackLocation(record.path)) == hash) { "Audio changed during transcription" }
     }
 
-    suspend fun deleteTranscript(id: Long) = mutex.withLock {
-        val bookmarks = database.bookmarkDao().get(id).map { it.bookmark() }
-        if (bookmarks.isNotEmpty()) transcriptFiles.updateBookmarks(id, bookmarks, clearText = true)
-        else { transcriptFiles.delete(id); database.transcriptDao().delete(id) }
-        File(context.cacheDir, "transcript-share/$id").deleteRecursively()
-        publish()
-    }
-
-    fun readTranscript(id: Long): String = transcriptFiles.read(id)
-    fun readTimedTranscript(id: Long): com.dimowner.audiorecorder.v2.transcription.TimedTranscript? = transcriptFiles.readTimed(id)
-    suspend fun discoverTranscriptFile(id: Long): Boolean = mutex.withLock {
-        if (database.transcriptDao().get(id) != null) return@withLock false
-        val record = records.getRecordById(id) ?: return@withLock false
-        try {
-            if (isDocumentPath(record.path)) {
-                val entry = dao.get(id) ?: return@withLock false
-                if (entry.state != LibraryEntry.READY) return@withLock false
-                transcriptFiles.discover(id, storage.stat(record.path).name, storage.children(entry.folderUri))
-            } else {
-                val audio = File(record.path)
-                val sidecars = listOf(audio.nameWithoutExtension + ".txt", audio.nameWithoutExtension +
-                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.LEGACY_EXTENSION,
-                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.fileName(audio.name))
-                val children = audio.parentFile?.listFiles().orEmpty()
-                    .filter { it.isFile && (SafStorage.supported(it.name) || sidecars.any { name -> name.equals(it.name, true) }) }
-                    .map { LibraryDocument(it.absolutePath, it.name, "", it.length(), it.lastModified()) }
-
-                transcriptFiles.discover(id, audio.name, children)
-            }
-        } catch (cancel: CancellationException) { throw cancel
-        } catch (error: Exception) { Timber.w(error, "Could not read a matching TXT during discovery"); false }
-    }
-    suspend fun saveTranscriptFile(id: Long, replaceExisting: String? = null): TranscriptFileSaveResult = mutex.withLock {
-        try { transcriptFiles.ensure(id, replaceExisting); TranscriptFileSaveResult.Saved } catch (error: Exception) {
-            Timber.w(error, "TXT save deferred; text retained in database")
-            transcriptFiles.failed(id, error)
-            if (error is TranscriptFileConflict) TranscriptFileSaveResult.Conflict(error.fileName, error.path)
-            else TranscriptFileSaveResult.Failed
-        }
-    }
-
-    suspend fun queueTranscript(id: Long, engineId: String, batch: Long, force: Boolean = false): Boolean = mutex.withLock {
-        val record = requireNotNull(records.getRecordById(id))
-        require(record.duration > 0 && !record.isMovedToRecycle && id != recorderPrefs.recordedRecordId)
-        val existing = database.transcriptDao().get(id)
-        if (existing?.state in listOf(com.dimowner.audiorecorder.v2.transcription.Transcript.RUNNING,
-                com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED) ||
-            existing?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE && !force) return@withLock false
-        if (database.bookmarkDao().get(id).isNotEmpty()) {
-            val document = requireNotNull(transcriptFiles.readDocument(id)) { "Bookmarks belong to different audio" }
-            database.bookmarkDao().replace(id, document.bookmarks)
-        }
-        val before = existing ?: com.dimowner.audiorecorder.v2.transcription.Transcript(id)
-        val resume = !force && existing != null && existing.engineId == engineId
-        database.runInTransaction {
-        if (force) database.transcriptDao().deleteTokens(id)
-        database.transcriptDao().save(before.copy(state = com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED,
-            error = "", batch = batch, phase = "preparing", audioDurationMs = record.duration, engineId = engineId,
-            text = if (resume) before.text else "", progress = if (resume) before.progress else 0,
-            completedSamples = if (resume) before.completedSamples else 0,
-            alignmentJson = if (!force && (resume || before.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DOCUMENT)) before.alignmentJson else ""))
-        }
-        true
-    }
-
-    suspend fun reloadBookmarks(id: Long) {
-        discoverTranscriptFile(id)
-        mutex.withLock { transcriptFiles.reloadBookmarks(id) }
-    }
-    suspend fun saveBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark) = mutex.withLock {
-        require(id != recorderPrefs.recordedRecordId)
-        val current = database.bookmarkDao().get(id).map { it.bookmark() }
-        transcriptFiles.updateBookmarks(id, current.filterNot { it.id == bookmark.id } + bookmark)
-    }
-    suspend fun deleteBookmark(id: Long, bookmarkId: String) = mutex.withLock {
-        require(id != recorderPrefs.recordedRecordId)
-        transcriptFiles.updateBookmarks(id, database.bookmarkDao().get(id).map { it.bookmark() }.filterNot { it.id == bookmarkId })
-    }
-
-    suspend fun keepExistingTranscriptFile(id: Long, path: String): TranscriptFileSaveResult = mutex.withLock {
-        try { transcriptFiles.keepExisting(id, path); TranscriptFileSaveResult.Saved } catch (error: Exception) {
-            Timber.w(error, "Could not link existing TXT; current transcript retained")
-            transcriptFiles.failed(id, error)
-            if (error is TranscriptFileConflict) TranscriptFileSaveResult.Conflict(error.fileName, error.path)
-            else TranscriptFileSaveResult.Failed
-        }
-    }
+    suspend fun deleteTranscript(id: Long) = documents.deleteTranscript(id)
+    fun readTranscript(id: Long): String = documents.readTranscript(id)
+    fun readTimedTranscript(id: Long) = documents.readTimedTranscript(id)
+    suspend fun discoverTranscriptFile(id: Long) = documents.discoverTranscriptFile(id)
+    suspend fun saveTranscriptFile(id: Long, replaceExisting: String? = null) = documents.saveTranscriptFile(id, replaceExisting)
+    suspend fun queueTranscript(id: Long, engineId: String, batch: Long, force: Boolean = false) = documents.queueTranscript(id, engineId, batch, force)
+    suspend fun reloadBookmarks(id: Long) = documents.reloadBookmarks(id)
+    suspend fun saveBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark) = documents.saveBookmark(id, bookmark)
+    suspend fun deleteBookmark(id: Long, bookmarkId: String) = documents.deleteBookmark(id, bookmarkId)
+    suspend fun keepExistingTranscriptFile(id: Long, path: String) = documents.keepExistingTranscriptFile(id, path)
 
     suspend fun setRecycled(ids: List<Long>, recycled: Boolean): Int = mutex.withLock {
         val rows = records.getRecordsByIds(ids).map {
@@ -337,154 +275,8 @@ class LibraryRepository @Inject constructor(
         }
     }
 
-    private suspend fun transfer(initial: LibraryEntry) {
-        val coroutine = currentCoroutineContext()
-        try {
-            // The empty folder URI is a durable intent: retry creation when the tree grant returns.
-            val prepared = if (initial.folderUri.isEmpty() && initial.folderPath == IMPORT_DIRECTORY) {
-                val root = storage.rootDocument(initial.rootUri)
-                val folder = storage.children(root).firstOrNull { it.isDirectory && it.name == IMPORT_DIRECTORY }?.uri
-                    ?: storage.create(root, DocumentsContract.Document.MIME_TYPE_DIR, IMPORT_DIRECTORY)
-                initial.copy(folderUri = folder).also { dao.save(it) }
-            } else initial
-            VerifiedTransfer(object : TransferPort {
-                override fun save(entry: LibraryEntry) = dao.save(entry)
-                override fun digest(path: String) = storage.digest(path) { coroutine.ensureActive() }
-                override fun obtainTarget(entry: LibraryEntry): String {
-                    coroutine.ensureActive()
-                    // The random reservation name is persisted BEFORE createDocument. It also
-                    // recovers a crash between document creation and persisting its URI.
-                    val existing = storage.children(entry.folderUri).firstOrNull {
-                        it.uri == entry.documentUri || it.name == entry.targetName
-                    }
-                    return existing?.uri ?: storage.create(entry.folderUri, mime(entry.targetName), entry.targetName)
-                }
-                override fun copy(source: String, target: String) = storage.copy(source, target) { coroutine.ensureActive() }
-                override fun commit(entry: LibraryEntry) {
-                    coroutine.ensureActive()
-                    database.runInTransaction {
-                        check(records.updateLocation(entry.recordId, entry.documentUri) == 1)
-                        dao.save(entry)
-                    }
-                }
-                override fun sourceExists(path: String) = exists(path)
-                override fun deleteSource(path: String): Boolean {
-                    coroutine.ensureActive()
-                    transcriptFiles.ensure(initial.recordId)
-                    return deleteFile(path)
-                }
-            }).run(prepared)
-        } catch (cancel: CancellationException) { throw cancel
-        } catch (error: Exception) {
-            Timber.w(error, "Transfer failed for record %d; source retained", initial.recordId)
-            dao.get(initial.recordId)?.let { dao.save(it.copy(error = errorMessage(error))) }
-        }
-        publish()
-    }
-
-    private suspend fun scan(root: String, seenDocuments: MutableSet<String>): List<LibraryFolder> {
-        val coroutine = currentCoroutineContext()
-        val rootDocument = storage.rootDocument(root)
-        val discovered = mutableListOf<Pair<LibraryFolder, LibraryDocument>>()
-        val folderDocuments = mutableMapOf<String, List<LibraryDocument>>()
-        val pendingEdits = edits.pendingPaths()
-        val folders = mutableListOf<LibraryFolder>()
-        val queue = ArrayDeque<LibraryFolder>()
-        queue.add(LibraryFolder(root, rootDocument, "", 0))
-        val visited = mutableSetOf<String>()
-        // Finish enumerating the WHOLE tree before declaring any record unavailable.
-        while (queue.isNotEmpty()) {
-            coroutine.ensureActive()
-            val folder = queue.removeFirst()
-            if (!visited.add(folder.uri)) continue
-            folders += folder
-            val children = storage.children(folder.uri)
-            folderDocuments[folder.uri] = children
-            for (doc in children.sortedBy { it.name.lowercase() }) {
-                if (doc.isDirectory && doc.name != ORIGINALS_DIRECTORY) {
-                    queue.add(LibraryFolder(root, doc.uri, listOf(folder.path, doc.name).filter { it.isNotEmpty() }.joinToString("/"), folder.depth + 1))
-                } else if (SafStorage.supported(doc.name) && doc.size > 0 && SafStorage.identity(doc.uri) !in pendingEdits) discovered += folder to doc
-            }
-        }
-        val entries = dao.all()
-        val present = discovered.map { SafStorage.identity(it.second.uri) }.toSet()
-        for (entry in entries.filter { it.rootUri == root && it.state == LibraryEntry.READY }) {
-            dao.save(entry.copy(available = SafStorage.identity(entry.documentUri) in present))
-        }
-        val reserved = entries.filter { it.state != LibraryEntry.READY }
-        val known = entries.filter { it.documentUri.isNotEmpty() }.associateBy { SafStorage.identity(it.documentUri) }
-        val sourceIds = entries.filter { it.sourcePath.isNotEmpty() }.map { SafStorage.identity(it.sourcePath) }.toSet()
-        fun discoverText(id: Long, folder: LibraryFolder, audio: LibraryDocument) {
-            try { transcriptFiles.discover(id, audio.name, folderDocuments.getValue(folder.uri))
-            } catch (cancel: CancellationException) { throw cancel
-            } catch (error: Exception) { Timber.w(error, "Could not read a matching TXT during discovery") }
-        }
-        for ((folder, doc) in discovered) {
-            coroutine.ensureActive()
-            val identity = SafStorage.identity(doc.uri)
-            if (!seenDocuments.add(identity)) continue
-            if (reserved.any { it.folderUri == folder.uri && it.targetName == doc.name } ||
-                identity in sourceIds) continue
-            val existing = known[identity]
-            val oldRecord = existing?.let { records.getRecordById(it.recordId) }
-            if (oldRecord?.isMovedToRecycle == true || (existing != null && existing.recordId in processing)) continue
-            if (existing != null && existing.sourcePath.isNotEmpty()) continue
-            if (existing != null && doc.modified > 0 && existing.modified == doc.modified && oldRecord?.size == doc.size) {
-                dao.save(existing.copy(rootUri = root, documentUri = doc.uri, folderUri = folder.uri, folderPath = folder.path, available = true))
-                if (oldRecord.path != doc.uri) records.updateLocation(oldRecord.id, doc.uri)
-                if (doc.name != existing.targetName && oldRecord.name != doc.name.substringBeforeLast('.')) {
-                    records.updateLocationAndName(oldRecord.id, doc.uri, doc.name.substringBeforeLast('.'))
-                }
-                discoverText(oldRecord.id, folder, doc)
-                continue
-            }
-            try {
-                val metadata = storage.metadata(doc)
-                val hash = storage.digest(doc.uri) { coroutine.ensureActive() }
-                // A growing/copied file is picked up on a later refresh.
-                val current = storage.stat(doc.uri)
-                if (current.size != doc.size || current.modified != doc.modified) continue
-                val candidates = entries.filter {
-                    it.rootUri == root && it.state == LibraryEntry.READY && SafStorage.identity(it.documentUri) !in present &&
-                        it.sha256 == hash && records.getRecordById(it.recordId)?.isMovedToRecycle == false
-                }
-                // Preserve notes and bookmarks on external moves only when identity is unambiguous.
-                val matched = existing ?: candidates.singleOrNull()?.takeIf { candidate ->
-                    discovered.count { it.second.size == doc.size && SafStorage.identity(it.second.uri) !in known } == 1
-                }
-                val previous = matched?.let { records.getRecordById(it.recordId) }
-                val record = (previous ?: RecordEntity(
-                    name = "", duration = 0, created = doc.modified, added = System.currentTimeMillis(),
-                    removed = Long.MAX_VALUE, path = doc.uri, format = "", size = doc.size,
-                    sampleRate = 0, channelCount = 0, bitrate = 0, isBookmarked = false,
-                    isWaveformProcessed = false, isMovedToRecycle = false, amps = intArrayOf(),
-                )).copy(
-                    name = if (previous != null && matched?.targetName == doc.name) previous.name else doc.name.substringBeforeLast('.'),
-                    path = doc.uri, duration = metadata.duration,
-                    format = doc.name.substringAfterLast('.').lowercase(), size = doc.size,
-                    sampleRate = metadata.sampleRate, channelCount = metadata.channels, bitrate = metadata.bitrate,
-                    amps = if (previous != null && matched?.sha256 == hash) previous.amps else intArrayOf(),
-                    isWaveformProcessed = previous?.isWaveformProcessed == true && matched?.sha256 == hash,
-                )
-                var recordId = 0L
-                database.runInTransaction {
-                    val id = if (previous == null) records.insertRecord(record) else {
-                        records.updateRecord(record); previous.id
-                    }
-                    dao.save(LibraryEntry(
-                        id, root, folder.uri, folder.path, documentUri = doc.uri, sha256 = hash,
-                        state = LibraryEntry.READY, modified = doc.modified, targetName = doc.name,
-                    ))
-                    recordId = id
-                }
-                discoverText(recordId, folder, doc)
-            } catch (cancel: CancellationException) { throw cancel
-            } catch (error: Exception) {
-                Timber.w(error, "Skipping incomplete or unsupported audio document")
-            }
-        }
-        return folders
-    }
+    private suspend fun transfer(initial: LibraryEntry) = transfers.transfer(initial)
+    private suspend fun scan(root: String, seenDocuments: MutableSet<String>) = scanner.scan(root, seenDocuments)
 
     suspend fun createFolder(parent: String, name: String) = mutex.withLock {
         require(SafStorage.validName(name))
@@ -517,7 +309,10 @@ class LibraryRepository @Inject constructor(
             commitPreferences { putString("root", parent.rootUri); putString("folder", parent.uri)
                 putString("folderPath", parent.path) }
         }
-        if (selectedFolder.value?.let { SafStorage.identity(it) } == identity) selectedFolder.value = parent.uri
+        if (selected.value?.let { SafStorage.identity(it) } == identity) {
+            commitPreferences { putString("selectedFilter", parent.uri) }
+            selected.value = parent.uri
+        }
         _snapshot.update { it.copy(
             rootUri = if (deletingRecordingFolder) parent.rootUri else it.rootUri,
             recordingFolder = if (deletingRecordingFolder) parent.uri else it.recordingFolder,
@@ -625,16 +420,8 @@ class LibraryRepository @Inject constructor(
         }
     }
 
-    private fun exists(path: String): Boolean = if (!isDocumentPath(path)) File(path).exists() else {
-        context.contentResolver.query(path.toUri(), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
-            ?.use { it.moveToFirst() } ?: throw IOException("Document provider unavailable")
-    }
-
-    private fun deleteFile(path: String): Boolean = if (isDocumentPath(path)) storage.delete(path) else {
-        val file = File(path)
-        com.dimowner.audiorecorder.v2.audio.AacFrameIndex.delete(file)
-        file.delete()
-    }
+    private fun exists(path: String) = files.exists(AudioLocation.parse(path))
+    private fun deleteFile(path: String) = files.delete(AudioLocation.parse(path))
 
     // KTX edit(commit = true) discards the result. Do not publish a configuration
     // change until persistence succeeds: recording destinations must survive restart.
@@ -664,12 +451,5 @@ class LibraryRepository @Inject constructor(
         return "${file.nameWithoutExtension.take(120)} (${UUID.randomUUID().toString().take(8)}).${file.extension}"
     }
 
-    private fun mime(name: String) = when (name.substringAfterLast('.').lowercase()) {
-        "wav" -> "audio/wav"
-        "3gp" -> "audio/3gpp"
-        "mp3" -> "audio/mpeg"
-        "flac" -> "audio/flac"
-        "ogg", "opus" -> "audio/ogg"
-        else -> "audio/mp4"
-    }
+
 }

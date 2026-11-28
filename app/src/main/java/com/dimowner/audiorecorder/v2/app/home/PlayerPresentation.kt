@@ -7,7 +7,7 @@ fun HomeScreenState.toPlayerUiState() = PlayerUiState(recordId, recordName, reco
     time, startTime, endTime, progress, showPause, showStop, waveformState, playbackSpeed, playbackInterval)
 
 /** Adapts shared player actions at the owning route, keeping library UI independent of Home. */
-fun HomeViewModel.onPlaybackAction(action: PlaybackAction) {
+internal fun HomeViewModel.dispatchPlaybackAction(action: PlaybackAction) {
     when (action) {
         PlaybackAction.Reload -> onAction(HomeScreenAction.ReloadEditedRecord)
         PlaybackAction.LoadAndPlay -> onAction(HomeScreenAction.LoadActiveRecordAndPlay)

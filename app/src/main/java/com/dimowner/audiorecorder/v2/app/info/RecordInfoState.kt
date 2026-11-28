@@ -16,12 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.info
 
-import android.os.Parcelable
 import com.dimowner.audiorecorder.AppConstants
-import kotlinx.parcelize.Parcelize
-import kotlinx.parcelize.RawValue
 
-@Parcelize
 data class RecordInfoState(
     val id: Long,
     val name: String,
@@ -33,10 +29,10 @@ data class RecordInfoState(
     val sampleRate: Int,
     val channelCount: Int,
     val bitrate: Int,
-    val amps: @RawValue IntArray,
+    val amps: IntArray,
     val authorName: String = "",
     val description: String = "",
-) : Parcelable {
+) {
 
     val nameWithExtension: String
         get() = name + AppConstants.EXTENSION_SEPARATOR + format

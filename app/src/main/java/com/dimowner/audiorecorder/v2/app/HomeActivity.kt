@@ -16,6 +16,7 @@
 
 package com.dimowner.audiorecorder.v2.app
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,8 +28,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
@@ -73,9 +72,9 @@ class HomeActivity: ComponentActivity() {
         installSplashScreen()
         if (savedInstanceState == null) receiveAudio(intent)
         setContent {
-            val isDark by prefs.isDarkThemeFlow.collectAsState()
+            val isDark by prefs.isDarkThemeFlow.collectAsStateWithLifecycle()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val isDynamic by prefs.isDynamicThemeFlow.collectAsState()
+                val isDynamic by prefs.isDynamicThemeFlow.collectAsStateWithLifecycle()
                 AppTheme(
                     dynamicColors = isDynamic,
                     darkTheme = isDark

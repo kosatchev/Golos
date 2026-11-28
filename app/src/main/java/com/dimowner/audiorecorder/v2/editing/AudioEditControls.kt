@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.editing
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Application
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -24,10 +25,11 @@ class AudioEditViewModel @Inject constructor(application: Application, val statu
     suspend fun hasOriginal(path: String): Boolean = withContext(Dispatchers.IO) {
         database.recordDao().getIdByPath(path)?.let { database.editDao().origin(it) != null } == true
     }
-    fun start(path: String, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false, output: AudioEditOutput = AudioEditOutput.AUTO) {
+    fun start(path: String, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false, output: AudioEditOutput = AudioEditOutput.AUTO, prepare: suspend () -> Unit = {}) {
         val operation = status.begin() ?: return
         viewModelScope.launch {
             try {
+                prepare()
                 val id = withContext(Dispatchers.IO) {
                     val id = requireNotNull(database.recordDao().getIdByPath(path))
                     speech.cancel(id); id
@@ -49,7 +51,7 @@ class AudioEditViewModel @Inject constructor(application: Application, val statu
 fun AudioEditFeedback(onChanged: () -> Unit) {
     if (LocalInspectionMode.current) return
     val vm: AudioEditViewModel = hiltViewModel()
-    val state by vm.status.state.collectAsState()
+    val state by vm.status.state.collectAsStateWithLifecycle()
     var observedRevision by remember { mutableLongStateOf(state.revision) }
     LaunchedEffect(state.revision) { if (state.revision != observedRevision) { observedRevision = state.revision; onChanged() } }
     if (state.busy) AlertDialog(onDismissRequest = {}, text = { Column {

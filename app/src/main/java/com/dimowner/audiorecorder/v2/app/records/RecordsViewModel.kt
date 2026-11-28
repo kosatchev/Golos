@@ -21,6 +21,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.R
@@ -50,12 +51,13 @@ import com.dimowner.audiorecorder.v2.di.qualifiers.MainDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import timber.log.Timber
 import javax.inject.Inject
 
 const val DEFAULT_PAGE_SIZE = 50
@@ -72,9 +74,13 @@ internal class RecordsViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository? = null,
     private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations = com.dimowner.audiorecorder.v2.data.RecordOperations(recordsDataSource, prefs),
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(context as Application) {
 
-    private val _state = mutableStateOf(RecordsScreenState())
+    private val restoredQuery = RecordsQuery.fromBundle(savedStateHandle["records.query"])
+    private val _state = mutableStateOf(RecordsScreenState(sortOrder = restoredQuery.sortOrder,
+        filter = restoredQuery.filter, searchQuery = restoredQuery.search,
+        isSearchActive = savedStateHandle.get<Boolean>("records.searchOpen") ?: restoredQuery.search.isNotBlank()))
     val state: State<RecordsScreenState> = _state
 
     private val _event = MutableSharedFlow<RecordsScreenEvent?>()
@@ -105,149 +111,73 @@ internal class RecordsViewModel @Inject constructor(
         }
     }
 
-    private var currentPage = 1
+    private val queryLoader = RecordsQueryLoader(recordsDataSource, viewModelScope, ioDispatcher)
+    private var listeningToPlayer = false
 
-    /**
-     * The in-flight search request. Every keystroke starts a new one and cancels the previous
-     * one, so a slow query for an earlier prefix can never overwrite the results of a later,
-     * more specific one.
-     */
-    private var searchJob: Job? = null
+    init {
+        viewModelScope.launch(ioDispatcher) {
+            var revision = 0L
+            var errorRevision = 0L
+            queryLoader.state.collectLatest { loaded ->
+                withContext(mainDispatcher) { showLoadingProgress(loaded.loading) }
+                if (loaded.error != null && loaded.errorRevision != errorRevision) {
+                    errorRevision = loaded.errorRevision
+                    Timber.w(loaded.error, "Record list query failed")
+                    emitEvent(RecordsScreenEvent.ShowErrorSnack(getApplication<Application>().getString(R.string.library_error)))
+                }
+                if (loaded.revision == 0L || loaded.revision == revision) return@collectLatest
+                val context = getApplication<Application>().applicationContext
+                val items = loaded.records.map { it.toRecordListItem(context) }
+                val lost = if (loaded.resetPlayback) checkForLostRecords(loaded.records) else _state.value.lostRecords
+                val selectedIds = withContext(mainDispatcher) { savedStateHandle.get<LongArray>("records.selection")?.toList().orEmpty() }
+                val selected = if (selectedIds.isEmpty()) emptyList() else recordsDataSource.getRecords(selectedIds)
+                    .filterNot { it.isMovedToRecycle }.map { it.toRecordListItem(context) }
+                withContext(mainDispatcher) {
+                    val latest = queryLoader.state.value
+                    if (latest.requestId != loaded.requestId || latest.revision != loaded.revision) return@withContext
+                    val activeId = prefs.activeRecordId
+                    val active = if (loaded.resetPlayback) items.find { it.recordId == activeId }
+                        ?: _state.value.activeRecord?.takeIf { it.recordId == activeId } else _state.value.activeRecord
+                    _state.value = _state.value.copy(
+                        recordsMap = items.groupRecordsByDate(context, loaded.query.sortOrder),
+                        selection = RecordSelection(selected), filterOptions = loaded.options,
+                        showDeletedRecordsButton = loaded.deletedCount > 0, deletedRecordsCount = loaded.deletedCount,
+                        showRecordPlaybackPanel = if (loaded.resetPlayback) loaded.showPlayer && active != null else _state.value.showRecordPlaybackPanel,
+                        activeRecord = active, hasMoreData = loaded.hasMore, isShowLoadingProgress = latest.loading,
+                        isRecording = audioRecorderDelegate.provideAudioRecorder().isRecording,
+                        recordedRecordId = prefs.recordedRecordId, lostRecords = lost,
+                        showLostRecordsDialog = if (loaded.resetPlayback) lost.isNotEmpty() else _state.value.showLostRecordsDialog)
+                    savedStateHandle["records.selection"] = selected.map { it.recordId }.toLongArray()
+                    revision = loaded.revision
+                }
+            }
+        }
+    }
 
-    /**
-     * Loads a single page of records honoring [sortOrder], [filter] (including its
-     * bookmarked-only dimension) and [searchQuery]. Every list load goes through here so a new
-     * query dimension never gets forgotten at one of the call sites.
-     */
-    private suspend fun fetchRecordsPage(
-        page: Int,
-        sortOrder: SortOrder,
-        filter: RecordsFilter,
-        searchQuery: String,
-    ): List<Record> {
-        return recordsDataSource.getRecords(
-            page = page,
-            pageSize = DEFAULT_PAGE_SIZE,
-            sortOrder = sortOrder,
-            filter = filter.copy(folderUri = library?.selectedFolder?.value, pendingOnly = library?.pendingOnly?.value ?: false),
-            searchQuery = searchQuery,
-        )
+    private fun currentQuery(): RecordsQuery {
+        val state = _state.value
+        val filter = if (library == null) state.filter else state.filter.copy(
+            folderUri = library.selectedFolder.value, pendingOnly = library.pendingOnly.value)
+        return RecordsQuery(state.sortOrder, filter, state.searchQuery)
+    }
+
+    private fun saveQuery() {
+        savedStateHandle["records.query"] = currentQuery().toBundle()
+        savedStateHandle["records.searchOpen"] = _state.value.isSearchActive
     }
 
     fun onStart(showPlayPanel: Boolean) {
-        showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            initState(showPlayPanel)
-        }
-        audioPlayer.addPlayerCallback(playerCallback)
+        queryLoader.reload(currentQuery(), resetPlayback = true, showPlayer = showPlayPanel, activeId = prefs.activeRecordId)
+        if (!listeningToPlayer) { audioPlayer.addPlayerCallback(playerCallback); listeningToPlayer = true }
     }
 
     fun onStop() {
-        audioPlayer.removePlayerCallback(playerCallback)
+        queryLoader.cancelPending()
+        if (listeningToPlayer) { audioPlayer.removePlayerCallback(playerCallback); listeningToPlayer = false }
     }
 
-    private suspend fun initState(showPlayPanel: Boolean) {
-        currentPage = 1
-        val context: Context = getApplication<Application>().applicationContext
-        val sortOrder = state.value.sortOrder
-        val filter = state.value.filter
-        // Preserved across restarts (e.g. a configuration change) so an open search is not
-        // silently reset while the user is typing.
-        val isSearchActive = state.value.isSearchActive
-        val searchQuery = state.value.searchQuery
-        val activeRecordId = prefs.activeRecordId
-
-        // Load pages until the active record is found or there are no more pages.
-        // Extra pages are only fetched when the playback panel is visible (i.e. a record is
-        // currently playing) AND there is a valid active record ID, because only then are the
-        // playNextRecord/playPreviousRecord buttons available and need the record in-memory.
-        val allLoadedRecords = mutableListOf<Record>()
-        var hasMoreData: Boolean
-        var activeRecordFound = !showPlayPanel || activeRecordId <= 0
-        while (true) {
-            val page = fetchRecordsPage(currentPage, sortOrder, filter, searchQuery)
-            allLoadedRecords.addAll(page)
-            hasMoreData = page.size >= DEFAULT_PAGE_SIZE
-            if (!activeRecordFound && page.any { it.id == activeRecordId }) {
-                activeRecordFound = true
-            }
-            // Stop when found, or when there are no more pages to load.
-            if (activeRecordFound || !hasMoreData) break
-            currentPage++
-        }
-
-        val deletedRecordsCount = recordsDataSource.getMovedToRecycleRecordsCount()
-        val filterOptions = recordsDataSource.getFilterOptions()
-        val lostRecords = checkForLostRecords(allLoadedRecords)
-        if (lostRecords.isNotEmpty()) {
-            analyticsTracker.trackLostRecordsDetected(count = lostRecords.size)
-        }
-
-        val activeRecord: RecordListItem? = if (showPlayPanel && activeRecordId > 0) {
-            allLoadedRecords.find { it.id == activeRecordId }?.toRecordListItem(context)
-        } else null
-
-        withContext(mainDispatcher) {
-            _state.value = RecordsScreenState(
-                sortOrder = sortOrder,
-                filter = filter,
-                filterOptions = filterOptions,
-                recordsMap = allLoadedRecords.map {
-                    it.toRecordListItem(context)
-                }.groupRecordsByDate(context, sortOrder),
-                showDeletedRecordsButton = deletedRecordsCount > 0,
-                deletedRecordsCount = deletedRecordsCount,
-                // Only show the playback panel when there is a real active record to display.
-                showRecordPlaybackPanel = showPlayPanel && activeRecord != null,
-                isRecording = audioRecorderDelegate.provideAudioRecorder().isRecording,
-                recordedRecordId = prefs.recordedRecordId,
-                showLostRecordsDialog = lostRecords.isNotEmpty(),
-                lostRecords = lostRecords,
-                hasMoreData = hasMoreData,
-                activeRecord = activeRecord,
-                singleSelectedRecordId = _state.value.singleSelectedRecordId,
-                isSearchActive = isSearchActive,
-                searchQuery = searchQuery,
-            )
-            showLoadingProgress(false)
-        }
-    }
-
-    fun loadNextPage() {
-        if (!state.value.hasMoreData || state.value.isShowLoadingProgress) return
-        showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            currentPage++
-            val context: Context = getApplication<Application>().applicationContext
-            val sortOrder = state.value.sortOrder
-            val searchQuery = state.value.searchQuery
-            val newRecords = fetchRecordsPage(
-                page = currentPage,
-                sortOrder = sortOrder,
-                filter = state.value.filter,
-                searchQuery = searchQuery,
-            )
-            withContext(mainDispatcher) {
-                // A keystroke may have restarted the list from page 1 while this page was
-                // loading; appending it then would mix results of two different queries.
-                if (_state.value.searchQuery != searchQuery) {
-                    showLoadingProgress(false)
-                    return@withContext
-                }
-                val newRecordsMap = newRecords.map { it.toRecordListItem(context) }
-                    .groupRecordsByDate(context, sortOrder)
-                val merged = state.value.recordsMap.toMutableMap()
-                newRecordsMap.forEach { (key, list) ->
-                    merged[key] = (merged[key] ?: emptyList()) + list
-                }
-                _state.value = _state.value.copy(
-                    recordsMap = merged,
-                    hasMoreData = newRecords.size >= DEFAULT_PAGE_SIZE,
-                    isShowLoadingProgress = false,
-                )
-            }
-        }
-    }
+    override fun onCleared() { onStop(); super.onCleared() }
+    fun loadNextPage() = queryLoader.nextPage()
 
     /** Opens the search input in the top bar. The list is left untouched until text is typed. */
     private fun openSearch() {
@@ -259,17 +189,18 @@ internal class RecordsViewModel @Inject constructor(
             // The filter panel would overlay the search field, so it is closed on entry.
             showFilterPanel = false,
         )
+        saveQuery()
     }
 
     /** Closes the search input and reloads the unfiltered-by-text list. */
     private fun closeSearch() {
         if (!_state.value.isSearchActive) return
         val hadQuery = _state.value.searchQuery.isNotEmpty()
-        searchJob?.cancel()
         _state.value = _state.value.copy(
             isSearchActive = false,
             searchQuery = "",
         )
+        saveQuery()
         if (hadQuery) {
             reloadFirstPage()
         }
@@ -282,26 +213,8 @@ internal class RecordsViewModel @Inject constructor(
     private fun updateSearchQuery(query: String) {
         if (_state.value.searchQuery == query) return
         _state.value = _state.value.copy(searchQuery = query)
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch(ioDispatcher) {
-            currentPage = 1
-            val sortOrder = _state.value.sortOrder
-            val records = fetchRecordsPage(currentPage, sortOrder, _state.value.filter, query)
-            val context = getApplication<Application>().applicationContext
-            val recordsMap = records.map { it.toRecordListItem(context) }
-                .groupRecordsByDate(context, sortOrder)
-            withContext(mainDispatcher) {
-                // The query may have moved on while this page was loading; only publish results
-                // that still match what is in the input field.
-                if (_state.value.searchQuery == query) {
-                    _state.value = _state.value.copy(
-                        recordsMap = recordsMap,
-                        hasMoreData = records.size >= DEFAULT_PAGE_SIZE,
-                        isShowLoadingProgress = false,
-                    )
-                }
-            }
-        }
+        saveQuery()
+        reloadFirstPage()
     }
 
     fun bookmarkRecord(recordId: Long, addToBookmarks: Boolean) {
@@ -405,26 +318,9 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun updateListWithSortOrder(sortOrderId: SortDropDownMenuItemId) {
-        viewModelScope.launch(ioDispatcher) {
-            currentPage = 1
-            val sortOrder = sortOrderId.toSortOrder()
-            val records = fetchRecordsPage(
-                page = currentPage,
-                sortOrder = sortOrder,
-                filter = _state.value.filter,
-                searchQuery = _state.value.searchQuery,
-            )
-            val context = getApplication<Application>().applicationContext
-            withContext(mainDispatcher) {
-                _state.value = _state.value.copy(
-                    recordsMap = records.map {
-                        it.toRecordListItem(context)
-                    }.groupRecordsByDate(context, sortOrder),
-                    sortOrder = sortOrder,
-                    hasMoreData = records.size >= DEFAULT_PAGE_SIZE,
-                )
-            }
-        }
+        _state.value = _state.value.copy(sortOrder = sortOrderId.toSortOrder())
+        saveQuery()
+        reloadFirstPage()
     }
 
     private fun toggleFilterPanel() {
@@ -433,12 +329,14 @@ internal class RecordsViewModel @Inject constructor(
 
     private fun updateFilter(filter: RecordsFilter) {
         _state.value = _state.value.copy(filter = filter)
+        saveQuery()
         reloadFirstPage()
     }
 
     private fun clearFilter() {
         if (_state.value.filter.isEmpty) return
         _state.value = _state.value.copy(filter = RecordsFilter())
+        saveQuery()
         reloadFirstPage()
     }
 
@@ -446,28 +344,7 @@ internal class RecordsViewModel @Inject constructor(
      * Reloads the first page of records honoring the currently active sort order, filter
      * (including bookmarked-only) and search query. Used whenever one of those changes.
      */
-    private fun reloadFirstPage() {
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch(ioDispatcher) {
-            currentPage = 1
-            val sortOrder = _state.value.sortOrder
-            val records = fetchRecordsPage(
-                page = currentPage,
-                sortOrder = sortOrder,
-                filter = _state.value.filter,
-                searchQuery = _state.value.searchQuery,
-            )
-            val context = getApplication<Application>().applicationContext
-            withContext(mainDispatcher) {
-                _state.value = _state.value.copy(
-                    recordsMap = records.map {
-                        it.toRecordListItem(context)
-                    }.groupRecordsByDate(context, sortOrder),
-                    hasMoreData = records.size >= DEFAULT_PAGE_SIZE,
-                )
-            }
-        }
-    }
+    private fun reloadFirstPage() { queryLoader.reload(currentQuery()) }
 
     fun shareRecord(recordId: Long) {
         multiSelectCancel()
@@ -772,24 +649,13 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun multiSelectAdd(selected: RecordListItem) {
-        val records = _state.value.selectedRecords.toMutableList()
-        val existingIndex = records.indexOfFirst { it.recordId == selected.recordId }
-        if (existingIndex >= 0) {
-           records.removeAt(existingIndex)
-        } else {
-            records.add(selected)
-        }
-        _state.value = _state.value.copy(
-            selectedRecords = records,
-            singleSelectedRecordId = null,
-        )
+        _state.value = _state.value.copy(selection = _state.value.selection.toggle(selected), singleSelectedRecordId = null)
+        savedStateHandle["records.selection"] = _state.value.selection.ids.toLongArray()
     }
 
     private fun multiSelectCancel() {
-        _state.value = _state.value.copy(
-            selectedRecords = emptyList(),
-            singleSelectedRecordId = null,
-        )
+        _state.value = _state.value.copy(selection = RecordSelection(), singleSelectedRecordId = null)
+        savedStateHandle["records.selection"] = longArrayOf()
     }
 
     private fun multiSelectShare(selectedRecords: List<RecordListItem>) {
@@ -867,45 +733,24 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun multiSelectMoveToRecycle() {
+        val selected = state.value.selectedRecords
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            val deletedCount = operations.moveRecordsToRecycle(state.value.selectedRecords.map { it.recordId })
-            if (deletedCount > 0) {
-                currentPage = 1
-                val context: Context = getApplication<Application>().applicationContext
-                val sortOrder = state.value.sortOrder
-                val records = fetchRecordsPage(
-                    page = currentPage,
-                    sortOrder = sortOrder,
-                    filter = state.value.filter,
-                    searchQuery = state.value.searchQuery,
-                )
-                val recordsInRecycleCount = recordsDataSource.getMovedToRecycleRecordsCount()
-                val selectedRecords = state.value.selectedRecords
-                val isActiveRecordDeleted = selectedRecords.map { it.recordId }.contains(prefs.activeRecordId)
-                if (isActiveRecordDeleted) {
-                    prefs.activeRecordId = -1
-                }
+            val result = operations.recycleMany(selected.map { it.recordId })
+            if (result.successCount > 0) {
+                val removedIds = result.results.filterValues { it.isSuccess }.keys
+                val activeDeleted = prefs.activeRecordId in removedIds
+                if (activeDeleted) prefs.activeRecordId = -1
                 withContext(mainDispatcher) {
                     multiSelectCancel()
-                    _state.value = _state.value.copy(
-                        recordsMap = records.map {
-                            it.toRecordListItem(context)
-                        }.groupRecordsByDate(context, sortOrder),
-                        showDeletedRecordsButton = recordsInRecycleCount > 0,
-                        deletedRecordsCount = recordsInRecycleCount,
-                        showMoveToRecycleMultipleDialog = false,
-                        activeRecord = if (isActiveRecordDeleted) null else _state.value.activeRecord,
-                        isShowLoadingProgress = false,
-                        hasMoreData = records.size >= DEFAULT_PAGE_SIZE,
-                    )
+                    _state.value = _state.value.copy(showMoveToRecycleMultipleDialog = false,
+                        activeRecord = if (activeDeleted) null else _state.value.activeRecord)
+                    reloadFirstPage()
                 }
-                multipleMoveToRecycleSuccessSnack(selectedRecords, deletedCount)
+                multipleMoveToRecycleSuccessSnack(selected, result.successCount)
             } else {
                 multipleMoveToRecycleFailSnack()
-                withContext(mainDispatcher) {
-                    showLoadingProgress(false)
-                }
+                withContext(mainDispatcher) { showLoadingProgress(false) }
             }
         }
     }
@@ -963,7 +808,7 @@ internal class RecordsViewModel @Inject constructor(
 data class RecordsScreenState(
     val recordsMap: Map<String, List<RecordListItem>> = emptyMap(),
     val singleSelectedRecordId: Long? = null,
-    val selectedRecords: List<RecordListItem> = emptyList(),
+    val selection: RecordSelection = RecordSelection(),
     val sortOrder: SortOrder = SortOrder.DateDesc,
     val showDeletedRecordsButton: Boolean = false,
     val showRecordPlaybackPanel: Boolean = false,
@@ -994,7 +839,9 @@ data class RecordsScreenState(
     val activeRecord: RecordListItem? = null,
     val isRecording: Boolean = false,
     val recordedRecordId: Long = -1,
-)
+) {
+    val selectedRecords: List<RecordListItem> get() = selection.records
+}
 
 data class RecordListItem(
     val recordId: Long,

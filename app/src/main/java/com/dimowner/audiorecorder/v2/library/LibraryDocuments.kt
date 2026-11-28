@@ -1,0 +1,132 @@
+package com.dimowner.audiorecorder.v2.library
+
+import androidx.core.net.toUri
+import android.annotation.SuppressLint
+import android.content.SharedPreferences
+import android.content.Context
+import android.provider.DocumentsContract
+import com.dimowner.audiorecorder.R
+import com.dimowner.audiorecorder.v2.data.PrefsV2
+import com.dimowner.audiorecorder.v2.audio.readDescription
+import com.dimowner.audiorecorder.v2.data.room.AppDatabase
+import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.security.MessageDigest
+import com.dimowner.audiorecorder.v2.transcription.TranscriptFiles
+import com.dimowner.audiorecorder.v2.transcription.TranscriptFileConflict
+import com.dimowner.audiorecorder.v2.transcription.TranscriptFileSaveResult
+import javax.inject.Inject
+import javax.inject.Singleton
+import com.dimowner.audiorecorder.v2.editing.AudioEditAction
+import com.dimowner.audiorecorder.v2.editing.LibraryEdits
+import com.dimowner.audiorecorder.v2.editing.ORIGINALS_DIRECTORY
+
+/** Shares the repository's exact mutex; never introduces a second mutation ordering. */
+internal class LibraryDocuments(private val context: Context, private val database: AppDatabase,
+    private val recorderPrefs: PrefsV2, private val storage: SafStorage,
+    private val transcriptFiles: TranscriptFiles, private val mutex: Mutex, private val publish: () -> Unit) {
+    private val dao get() = database.libraryDao()
+    private val records get() = database.recordDao()
+    suspend fun deleteTranscript(id: Long) = mutex.withLock {
+        val bookmarks = database.bookmarkDao().get(id).map { it.bookmark() }
+        if (bookmarks.isNotEmpty()) transcriptFiles.updateBookmarks(id, bookmarks, clearText = true)
+        else { transcriptFiles.delete(id); database.transcriptDao().delete(id) }
+        File(context.cacheDir, "transcript-share/$id").deleteRecursively()
+        publish()
+    }
+
+    fun readTranscript(id: Long): String = transcriptFiles.read(id)
+    fun readTimedTranscript(id: Long): com.dimowner.audiorecorder.v2.transcription.TimedTranscript? = transcriptFiles.readTimed(id)
+    suspend fun discoverTranscriptFile(id: Long): Boolean = mutex.withLock {
+        if (database.transcriptDao().get(id) != null) return@withLock false
+        val record = records.getRecordById(id) ?: return@withLock false
+        try {
+            if (isDocumentPath(record.path)) {
+                val entry = dao.get(id) ?: return@withLock false
+                if (entry.state != LibraryEntry.READY) return@withLock false
+                transcriptFiles.discover(id, storage.stat(record.path).name, storage.children(entry.folderUri))
+            } else {
+                val audio = File(record.path)
+                val sidecars = listOf(audio.nameWithoutExtension + ".txt", audio.nameWithoutExtension +
+                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.LEGACY_EXTENSION,
+                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.fileName(audio.name))
+                val children = audio.parentFile?.listFiles().orEmpty()
+                    .filter { it.isFile && (SafStorage.supported(it.name) || sidecars.any { name -> name.equals(it.name, true) }) }
+                    .map { LibraryDocument(it.absolutePath, it.name, "", it.length(), it.lastModified()) }
+
+                transcriptFiles.discover(id, audio.name, children)
+            }
+        } catch (cancel: CancellationException) { throw cancel
+        } catch (error: Exception) { Timber.w(error, "Could not read a matching TXT during discovery"); false }
+    }
+    suspend fun saveTranscriptFile(id: Long, replaceExisting: String? = null): TranscriptFileSaveResult = mutex.withLock {
+        try { transcriptFiles.ensure(id, replaceExisting); TranscriptFileSaveResult.Saved } catch (error: Exception) {
+            Timber.w(error, "TXT save deferred; text retained in database")
+            transcriptFiles.failed(id, error)
+            if (error is TranscriptFileConflict) TranscriptFileSaveResult.Conflict(error.fileName, error.path)
+            else TranscriptFileSaveResult.Failed
+        }
+    }
+
+    suspend fun queueTranscript(id: Long, engineId: String, batch: Long, force: Boolean = false): Boolean = mutex.withLock {
+        val record = requireNotNull(records.getRecordById(id))
+        require(record.duration > 0 && !record.isMovedToRecycle && id != recorderPrefs.recordedRecordId)
+        val existing = database.transcriptDao().get(id)
+        if (existing?.state in listOf(com.dimowner.audiorecorder.v2.transcription.Transcript.RUNNING,
+                com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED) ||
+            existing?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE && !force) return@withLock false
+        if (database.bookmarkDao().get(id).isNotEmpty()) {
+            val document = requireNotNull(transcriptFiles.readDocument(id)) { "Bookmarks belong to different audio" }
+            database.bookmarkDao().replace(id, document.bookmarks)
+        }
+        val before = existing ?: com.dimowner.audiorecorder.v2.transcription.Transcript(id)
+        val resume = !force && existing != null && existing.engineId == engineId
+        database.runInTransaction {
+        if (force) database.transcriptDao().deleteTokens(id)
+        database.transcriptDao().save(before.copy(state = com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED,
+            error = "", batch = batch, phase = "preparing", audioDurationMs = record.duration, engineId = engineId,
+            text = if (resume) before.text else "", progress = if (resume) before.progress else 0,
+            completedSamples = if (resume) before.completedSamples else 0,
+            alignmentJson = if (!force && (resume || before.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DOCUMENT)) before.alignmentJson else ""))
+        }
+        true
+    }
+
+    suspend fun reloadBookmarks(id: Long) {
+        discoverTranscriptFile(id)
+        mutex.withLock { transcriptFiles.reloadBookmarks(id) }
+    }
+    suspend fun saveBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark) = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        val current = database.bookmarkDao().get(id).map { it.bookmark() }
+        transcriptFiles.updateBookmarks(id, current.filterNot { it.id == bookmark.id } + bookmark)
+    }
+    suspend fun deleteBookmark(id: Long, bookmarkId: String) = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        transcriptFiles.updateBookmarks(id, database.bookmarkDao().get(id).map { it.bookmark() }.filterNot { it.id == bookmarkId })
+    }
+
+    suspend fun keepExistingTranscriptFile(id: Long, path: String): TranscriptFileSaveResult = mutex.withLock {
+        try { transcriptFiles.keepExisting(id, path); TranscriptFileSaveResult.Saved } catch (error: Exception) {
+            Timber.w(error, "Could not link existing TXT; current transcript retained")
+            transcriptFiles.failed(id, error)
+            if (error is TranscriptFileConflict) TranscriptFileSaveResult.Conflict(error.fileName, error.path)
+            else TranscriptFileSaveResult.Failed
+        }
+    }
+
+}
