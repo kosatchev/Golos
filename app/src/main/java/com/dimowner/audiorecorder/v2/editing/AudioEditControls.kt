@@ -24,7 +24,7 @@ class AudioEditViewModel @Inject constructor(application: Application, val statu
     suspend fun hasOriginal(path: String): Boolean = withContext(Dispatchers.IO) {
         database.recordDao().getIdByPath(path)?.let { database.editDao().origin(it) != null } == true
     }
-    fun start(path: String, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false) {
+    fun start(path: String, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false, output: AudioEditOutput = AudioEditOutput.AUTO) {
         val operation = status.begin() ?: return
         viewModelScope.launch {
             try {
@@ -33,7 +33,7 @@ class AudioEditViewModel @Inject constructor(application: Application, val statu
                     speech.cancel(id); id
                 }
                 operation.check()
-                AudioEditService.request(getApplication(), id, at, action, end, splitNames, sourceStart, segments, transcribe)
+                AudioEditService.request(getApplication(), id, at, action, end, splitNames, sourceStart, segments, transcribe, output)
             } catch (_: CancellationException) {
                 status.state.update { it.copy(busy = false) }
             } catch (failure: Exception) {

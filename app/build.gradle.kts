@@ -1,3 +1,8 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
@@ -14,6 +19,39 @@ jacoco {
 val selectedSpeechModel = providers.gradleProperty("speechModel").orElse("gigaam").get()
 require(selectedSpeechModel in setOf("gigaam", "parakeet")) {
     "speechModel must be gigaam or parakeet"
+}
+
+// Keep private signing material outside version control; CI may supply the same keys via env.
+val releaseSigningProperties = providers.gradleProperty("releaseSigningProperties")
+    .orElse(providers.environmentVariable("GOLOS_RELEASE_PROPERTIES"))
+    .orElse(".signing/release.properties")
+val releaseSigning = Properties().apply {
+    val propertiesFile = rootProject.file(releaseSigningProperties.get())
+    if (propertiesFile.isFile) propertiesFile.inputStream().use { load(it) }
+}
+fun releaseSigningValue(name: String, environment: String): String? =
+    providers.environmentVariable(environment).orNull ?: releaseSigning.getProperty(name)
+val releaseStore = releaseSigningValue("storeFile", "GOLOS_RELEASE_STORE_FILE")?.let { rootProject.file(it) }
+val releaseStorePassword = releaseSigningValue("storePassword", "GOLOS_RELEASE_STORE_PASSWORD")
+val releaseAlias = releaseSigningValue("keyAlias", "GOLOS_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = releaseSigningValue("keyPassword", "GOLOS_RELEASE_KEY_PASSWORD")
+val validateGolosReleaseSigning by tasks.registering {
+    doLast {
+        check(releaseStore?.isFile == true && !releaseStorePassword.isNullOrEmpty() &&
+            !releaseAlias.isNullOrEmpty() && !releaseKeyPassword.isNullOrEmpty()) {
+            "Configure GOLOS_RELEASE_PROPERTIES, .signing/release.properties or GOLOS_RELEASE_* before building a release."
+        }
+        val keys = KeyStore.getInstance(releaseSigning.getProperty("storeType", "PKCS12"))
+        requireNotNull(releaseStore).inputStream().use { keys.load(it, releaseStorePassword!!.toCharArray()) }
+        check(keys.isKeyEntry(releaseAlias)) { "Release signing alias has no private key." }
+        val certificate = requireNotNull(keys.getCertificate(releaseAlias))
+        val fingerprint = MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+            .joinToString("") { "%02x".format(it) }
+        check(fingerprint != "ea300a8d232f264bb73c54a85dab4a98fde3a3484b8d4d44ad9f67bffad65584" &&
+            (certificate !is X509Certificate || !certificate.subjectX500Principal.name.contains("CN=Android Debug"))) {
+            "The public debug key must not sign Golos releases."
+        }
+    }
 }
 
 android {
@@ -48,9 +86,25 @@ android {
         viewBinding = true
     }
 
+    signingConfigs {
+        create("dev") {
+            storeFile = file("key/debug/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("production") {
+            storeFile = releaseStore
+            storePassword = releaseStorePassword
+            keyAlias = releaseAlias
+            keyPassword = releaseKeyPassword
+            storeType = releaseSigning.getProperty("storeType", "PKCS12")
+        }
+    }
 
     buildTypes {
         getByName("release") {
+            signingConfig = signingConfigs.getByName("production")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -65,6 +119,8 @@ android {
         // Debug runs on ARM64 devices; release retains all four ABIs, including ChromeOS.
         @Suppress("ChromeOsAbiSupport")
         getByName("debug") {
+            // AGP's build-type default also signed the existing debug installations.
+            signingConfig = signingConfigs.getByName("debug")
             ndk { abiFilters += "arm64-v8a" }
             isMinifyEnabled = false
             enableUnitTestCoverage = true
@@ -129,6 +185,7 @@ tasks.named("preBuild").configure { dependsOn(prepareParakeetModel, prepareGigaa
 
 // Recreate APKs when switching large model assets; incremental ZIPs can retain freed space.
 tasks.configureEach {
+    if (name.startsWith("pre") && name.endsWith("ReleaseBuild")) dependsOn(validateGolosReleaseSigning)
     if (name.startsWith("package") && (name.endsWith("Debug") || name.endsWith("Release"))) {
         inputs.property("speechModel", selectedSpeechModel)
     }
@@ -344,6 +401,9 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation(libs.mockk)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

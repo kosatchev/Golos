@@ -19,12 +19,15 @@ package com.dimowner.audiorecorder.v2.app.home
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.DropDownMenuItem
 
-fun getHomeDroDownMenuItems(): List<DropDownMenuItem<HomeDropDownMenuItemId>> {
+fun getHomeDroDownMenuItems(flagged: Boolean = false): List<DropDownMenuItem<HomeDropDownMenuItemId>> {
     return HomeDropDownMenuItemId.entries.filterNot { it == HomeDropDownMenuItemId.RESET_AB || it == HomeDropDownMenuItemId.EDIT_AUDIO }.map {
         when (it) {
             HomeDropDownMenuItemId.IMPORT -> DropDownMenuItem(it, R.string.btn_import, R.drawable.ic_import)
             HomeDropDownMenuItemId.EDIT_AUDIO -> DropDownMenuItem(it, R.string.edit_title, R.drawable.ic_pencil)
             HomeDropDownMenuItemId.RESET_AB -> DropDownMenuItem(it, R.string.player_reset_ab, R.drawable.ic_reset_ab)
+            HomeDropDownMenuItemId.FLAG_FILE -> DropDownMenuItem(it,
+                if (flagged) R.string.file_flag_remove else R.string.file_flag_add,
+                if (flagged) R.drawable.ic_flag else R.drawable.ic_flag_outline)
             HomeDropDownMenuItemId.SHARE -> DropDownMenuItem(
                 id = it, textResId = R.string.share, imageResId = R.drawable.ic_share
             )

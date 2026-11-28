@@ -45,7 +45,8 @@ internal class DeletedRecordsViewModel @Inject constructor(
     private val recordsDataSource: RecordsDataSource,
     @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    @ApplicationContext context: Context
+    @ApplicationContext context: Context,
+    private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations,
 ) : AndroidViewModel(context as Application) {
 
     private val _state = mutableStateOf(DeletedRecordsScreenState())
@@ -101,7 +102,7 @@ internal class DeletedRecordsViewModel @Inject constructor(
 
     fun deleteAllRecordsFromRecycle() {
         viewModelScope.launch(ioDispatcher) {
-            if (recordsDataSource.clearRecycle()) {
+            if (operations.clearRecycle()) {
                 withContext(mainDispatcher) {
                     _state.value = DeletedRecordsScreenState(
                         records = emptyList()
@@ -126,7 +127,7 @@ internal class DeletedRecordsViewModel @Inject constructor(
 
     fun restoreRecord(recordId: Long) {
         viewModelScope.launch(ioDispatcher) {
-            if (recordId != -1L && recordsDataSource.restoreRecordFromRecycle(recordId)) {
+            if (recordId != -1L && operations.restoreRecordFromRecycle(recordId)) {
                 withContext(mainDispatcher) {
                     _state.value = DeletedRecordsScreenState(
                         records = state.value.records.filter { it.recordId != recordId }
@@ -143,7 +144,7 @@ internal class DeletedRecordsViewModel @Inject constructor(
 
     fun deleteForeverRecord(recordId: Long) {
         viewModelScope.launch(ioDispatcher) {
-            if (recordId != -1L && recordsDataSource.deleteRecordAndFileForever(recordId)) {
+            if (recordId != -1L && operations.deleteRecordAndFileForever(recordId)) {
                 withContext(mainDispatcher) {
                     _state.value = DeletedRecordsScreenState(
                         records = state.value.records.filter { it.recordId != recordId }

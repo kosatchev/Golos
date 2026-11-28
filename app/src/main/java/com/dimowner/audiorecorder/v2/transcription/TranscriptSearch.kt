@@ -79,7 +79,8 @@ internal fun transcriptBoundaryAtWord(words: List<TranscriptWord>, index: Int,
     val current = wordAt(words, positionMs)
     if (current == index) return null
     val start = if (current >= 0) index < current else word.startMs < positionMs
-    val next = interval.marker(if (start) word.startMs else word.endMs, start) ?: return null
+    val next = interval.marker(if (start) word.startMs else word.endMs, start)
+        ?: interval.marker(if (start) word.endMs else word.startMs, !start) ?: return null
     return next.start to next.end
 }
 

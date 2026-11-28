@@ -249,16 +249,16 @@ fun RecordsFilterPanel(
                 onClick = {
                     onFilterChange(filter.copy(bookmarkedOnly = !filter.bookmarkedOnly))
                 },
-                label = { Text(text = stringResource(id = R.string.bookmarks)) },
+                label = { Text(text = stringResource(id = R.string.file_flag_filter)) },
                 // Unlike the value chips below, this one always shows an icon: the filled
                 // vs. bordered bookmark carries the on/off state the way it did when
                 // bookmarks was a top bar toggle.
                 leadingIcon = {
                     Icon(
                         painter = if (filter.bookmarkedOnly) {
-                            painterResource(id = R.drawable.ic_bookmark)
+                            painterResource(id = R.drawable.ic_flag)
                         } else {
-                            painterResource(id = R.drawable.ic_bookmark_bordered)
+                            painterResource(id = R.drawable.ic_flag_outline)
                         },
                         contentDescription = null,
                         modifier = Modifier.size(FilterChipDefaults.IconSize),

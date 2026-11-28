@@ -10,6 +10,7 @@ import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_2_3
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_3_4
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_4_5
+import com.dimowner.audiorecorder.v2.data.room.MIGRATION_7_8
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_6_7
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_5_6
 import com.dimowner.audiorecorder.v2.transcription.Transcript
@@ -51,7 +52,7 @@ class LibraryDatabaseTest {
         helper.writableDatabase
         helper.close()
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).allowMainThreadQueries().build()
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).allowMainThreadQueries().build()
         try {
             val record = db.recordDao().getRecordById(1)!!
             assertEquals("Keep note", record.description)
@@ -81,7 +82,7 @@ class LibraryDatabaseTest {
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             }).build())
         helper.writableDatabase; helper.close()
-        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_5_6, MIGRATION_6_7)
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .allowMainThreadQueries().build()
         try {
             val done = db.transcriptDao().get(1)!!
@@ -96,6 +97,35 @@ class LibraryDatabaseTest {
             assertEquals(0, partial.progress)
             assertEquals("preparing", partial.phase)
             assertEquals("Keep note", db.recordDao().getRecordById(2)!!.description)
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun bookmarkMigrationKeepsExistingAlignmentAndAddsAnIndependentCascadingCache() {
+        val name = "bookmarks-v7-migration-test"
+        context.deleteDatabase(name)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(name).callback(object : SupportSQLiteOpenHelper.Callback(7) {
+                override fun onCreate(sql: SupportSQLiteDatabase) {
+                    createRecords(sql)
+                    sql.execSQL("INSERT INTO records VALUES (1, 'Existing', 1000, 1, 1, 0, '/old.wav', 'wav', 42, 16000, 1, 0, 1, 0, 0, '', 'note')")
+                    MIGRATION_2_3.migrate(sql); MIGRATION_3_4.migrate(sql); MIGRATION_4_5.migrate(sql)
+                    MIGRATION_5_6.migrate(sql); MIGRATION_6_7.migrate(sql)
+                    sql.execSQL("INSERT INTO transcripts (recordId,state,language,progress,completedSamples,text,sourceHash,sidecarPath,previousSidecarPath,fileError,error,batch,alignmentJson) VALUES (1,'done','ru',100,16000,'existing','hash','/old.golos.json','','','',1,'metadata')")
+                    sql.execSQL("INSERT INTO transcript_tokens VALUES (1,0,42,'token',100,200)")
+                }
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            }).build())
+        helper.writableDatabase; helper.close()
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8).allowMainThreadQueries().build()
+        try {
+            assertEquals("metadata", db.transcriptDao().get(1)!!.alignmentJson)
+            assertEquals(42, db.transcriptDao().tokenRows(1).single().tokenId)
+            val mark = com.dimowner.audiorecorder.v2.transcription.AudioBookmark("a", 100, "note")
+            db.bookmarkDao().replace(1, listOf(mark))
+            db.transcriptDao().delete(1)
+            assertEquals(mark, db.bookmarkDao().get(1).single().bookmark())
+            db.recordDao().deleteRecordById(1)
+            assertTrue(db.bookmarkDao().get(1).isEmpty())
         } finally { db.close(); context.deleteDatabase(name) }
     }
 

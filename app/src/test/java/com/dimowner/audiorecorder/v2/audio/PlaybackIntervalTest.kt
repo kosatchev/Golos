@@ -21,4 +21,14 @@ class PlaybackIntervalTest {
         assertEquals(2500L, range.playPosition(2500))
         assertEquals(1000L, range.seekPosition(0))
     }
+    @Test fun tapsMoveTheOtherEdgeWhenThePreferredOneWouldCross() {
+        val range = PlaybackInterval("test.wav", 5000, 1000, 3000)
+        assertEquals(range.copy(b = 4000), range.markerForTap(4000, true))
+        assertEquals(range.copy(a = 500), range.markerForTap(500, false))
+        assertEquals(range.copy(b = 5000), range.markerForTap(5000, true))
+        assertEquals(range.copy(a = 0), range.markerForTap(0, false))
+        assertEquals(range, range.markerForTap(3000, true))
+        assertEquals(range, range.markerForTap(1000, false))
+    }
+
 }

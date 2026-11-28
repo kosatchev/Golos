@@ -7,6 +7,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EditorSelectionTest {
+    @Test fun implicitPlaybackEdgesAreNotSelectionMarkers() {
+        val empty = EditorSelection(3000)
+        assertFalse(empty.hasMarkers)
+        assertEquals(0L, empty.start); assertEquals(3000L, empty.end)
+        assertTrue(empty.withStart(0).hasMarkers)
+        assertNull(empty.withStart(0).b)
+        assertNull(empty.withEnd(3000).a)
+        assertNotEquals(empty, EditorSelection(3000, 0, 3000))
+    }
+
     @Test fun draggedBoundariesCannotCrossOrLeaveTheRecording() {
         val selection = EditorSelection(3000, 500, 2500)
         assertEquals(0L, selection.withStart(-10).start)

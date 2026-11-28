@@ -1,0 +1,6 @@
+<resources>
+    <string name="file_flag">Флажок файла</string>
+    <string name="file_flag_add">Поставить флажок файлу</string>
+    <string name="file_flag_remove">Снять флажок с файла</string>
+    <string name="file_flag_filter">Отмеченные файлы</string>
+</resources>

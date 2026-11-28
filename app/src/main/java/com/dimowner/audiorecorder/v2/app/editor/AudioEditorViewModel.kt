@@ -60,6 +60,9 @@ data class AudioEditorState(
     val gainClipping: Boolean? = null,
     val gainChecking: Boolean = false,
     val gainCheckFailed: Boolean = false,
+    val wordSelectionRevision: Int = 0,
+    val exportProfile: AudioExportProfile? = null,
+    val initialTranscriptInteraction: com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot(),
 ) {
     val duration: Long get() = draft?.selection?.duration ?: record?.duration ?: 0L
 }
@@ -101,30 +104,40 @@ class AudioEditorViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val path = requireNotNull(saved.get<String>("path"))
-                val savedId = saved.get<Long>("recordId")
+                val hintedSession = PlayerEditorSession.fromBundle(saved.get<Bundle>(PlayerEditorSession.KEY))
+                val savedId = saved.get<Long>("recordId")?.takeIf { it >= 0 } ?: hintedSession?.recordId?.takeIf { it >= 0 }
                 val record = withContext(io) {
                     val id = savedId ?: database.recordDao().getIdByPath(path)
                     id?.let { database.recordDao().getRecordById(it) }
                 }
                 require(record != null && !record.isMovedToRecycle && record.duration > 0)
+                val session = PlayerEditorSession.fromBundle(saved.get<Bundle>(PlayerEditorSession.KEY))
                 saved["recordId"] = record.id
+                val firstOpen = saved.get<Long>("sourceDuration") == null
+                val incoming = session?.takeIf { it.recordId == record.id }?.interval(record.path, record.duration)
+                if (firstOpen && session != null && incoming != null) {
+                    saved["selectionStart"] = incoming.a; saved["selectionEnd"] = incoming.b
+                    saved["cursor"] = session.position.coerceIn(0, record.duration)
+                    saved["loop"] = incoming.repeat; saved["speed"] = session.speed.name; saved["zoom"] = session.zoom
+                }
                 // The service can replace the file while this process is gone. Start a fresh draft
                 // for that new version rather than applying the old cut a second time.
-                if (record.path != path || saved.get<Long>("sourceDuration")?.let { it != record.duration } == true) {
+                if (!firstOpen && (record.path != path || saved.get<Long>("sourceDuration")?.let { it != record.duration } == true)) {
                     saved["path"] = record.path
-                    saved["selectionStart"] = 0L
-                    saved["selectionEnd"] = record.duration
+                    saved.remove<Long>("selectionStart")
+                    saved.remove<Long>("selectionEnd")
                     saved["draftAction"] = AudioEditAction.KEEP_RANGE.name
                     saved["cursor"] = 0L
                     saved.remove<String>("draftSegments"); saved.remove<ArrayList<Bundle>>("redoHistory"); saved.remove<Long>("sourceStart"); saved.remove<Long>("sourceEnd"); saved.remove<ArrayList<Bundle>>("undoHistory")
                 }
+                saved["path"] = record.path
                 val start = (saved.get<Long>("sourceStart") ?: 0).coerceIn(0, record.duration - 1)
                 val end = (saved.get<Long>("sourceEnd") ?: record.duration).coerceIn(start + 1, record.duration)
                 val segments = saved.get<String>("draftSegments")?.let { AudioSegments.decode(it, record.duration) }
                     ?: listOf(AudioSegment(start, end))
-                val selection = EditorSelection(segments.timelineDuration)
-                    .withEnd(saved.get<Long>("selectionEnd") ?: segments.timelineDuration)
-                    .withStart(saved.get<Long>("selectionStart") ?: 0)
+                var selection = EditorSelection(segments.timelineDuration)
+                saved.get<Long>("selectionEnd")?.let { selection = selection.withEnd(it) }
+                saved.get<Long>("selectionStart")?.let { selection = selection.withStart(it) }
                 val action = saved.get<String>("draftAction")?.let { runCatching { AudioEditAction.valueOf(it) }.getOrNull() }
                     ?: AudioEditAction.KEEP_RANGE
                 val draft = EditorDraft(selection, action, start, end, record.duration,
@@ -137,15 +150,30 @@ class AudioEditorViewModel @Inject constructor(
                 }
                 state = state.copy(record = record, draft = draft,
                     position = (saved.get<Long>("cursor") ?: saved.get<Long>("position") ?: 0).coerceIn(0, selection.duration),
-                    zoomLevel = (saved.get<Float>("zoom") ?: 0f).coerceIn(0f, 20f), loading = false, canUndo = history.isNotEmpty(), canRedo = future.isNotEmpty())
+                    zoomLevel = (saved.get<Float>("zoom") ?: 0f).coerceIn(0f, 20f),
+                    loop = saved.get<Boolean>("loop") ?: state.loop,
+                    playbackSpeed = saved.get<String>("speed")?.let { runCatching { PlaybackSpeed.valueOf(it) }.getOrNull() } ?: state.playbackSpeed,
+                    initialTranscriptInteraction = session?.takeIf { incoming != null }?.transcript ?: state.initialTranscriptInteraction,
+                    loading = false, canUndo = history.isNotEmpty(), canRedo = future.isNotEmpty())
                 saved["sourceDuration"] = record.duration
                 prepareWaveform(record)
+                if (record.format.lowercase() != "wav") {
+                    val profile = withContext(io) { try { AudioEncoding.inspect(application, record.path, record.format.lowercase()) } catch (_: Exception) { null } }
+                    state = state.copy(exportProfile = profile)
+                }
             } catch (cancelled: CancellationException) { throw cancelled
             } catch (failure: Exception) {
                 timber.log.Timber.w(failure, "Cannot load audio editor")
                 state = state.copy(loading = false, error = application.getString(R.string.editor_load_failed))
             }
         }
+    }
+
+    /** NavBackStackEntry and Hilt ViewModels have distinct SavedStateHandles. Copy the handoff
+     * before the asynchronous record lookup resumes; never overwrite an existing editor draft. */
+    fun seedSession(session: PlayerEditorSession?) {
+        if (session != null && saved.get<Long>("sourceDuration") == null && saved.get<Bundle>(PlayerEditorSession.KEY) == null)
+            saved[PlayerEditorSession.KEY] = session.toBundle()
     }
 
     fun seek(position: Long) {
@@ -157,6 +185,11 @@ class AudioEditorViewModel @Inject constructor(
 
     fun setStart(value: Long) = changeSelection { it.withStart(value) }
     fun setEnd(value: Long) = changeSelection { it.withEnd(value) }
+    fun resetSelection() {
+        val duration = state.draft?.selection?.duration ?: return
+        changeSelection { EditorSelection(duration) }
+        state = state.copy(wordSelectionRevision = state.wordSelectionRevision + 1)
+    }
     fun undo() {
         pause()
         finishSelectionGesture()
@@ -230,10 +263,8 @@ class AudioEditorViewModel @Inject constructor(
         pause(); finishSelectionGesture()
         val draft = state.draft ?: return
         val target = time.coerceIn(0, state.duration)
-        if (start && target >= draft.selection.end || !start && target <= draft.selection.start) {
-            state = state.copy(error = getApplication<Application>().getString(R.string.editor_range_invalid)); return
-        }
-        val next = draft.select(if (start) draft.selection.withStart(target) else draft.selection.withEnd(target))
+        val moveStart = if (start) target < draft.selection.end else target <= draft.selection.start
+        val next = draft.select(if (moveStart) draft.selection.withStart(target) else draft.selection.withEnd(target))
         if (next != draft) rememberStep()
         state = state.copy(position = target)
         setDraft(next)
@@ -315,8 +346,8 @@ class AudioEditorViewModel @Inject constructor(
     private fun setDraft(draft: EditorDraft) {
         state = state.copy(draft = draft)
         saved["draftSegments"] = AudioSegments.encode(draft.segments)
-        saved["selectionStart"] = draft.selection.start
-        saved["selectionEnd"] = draft.selection.end
+        saved["selectionStart"] = draft.selection.a
+        saved["selectionEnd"] = draft.selection.b
         saved["draftAction"] = draft.action.name
         saved["sourceStart"] = draft.sourceStart; saved["sourceEnd"] = draft.sourceEnd
         saved["sourceDuration"] = draft.originalDuration; saved["cursor"] = state.position; saved["zoom"] = state.zoomLevel
@@ -327,6 +358,7 @@ class AudioEditorViewModel @Inject constructor(
     private fun encodeSnapshot(snapshot: EditorSnapshot) = Bundle().apply {
         val d = snapshot.draft
         putLongArray("values", longArrayOf(d.sourceStart, d.sourceEnd, d.selection.start, d.selection.end, snapshot.position))
+        putBoolean("hasA", d.selection.a != null); putBoolean("hasB", d.selection.b != null)
         putString("segments", AudioSegments.encode(d.segments))
         putString("action", d.action.name); putFloat("zoom", snapshot.zoom)
         d.splitPosition?.let { putLong("split", it) }; d.splitNames?.let { putStringArrayList("names", ArrayList(it)) }
@@ -348,7 +380,9 @@ class AudioEditorViewModel @Inject constructor(
         val v = requireNotNull(bundle.getLongArray("values"))
         val segments = bundle.getString("segments")?.let { AudioSegments.decode(it, duration) }
             ?: listOf(AudioSegment(v[0], v[1]))
-        return EditorSnapshot(EditorDraft(EditorSelection(segments.timelineDuration, v[2], v[3]),
+        return EditorSnapshot(EditorDraft(EditorSelection(segments.timelineDuration,
+            v[2].takeIf { !bundle.containsKey("hasA") || bundle.getBoolean("hasA") },
+            v[3].takeIf { !bundle.containsKey("hasB") || bundle.getBoolean("hasB") }),
             AudioEditAction.valueOf(requireNotNull(bundle.getString("action"))), v[0], v[1], duration,
             if (bundle.containsKey("split")) bundle.getLong("split") else null, bundle.getStringArrayList("names"), segments), v[4], bundle.getFloat("zoom"))
     }

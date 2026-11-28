@@ -3,7 +3,7 @@ package com.dimowner.audiorecorder.v2.editing
 import kotlin.math.pow
 
 /** Requested times are milliseconds; effective times can be fractional for short selections. */
-data class LevelChange(val db: Float = 0f, val mute: Boolean = false, val smooth: Boolean = true, val milliseconds: Int = 10)
+data class LevelChange(val db: Float = 0f, val mute: Boolean = false, val smooth: Boolean = true, val milliseconds: Int = 10, val compatibleFrames: Boolean = false)
 data class CutTransitions(val fadeIn: Boolean = true, val fadeOut: Boolean = true, val milliseconds: Int = 10)
 data class JoinTransition(val smooth: Boolean = true, val milliseconds: Int = 10)
 fun effectiveTransition(requested: Int, lengthMs: Double): Double {
@@ -20,6 +20,12 @@ private fun List<AudioSegment>.withCurve(curve: GainEnvelope): List<AudioSegment
 }
 fun List<AudioSegment>.level(start: Long, end: Long, change: LevelChange): List<AudioSegment> {
     require(change.db.isFinite() && change.db in -24f..24f && change.milliseconds in 0..1000)
+    if (change.compatibleFrames) {
+        require(change.mute && canCopyPackets)
+        val middle = slice(start, end).map { it.copy(packetMute = true) }
+        return ((if (start > 0) slice(0, start) else emptyList()) + middle +
+            (if (end < timelineDuration) slice(end, timelineDuration) else emptyList())).merged()
+    }
     if (!change.mute && (!change.smooth || change.milliseconds == 0)) return amplify(start, end, change.db)
     val middle = slice(start, end)
     val length = middle.timelineUs / 1000.0

@@ -15,6 +15,9 @@ data class PlaybackInterval(val path: String, val duration: Long, val a: Long? =
         return if (startMarker) { if (at < end) copy(a = at) else null }
             else if (at > start) copy(b = at) else null
     }
+    /** A tap chooses a side of the cursor, but never crosses the opposite marker. */
+    fun markerForTap(time: Long, startMarker: Boolean): PlaybackInterval =
+        marker(time, startMarker) ?: requireNotNull(marker(time, !startMarker))
     fun playPosition(position: Long): Long = if (position in start until end) position else start
     fun seekPosition(position: Long): Long = position.coerceIn(start, end)
     fun reset() = copy(a = null, b = null)

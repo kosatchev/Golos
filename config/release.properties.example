@@ -1,0 +1,8 @@
+# Copy into a private directory outside the checkout and fill locally.
+# Select with GOLOS_RELEASE_PROPERTIES or -PreleaseSigningProperties.
+# Keep the existing Golos key; never commit a populated copy.
+storeFile=/absolute/private/directory/golos-release.p12
+storeType=PKCS12
+storePassword=
+keyAlias=
+keyPassword=

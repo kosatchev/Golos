@@ -52,19 +52,13 @@ class TranscriptionRepository @Inject constructor(
         library.deleteTranscript(id)
     }
 
-    suspend fun enqueue(id: Long): Boolean = enqueueLock.withLock {
+    suspend fun enqueue(id: Long, force: Boolean = false): Boolean = enqueueLock.withLock {
         if (!migration.complete()) throw LibraryMigrationPending()
         val record = requireNotNull(database.recordDao().getRecordById(id))
         require(record.duration > 0 && !record.isMovedToRecycle && id != prefs.recordedRecordId)
         if (dao.get(id) == null) library.discoverTranscriptFile(id)
-        val existing = dao.get(id)
-        if (existing?.state == Transcript.DONE || existing?.state == Transcript.RUNNING || existing?.state == Transcript.QUEUED) return@withLock false
         val batch = dao.pending().firstOrNull()?.batch ?: System.currentTimeMillis()
-        val model = RecognitionModel.bundled
-        dao.save(if (existing != null && existing.engineId == model.id) existing.copy(
-            state = Transcript.QUEUED, error = "", batch = batch, phase = "preparing", audioDurationMs = record.duration,
-        ) else Transcript(id, language = "auto", batch = batch, audioDurationMs = record.duration, engineId = model.id))
-        true
+        library.queueTranscript(id, RecognitionModel.bundled.id, batch, force)
     }
 
     suspend fun cancel(id: Long) {

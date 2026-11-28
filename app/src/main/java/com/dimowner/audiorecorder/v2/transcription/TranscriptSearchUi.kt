@@ -52,25 +52,35 @@ private data class SearchResults(val request: SearchRequest, val matches: List<T
 internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: Long, playing: Boolean,
     speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit,
     onSeekStart: () -> Unit, onSeekProgress: (Long) -> Unit, onSeekEnd: (Long) -> Unit,
-    onPause: () -> Unit, onSelectRange: (Long, Long) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var withinSelection by rememberSaveable { mutableStateOf(false) }
-    var selectingWords by remember(content) { mutableStateOf(false) }
+    onPause: () -> Unit, onSelectRange: (Long, Long) -> Unit,
+    enabled: Boolean = true, selectionResetKey: Int = 0, interaction: TranscriptInteractionState) {
+    var open by interaction::open
+    var query by interaction::query
+    var withinSelection by interaction::withinSelection
+    var selectingWords by interaction::selectingWords
     var menuWord by remember { mutableIntStateOf(-1) }
     var menuMatch by remember { mutableStateOf<TranscriptMatch?>(null) }
-    var active by remember { mutableIntStateOf(0) }
+    var active by interaction::active
     var searchAction by remember { mutableIntStateOf(0) }
-    var navigatedAction by remember { mutableIntStateOf(-1) }
+    // Restoring an existing query must not seek to its first result or replace the incoming clock.
+    var navigatedAction by remember { mutableIntStateOf(0) }
+    var observedReset by remember { mutableIntStateOf(selectionResetKey) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     val imeVisible = WindowInsets.isImeVisible
+    var requestKeyboard by remember { mutableStateOf(false) }
     fun close() {
         open = false; query = ""; withinSelection = false; menuWord = -1
         focus.clearFocus(); keyboard?.hide()
     }
     BackHandler(open && !imeVisible) { close() }
+    LaunchedEffect(selectionResetKey) {
+        if (observedReset != selectionResetKey) {
+            selectingWords = false; withinSelection = false; menuWord = -1; observedReset = selectionResetKey
+        }
+    }
+    LaunchedEffect(enabled) { if (!enabled) { focus.clearFocus(); keyboard?.hide(); menuWord = -1 } }
     LaunchedEffect(interval?.a, interval?.b) {
         if (interval?.hasMarkers != true) { selectingWords = false; withinSelection = false }
     }
@@ -94,13 +104,14 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
     val matches = ready?.matches.orEmpty()
     val currentMatch = matches.getOrNull(active)
     fun go(index: Int) {
+        if (!enabled) return
         val match = matches.getOrNull(index) ?: return
         active = index
         onPause()
         content.timedWords.getOrNull(match.firstWord)?.let { onSeek(it.startMs) }
     }
-    LaunchedEffect(ready, searchAction) {
-        if (ready != null) {
+    LaunchedEffect(ready, searchAction, enabled) {
+        if (ready != null && enabled) {
             active = active.coerceIn(0, (matches.size - 1).coerceAtLeast(0))
             if (navigatedAction != searchAction) {
                 navigatedAction = searchAction
@@ -109,6 +120,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
         }
     }
     fun choose(next: TranscriptWordSelection) {
+        if (!enabled) return
         val bounds = next.bounds(content.timedWords) ?: return
         focus.clearFocus(); keyboard?.hide()
         selectingWords = true
@@ -132,7 +144,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
                         query = next
                     }, modifier = Modifier.padding(horizontal = 8.dp)
                         .width(fieldWidth.coerceIn(48.dp, availableWidth)).focusRequester(requester),
-                        enabled = open, singleLine = true,
+                        enabled = open && enabled, singleLine = true,
                         placeholder = { Text(stringResource(R.string.transcript_search)) },
                         // The persistent button below occupies this slot in both states.
                         leadingIcon = { Spacer(Modifier.size(48.dp)) },
@@ -141,20 +153,21 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
                         } },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); keyboard?.hide() }))
-                    LaunchedEffect(open) { if (open) { requester.requestFocus(); keyboard?.show() } }
+                    LaunchedEffect(open, enabled, requestKeyboard) { if (open && enabled && requestKeyboard) { requester.requestFocus(); keyboard?.show(); requestKeyboard = false } }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (content.timed && interval?.hasMarkers == true) FilterChip(
                             selected = withinSelection,
+                            enabled = enabled,
                             onClick = { withinSelection = !withinSelection; searchAction++ },
                             label = { Text(stringResource(if (withinSelection) R.string.transcript_search_selection else R.string.transcript_search_all),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis) }, modifier = Modifier.widthIn(max = 144.dp))
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { go(if (active > 0) active - 1 else matches.lastIndex) }, enabled = matches.isNotEmpty()) {
+                        IconButton(onClick = { go(if (active > 0) active - 1 else matches.lastIndex) }, enabled = enabled && matches.isNotEmpty()) {
                             Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.transcript_search_previous))
                         }
                         Text(if (normalized.isEmpty()) "" else if (ready == null) "…" else
                             stringResource(R.string.transcript_search_count, if (matches.isEmpty()) 0 else active + 1, matches.size))
-                        IconButton(onClick = { go((active + 1) % matches.size) }, enabled = matches.isNotEmpty()) {
+                        IconButton(onClick = { go((active + 1) % matches.size) }, enabled = enabled && matches.isNotEmpty()) {
                             Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.transcript_search_next))
                         }
                     }
@@ -171,7 +184,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
                 Spacer(Modifier.width(leadingSpace.coerceIn(0.dp, 56.dp)))
                 TimedTextTrack(content.timedWords, positionMs, playing, speed, interval,
                     onSeek, onSeekStart = onSeekStart, onSeekProgress = onSeekProgress, onSeekEnd = onSeekEnd,
-                    modifier = Modifier.weight(1f), matchedWords = ready?.underlined,
+                    modifier = Modifier.weight(1f), matchedWords = ready?.underlined, enabled = enabled,
                     onWordTap = { word, position ->
                         if (selectingWords) interval?.let { bounds ->
                             transcriptBoundaryAtWord(content.timedWords, word, position, bounds)?.let {
@@ -200,7 +213,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
                 }
             }
         }
-        IconButton(onClick = { if (open) close() else { open = true; onPause() } },
+        IconButton(onClick = { if (open) close() else { requestKeyboard = true; open = true; onPause() } }, enabled = enabled,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 4.dp).size(48.dp)) {
             Crossfade(open, animationSpec = effects, label = "transcriptSearchIcon") { expanded ->
                 Icon(if (expanded) Icons.AutoMirrored.Filled.ArrowBack else Icons.Outlined.Search,

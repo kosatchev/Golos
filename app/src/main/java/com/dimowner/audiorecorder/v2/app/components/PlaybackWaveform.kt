@@ -6,14 +6,16 @@ import androidx.compose.ui.unit.Dp
 import com.dimowner.audiorecorder.v2.app.home.HomeScreenAction
 import com.dimowner.audiorecorder.v2.app.home.HomeScreenState
 import com.dimowner.audiorecorder.v2.editing.AudioSegment
+import com.dimowner.audiorecorder.v2.transcription.AudioBookmark
 
-@Composable internal fun PlaybackWaveform(state: HomeScreenState, height: Dp, onAction: (HomeScreenAction) -> Unit) {
+@Composable internal fun PlaybackWaveform(state: HomeScreenState, height: Dp, onAction: (HomeScreenAction) -> Unit,
+    bookmarks: List<AudioBookmark> = emptyList(), onBookmark: (AudioBookmark?, Boolean) -> Unit = { _, _ -> }) {
     val duration = state.waveformState.durationMills
     if (duration <= 0) return
     val waveform = remember(state.waveformState.waveformData) { CachedWaveform(state.waveformState.waveformData) }
     val segments = remember(duration) { listOf(AudioSegment(0, duration)) }
     TimelineWaveform(TimelineWaveformState(duration, duration, state.waveformState.progressMills,
-        state.playbackZoom, state.playbackInterval?.a, state.playbackInterval?.b, waveform, segments),
+        state.playbackZoom, state.playbackInterval?.a, state.playbackInterval?.b, waveform, segments, bookmarks = bookmarks),
         true, height, onSeek = { onAction(HomeScreenAction.OnSeekProgress(it)) },
         onStart = { onAction(HomeScreenAction.SetPlaybackMarker(it, true)) },
         onEnd = { onAction(HomeScreenAction.SetPlaybackMarker(it, false)) },
@@ -22,5 +24,5 @@ import com.dimowner.audiorecorder.v2.editing.AudioSegment
         onSelectionGestureEnd = { onAction(HomeScreenAction.EndBoundaryDrag) },
         onScrubStart = { onAction(HomeScreenAction.OnSeekStart) },
         onScrubEnd = { onAction(HomeScreenAction.OnSeekEnd(it)) },
-        onTap = { time, start -> onAction(HomeScreenAction.SetPlaybackMarker(time, start, true)) })
+        onTap = { time, start -> onAction(HomeScreenAction.SetPlaybackMarker(time, start, true)) }, onBookmark = onBookmark)
 }

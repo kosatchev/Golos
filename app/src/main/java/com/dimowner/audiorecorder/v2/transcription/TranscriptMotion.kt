@@ -5,6 +5,25 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
+/** Pauses occupy their own cells without changing transcript/search word indices. */
+internal data class TranscriptTrackItem(val word: TranscriptWord, val wordIndex: Int?) {
+    val isPause get() = wordIndex == null
+    val pauseWidthDp get() = ((word.endMs - word.startMs) * 0.024).coerceIn(48.0, 240.0)
+}
+
+internal fun transcriptTrackItems(words: List<TranscriptWord>, durationMs: Long): List<TranscriptTrackItem> = buildList {
+    var end = 0L
+    fun pause(until: Long) {
+        if (until - end >= 1000) add(TranscriptTrackItem(TranscriptWord("", end, until), null))
+    }
+    words.forEachIndexed { index, word ->
+        pause(word.startMs)
+        add(TranscriptTrackItem(word, index))
+        end = maxOf(end, word.endMs)
+    }
+    pause(durationMs)
+}
+
 /** A shared, invertible time/pixel scale. PCHIP preserves order and continuous velocity. */
 internal class TranscriptMotion(
     words: List<TranscriptWord>,
@@ -116,8 +135,9 @@ internal class TranscriptMotion(
 internal class TranscriptReadingViewport(initialOffset: Double, private val maxOffset: Double) {
     private var anchor = initialOffset.coerceIn(0.0, maxOffset)
     fun reset(offset: Double) { anchor = offset.coerceIn(0.0, maxOffset) }
-    fun follow(wordCenter: Double?, viewportWidth: Double): Double {
+    fun follow(wordCenter: Double?, viewportWidth: Double, pause: Boolean = false): Double {
         if (wordCenter == null || viewportWidth <= 0) return anchor
+        if (pause) { anchor = wordCenter.coerceIn(0.0, maxOffset); return anchor }
         val halfZone = viewportWidth / 6
         if (wordCenter > anchor + halfZone) anchor = (wordCenter + halfZone).coerceAtMost(maxOffset)
         else if (wordCenter < anchor - halfZone) anchor = (wordCenter - halfZone).coerceAtLeast(0.0)

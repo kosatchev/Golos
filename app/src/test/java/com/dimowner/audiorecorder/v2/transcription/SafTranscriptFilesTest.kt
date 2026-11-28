@@ -36,6 +36,7 @@ class SafTranscriptFilesTest {
     private lateinit var files: TranscriptFiles
     private lateinit var category: File
     private lateinit var context: Context
+    private lateinit var provider: FilesProvider
     private var id = 0L
     private val tree = DocumentsContract.buildTreeDocumentUri("transcript.documents", "root")
     private val nestedTree = DocumentsContract.buildTreeDocumentUri("transcript.documents", "root/category")
@@ -44,7 +45,7 @@ class SafTranscriptFilesTest {
     @Before fun setup() {
         context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
-        val provider = FilesProvider().apply { root = temporary.root }
+        provider = FilesProvider().apply { root = temporary.root }
         provider.attachInfo(context, ProviderInfo().apply {
             authority = "transcript.documents"; exported = true; grantUriPermissions = true
             readPermission = "android.permission.MANAGE_DOCUMENTS"; writePermission = "android.permission.MANAGE_DOCUMENTS"
@@ -78,19 +79,30 @@ class SafTranscriptFilesTest {
         files.ensure(id)
         assertTrue(db.transcriptDao().get(id)!!.sidecarPath.endsWith("opaque-subtitle"))
         assertFalse(File(category,"speech.txt").exists())
-        assertEquals(doc,TimedTranscript.decode(File(category,"speech.golos.json").readText()))
+        assertEquals(doc,TimedTranscript.decode(File(category,"speech.wav.golos").readText()))
         assertEquals("Привет",files.read(id))
         assertEquals(doc,files.readTimed(id))
     }
+    @Test fun mimeSensitiveProviderDoesNotAppendJsonToTheGolosExtension() {
+        provider.appendMimeExtension = true
+        val doc = document()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text = doc.text,
+            sourceHash = doc.sourceHash, alignmentJson = doc.encode()))
+        files.ensure(id)
+        assertEquals(TimedTranscript.MIME_TYPE, provider.lastCreatedMime)
+        assertTrue(File(category, "speech.wav.golos").exists())
+        assertFalse(File(category, "speech.wav.golos.json").exists())
+        assertEquals(doc, files.readTimed(id))
+    }
     @Test fun structuredTranscriptDiscoveryRestoresTokensAndChecksAudioIdentity() {
         val doc=document()
-        File(category,"speech.golos.json").writeText(doc.encode())
+        File(category,"speech.wav.golos").writeText(doc.encode())
         db.transcriptDao().delete(id)
         assertTrue(files.discover(id,"speech.wav",SafStorage(context).children(uri("root/category"))))
         assertEquals(doc,files.readTimed(id))
         assertEquals(1,db.transcriptDao().tokenRows(id).size)
         db.transcriptDao().delete(id)
-        File(category,"speech.golos.json").writeText(doc.copy(sourceHash="a".repeat(64)).encode())
+        File(category,"speech.wav.golos").writeText(doc.copy(sourceHash="a".repeat(64)).encode())
         assertFalse(files.discover(id,"speech.wav",SafStorage(context).children(uri("root/category"))))
         assertNull(db.transcriptDao().get(id))
     }
@@ -208,14 +220,51 @@ class SafTranscriptFilesTest {
         assertEquals("", db.transcriptDao().get(id)!!.sidecarPath)
     }
 
+    @Test fun bookmarksWithoutRecognitionUseTheSharedJsonThroughOpaqueDocumentUris() {
+        db.transcriptDao().delete(id)
+        val mark = AudioBookmark("a", 420, "Комментарий")
+        files.updateBookmarks(id, listOf(mark))
+        val row = db.transcriptDao().get(id)!!
+        assertEquals(Transcript.DOCUMENT, row.state)
+        assertTrue(row.sidecarPath.endsWith("opaque-subtitle"))
+        assertEquals(listOf(mark), TimedTranscript.decode(File(category, "speech.wav.golos").readText()).bookmarks)
+        assertNull(files.readTimed(id))
+        db.bookmarkDao().delete(id)
+        files.reloadBookmarks(id)
+        assertEquals(listOf(mark), db.bookmarkDao().get(id).map { it.bookmark() })
+    }
+
+    @Test fun aProviderFailureAfterTruncationCanRecoverTextTokensAndBookmarksFromTheCache() {
+        val doc = document()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text = doc.text,
+            sourceHash = doc.sourceHash, alignmentJson = doc.metadataJson()))
+        db.transcriptDao().insertTokens(doc.tokens.rows(id))
+        files.ensure(id)
+        val marks = listOf(AudioBookmark("a", 300, "не потерять"))
+        provider.failWrites = true
+        assertThrows(java.io.IOException::class.java) { files.updateBookmarks(id, marks) }
+        assertTrue(db.transcriptDao().get(id)!!.fileError.isNotBlank())
+        assertEquals(marks, db.bookmarkDao().get(id).map { it.bookmark() })
+        provider.failWrites = false
+        files.ensure(id)
+        val restored = TimedTranscript.decode(File(category, "speech.wav.golos").readText())
+        assertEquals(doc.tokens, restored.tokens)
+        assertEquals(doc.text, restored.text)
+        assertEquals(marks, restored.bookmarks)
+        assertEquals("", db.transcriptDao().get(id)!!.fileError)
+    }
+
     class FilesProvider : DocumentsProvider() {
         lateinit var root: File
+        var failWrites = false
+        var appendMimeExtension = false
+        var lastCreatedMime = ""
         private fun file(id: String) = when (id) {
             "root" -> root
-            "opaque-subtitle" -> File(root,"category/speech.golos.json")
+            "opaque-subtitle" -> File(root,"category/speech.wav.golos")
             else -> File(root,id.removePrefix("root/"))
         }
-        private fun id(file: File) = if (file.name.endsWith(".golos.json")) "opaque-subtitle"
+        private fun id(file: File) = if (file.name.endsWith(".golos") || file.name.endsWith(".golos.json")) "opaque-subtitle"
             else if (file == root) "root" else "root/" + file.relativeTo(root).invariantSeparatorsPath
         override fun onCreate() = true
         override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
@@ -248,14 +297,21 @@ class SafTranscriptFilesTest {
             } }
         }
         override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
-            val child = File(file(parentDocumentId), displayName)
+            lastCreatedMime = mimeType
+            val name = if (appendMimeExtension && mimeType == "application/json" && !displayName.endsWith(".json")) "$displayName.json" else displayName
+            val child = File(file(parentDocumentId), name)
             check(child.createNewFile())
             return id(child)
         }
         override fun deleteDocument(documentId: String) {
             check(file(documentId).delete())
         }
-        override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor =
-            ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.parseMode(mode))
+        override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
+            if (failWrites && mode.contains('w')) {
+                file(documentId).writeText("{partial")
+                throw FileNotFoundException("Provider failure after truncation")
+            }
+            return ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.parseMode(mode))
+        }
     }
 }

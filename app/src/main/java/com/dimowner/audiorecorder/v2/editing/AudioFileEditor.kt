@@ -8,7 +8,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-data class EditedAudio(val file: File, val duration: Long, val rate: Int, val channels: Int, val bitrate: Int)
+data class EditedAudio(val file: File, val duration: Long, val rate: Int, val channels: Int, val bitrate: Int, val sourceStartUs: Long = 0, val timelineOffsetMs: Long = 0)
 
 /** Encoded AAC/AMR packets are retained; other codecs decode to PCM WAVE at the source rate. */
 class AudioFileEditor {
@@ -30,7 +30,7 @@ class AudioFileEditor {
             val file = File(directory, "clip.wav")
             WaveFile.cut(source, file, wave, start, end, check)
             val result = requireNotNull(WaveFile.inspect(file))
-            return EditedAudio(file, result.duration, result.rate, result.channels, result.rate * result.frameBytes * 8)
+            return EditedAudio(file, result.duration, result.rate, result.channels, result.rate * result.frameBytes * 8, (start * result.rate / 1000) * 1_000_000 / result.rate)
         }
         val extractor = MediaExtractor()
         try {
@@ -82,7 +82,7 @@ class AudioFileEditor {
         val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         val frameUs = if (amr) 20_000 else 1024_000_000L / rate
         return EditedAudio(file, ((last - first + step.takeIf { it > 0 }.let { it ?: frameUs }) / 1000).coerceAtLeast(1),
-            rate, format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), if (format.containsKey(MediaFormat.KEY_BIT_RATE)) format.getInteger(MediaFormat.KEY_BIT_RATE) else 0)
+            rate, format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), if (format.containsKey(MediaFormat.KEY_BIT_RATE)) format.getInteger(MediaFormat.KEY_BIT_RATE) else 0, first)
     }
 
     private fun decode(input: MediaExtractor, format: MediaFormat, directory: File, start: Long, end: Long, check: () -> Unit): EditedAudio {
@@ -93,6 +93,7 @@ class AudioFileEditor {
         var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         var encoding = AudioFormat.ENCODING_PCM_16BIT
         var dataBytes = 0L
+        var firstKeptTime = -1L
         try {
             decoder.configure(format, null, null, 0); decoder.start(); started = true
             var inputDone = false; var outputDone = false
@@ -141,7 +142,10 @@ class AudioFileEditor {
                                         AudioFormat.ENCODING_PCM_8BIT -> ((pcm.get().toInt() and 255) - 128) shl 8
                                         else -> pcm.short.toInt()
                                     }
-                                    if (time >= start * 1000 && time < end * 1000) bytes.putShort(sample.toShort())
+                                    if (time >= start * 1000 && time < end * 1000) {
+                                        if (firstKeptTime < 0) firstKeptTime = time
+                                        bytes.putShort(sample.toShort())
+                                    }
                                 }
                             }
                             output.write(bytes.array(), 0, bytes.position()); dataBytes += bytes.position()
@@ -153,6 +157,6 @@ class AudioFileEditor {
                 WaveFile.header(output, WaveFile.pcmFormat(rate, channels), dataBytes); output.fd.sync()
             }
         } finally { try { if (started) decoder.stop() } finally { decoder.release() } }
-        return EditedAudio(file, dataBytes / (channels * 2) * 1000 / rate, rate, channels, rate * channels * 16)
+        return EditedAudio(file, dataBytes / (channels * 2) * 1000 / rate, rate, channels, rate * channels * 16, firstKeptTime.coerceAtLeast(0))
     }
 }

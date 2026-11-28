@@ -587,7 +587,8 @@ class AudioRecordingService : Service() {
             channels = channelCount
         )
 
-        if (availableTimeSeconds <= AppConstants.MIN_REMAIN_RECORDING_TIME) {
+        // A repeated start must not tear down an already running recording when space is low.
+        if (availableTimeSeconds <= AppConstants.MIN_REMAIN_RECORDING_TIME && !audioRecorder.isRecording) {
             Timber.e("Not enough space to start recording, available time: $availableTimeSeconds s")
             analyticsTracker.trackRecordingStartFailed(
                 buildRecordingStartFailure(
@@ -599,6 +600,8 @@ class AudioRecordingService : Service() {
                     availableSpaceBytes = availableSpaceBytes,
                 )
             )
+            emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(getString(R.string.msg_not_enough_storage_space)))
+            stopForegroundService()
             return null
         }
         if (audioRecorder.isRecording) {

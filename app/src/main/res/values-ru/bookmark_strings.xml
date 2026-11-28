@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="bookmarks_title">Закладки</string>
+    <string name="bookmarks_add">Новая закладка</string>
+    <string name="bookmarks_empty">В этой записи пока нет закладок.</string>
+    <string name="bookmark_number_time">№%1$d · %2$s</string>
+    <string name="bookmark_no_comment">Без комментария</string>
+    <string name="bookmark_edit">Изменить закладку</string>
+    <string name="bookmark_time">Время · мм:сс.ССС или чч:мм:сс.ССС</string>
+    <string name="bookmark_comment">Комментарий</string>
+    <string name="bookmarks_failed">Не удалось сохранить или открыть закладки. Проверьте доступ к аудио и файлу расшифровки.</string>
+    <string name="bookmarks_retry">Повторить</string>
+</resources>

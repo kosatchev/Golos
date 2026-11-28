@@ -131,6 +131,7 @@ class HomeActivity: ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch(Dispatchers.IO) {
+            library.recoverEdits()
             if (transcription.hasPending()) com.dimowner.audiorecorder.v2.transcription.TranscriptionService.request(this@HomeActivity)
         }
         if (library.hasRoots) com.dimowner.audiorecorder.v2.library.LibraryService.request(this)

@@ -30,7 +30,13 @@ Debug APK: `app/build/outputs/apk/debugConfig/debug/`, ARM64 only, application I
 
 ## Release signing
 
-This version does not load `.signing/release.properties` in Gradle itself. For a signed local build, provide `GOLOS_RELEASE_STORE_FILE`, `GOLOS_RELEASE_STORE_PASSWORD`, `GOLOS_RELEASE_KEY_ALIAS` and `GOLOS_RELEASE_KEY_PASSWORD` in a protected environment. Add `CI_SIGNED_BUILD=true` and `--init-script scripts/release-signing.init.gradle` to **every** release command below. Without the init script, release APKs are unsigned. GitHub Actions supplies this automatically.
+Keep the PKCS12 and settings file outside the checkout in a protected directory. Copy the [empty template](../config/release.properties.example) there and fill it locally. `storeFile` may be absolute; relative paths resolve from the repository root. Select your private file explicitly:
+
+```sh
+export GOLOS_RELEASE_PROPERTIES="/absolute/private/directory/release.properties"
+```
+
+Alternatively use `-PreleaseSigningProperties=/absolute/private/directory/release.properties`. The Gradle property takes precedence over `GOLOS_RELEASE_PROPERTIES`; otherwise ignored `.signing/release.properties` is the fallback. `GOLOS_RELEASE_STORE_FILE`, `GOLOS_RELEASE_STORE_PASSWORD`, `GOLOS_RELEASE_KEY_ALIAS` and `GOLOS_RELEASE_KEY_PASSWORD` override the corresponding file fields. Supply passwords through a protected environment, not command arguments.
 
 Use the existing Golos key. Preserving the package ID alone does not ensure update compatibility: the signing lineage must match. Never add keys, passwords or their Base64 encoding to Git.
 
@@ -42,9 +48,9 @@ A release includes both APKs with four ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64
 set -e
 mkdir -p app/build/outputs/releases
 for model in gigaam parakeet; do
-  CI_SIGNED_BUILD=true ./gradlew --init-script scripts/release-signing.init.gradle --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:compileReleaseConfigReleaseKotlin :app:compileReleaseConfigReleaseJavaWithJavac
-  CI_SIGNED_BUILD=true ./gradlew --init-script scripts/release-signing.init.gradle --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:minifyReleaseConfigReleaseWithR8
-  CI_SIGNED_BUILD=true ./gradlew --init-script scripts/release-signing.init.gradle --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:assembleReleaseConfigRelease
+  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:compileReleaseConfigReleaseKotlin :app:compileReleaseConfigReleaseJavaWithJavac
+  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:minifyReleaseConfigReleaseWithR8
+  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:assembleReleaseConfigRelease
   cp app/build/outputs/apk/releaseConfig/release/*.apk "app/build/outputs/releases/golos-${model}-release-universal.apk"
   cp app/build/outputs/mapping/releaseConfigRelease/mapping.txt "app/build/outputs/releases/golos-${model}-release-universal-mapping.txt"
 done

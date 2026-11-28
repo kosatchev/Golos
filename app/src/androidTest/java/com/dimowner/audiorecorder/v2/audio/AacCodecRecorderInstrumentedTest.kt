@@ -67,7 +67,7 @@ class AacCodecRecorderInstrumentedTest {
         assumeTrue("RECORD_AUDIO is not granted", grantMicPermission())
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        recorder = AacCodecRecorderV2(scope)
+        recorder = AacCodecRecorderV2(scope, context.applicationContext)
         outputFile = File(context.cacheDir, "codec-recorder-test.m4a").apply {
             delete()
             createNewFile()

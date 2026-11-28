@@ -67,6 +67,110 @@ class AudioEditorViewModelTest {
     private fun editor(saved: SavedStateHandle): AudioEditorViewModel = AudioEditorViewModel(
         ApplicationProvider.getApplicationContext(), saved, database, dispatcher, factory, library).also { store.put("editor", it) }
 
+    @Test fun playerContextSurvivesAFileTransferBeforeTheEditorOpens() = runTest(dispatcher) {
+        val moved = record.copy(path = "content://new-folder/meeting.wav")
+        every { dao.getRecordById(record.id) } returns moved
+        val text = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot(
+            searchOpen = true, query = "meeting", withinSelection = true, selectingWords = true, activeMatch = 3)
+        val incoming = PlayerEditorSession(record.id, record.path, 3000, 1800, 0, 2400, true, 2f, PlaybackSpeed.entries.last(), text)
+        val saved = SavedStateHandle(mapOf("path" to record.path, "recordId" to record.id, "position" to 0L))
+        val vm = editor(saved)
+        vm.seedSession(incoming)
+        advanceUntilIdle()
+        assertEquals(moved.path, vm.state.record!!.path)
+        assertEquals(EditorSelection(3000, 0, 2400), vm.state.draft!!.selection)
+        assertEquals(1800L, vm.state.position)
+        assertTrue(vm.state.loop); assertEquals(2f, vm.state.zoomLevel, 0f)
+        assertEquals(PlaybackSpeed.entries.last(), vm.state.playbackSpeed)
+        assertEquals(text, vm.state.initialTranscriptInteraction)
+        assertFalse(vm.state.draft!!.isEdited)
+        assertEquals("", vm.state.error)
+        verify(exactly = 0) { dao.getIdByPath(any()) }
+        vm.setSelection(600, 900); vm.seek(700)
+        vm.seedSession(incoming.copy(position = 2200))
+        assertEquals(EditorSelection(3000, 600, 900), vm.state.draft!!.selection)
+        assertEquals(700L, vm.state.position)
+    }
+    @Test fun missingPlayerMarkersAndResetRemainAbsentAfterRecreationAndUndo() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("path" to record.path, "recordId" to record.id))
+        val vm = editor(saved)
+        vm.seedSession(PlayerEditorSession(record.id, record.path, 3000, 1400))
+        advanceUntilIdle()
+        assertFalse(vm.state.draft!!.selection.hasMarkers)
+        assertNull(vm.state.draft!!.selection.a); assertNull(vm.state.draft!!.selection.b)
+        assertEquals(1400L, vm.state.position)
+        vm.setSelection(0, 3000) // Explicitly selecting the whole file differs from no selection.
+        assertTrue(vm.state.draft!!.selection.hasMarkers)
+        vm.resetSelection()
+        assertFalse(vm.state.draft!!.selection.hasMarkers)
+        val reopened = editor(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
+        advanceUntilIdle()
+        assertFalse(reopened.state.draft!!.selection.hasMarkers)
+        reopened.undo()
+        assertEquals(EditorSelection(3000, 0, 3000), reopened.state.draft!!.selection)
+        reopened.undo()
+        assertFalse(reopened.state.draft!!.selection.hasMarkers)
+        reopened.redo(); reopened.redo()
+        assertFalse(reopened.state.draft!!.selection.hasMarkers)
+    }
+    @Test fun aSinglePlayerMarkerDoesNotCreateTheOtherOneInTheEditor() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("path" to record.path, "recordId" to record.id))
+        val vm = editor(saved)
+        vm.seedSession(PlayerEditorSession(record.id, record.path, 3000, 1400, a = 0))
+        advanceUntilIdle()
+        assertEquals(EditorSelection(3000, a = 0), vm.state.draft!!.selection)
+        vm.resetSelection()
+        assertFalse(vm.state.draft!!.selection.hasMarkers)
+    }
+
+    @Test fun absentNavigationRecordIdFallsBackToPathLookup() = runTest(dispatcher) {
+        val vm = editor(SavedStateHandle(mapOf("path" to record.path, "recordId" to -1L, "position" to 1100L)))
+        advanceUntilIdle()
+        assertEquals(record.id, vm.state.record!!.id); assertEquals(1100L, vm.state.position)
+        assertEquals("", vm.state.error)
+    }
+    @Test fun restoredEditorKeepsItsOwnCursorAndBoundsInsteadOfReapplyingThePlayerSession() = runTest(dispatcher) {
+        val incoming = PlayerEditorSession(record.id, record.path, 3000, 2000, 100, 2400)
+        val vm = editor(SavedStateHandle(mapOf("path" to record.path, "recordId" to record.id,
+            "sourceDuration" to 3000L, "selectionStart" to 700L, "selectionEnd" to 1200L, "cursor" to 900L,
+            PlayerEditorSession.KEY to incoming.toBundle())))
+        advanceUntilIdle()
+        assertEquals(EditorSelection(3000, 700, 1200), vm.state.draft!!.selection)
+        assertEquals(900L, vm.state.position)
+    }
+
+    @Test fun selectingWordsReplacesBothBoundsAsOneUndoableStepWithoutMovingTheCursor() = runTest(dispatcher) {
+        val vm = editor(SavedStateHandle(mapOf("path" to record.path, "position" to 1200L)))
+        advanceUntilIdle()
+        vm.setSelection(100, 500)
+        vm.setSelection(1600, 2500)
+        assertEquals(EditorSelection(3000, 1600, 2500), vm.state.draft!!.selection)
+        assertEquals(1200L, vm.state.position)
+        vm.undo()
+        assertEquals(EditorSelection(3000, 100, 500), vm.state.draft!!.selection)
+        vm.redo()
+        assertEquals(EditorSelection(3000, 1600, 2500), vm.state.draft!!.selection)
+        verify(exactly = 0) { dao.updateRecord(any()) }
+    }
+
+    @Test fun resettingABExitsWordSelectionPreservesRepeatAndIsUndoable() = runTest(dispatcher) {
+        val vm = editor(SavedStateHandle(mapOf("path" to record.path)))
+        advanceUntilIdle()
+        vm.toggleLoop()
+        vm.setSelection(500, 1500)
+        val revision = vm.state.wordSelectionRevision
+        vm.resetSelection()
+        assertEquals(EditorSelection(3000), vm.state.draft!!.selection)
+        assertTrue(vm.state.loop)
+        assertEquals(revision + 1, vm.state.wordSelectionRevision)
+        vm.undo()
+        assertEquals(EditorSelection(3000, 500, 1500), vm.state.draft!!.selection)
+        vm.resetSelection()
+        val next = vm.state.wordSelectionRevision
+        vm.resetSelection()
+        assertEquals(next + 1, vm.state.wordSelectionRevision)
+    }
+
     @Test fun previewRejectsAnOverlyComplexEffectWithoutCrashing() = runTest(dispatcher) {
         val curves = List(128) { GainEnvelope(listOf(GainPoint(0.0, 1.0))) }
         val segments = listOf(AudioSegment(0, 3000, envelopes = curves))
@@ -107,7 +211,7 @@ class AudioEditorViewModelTest {
         advanceUntilIdle()
         vm.tapBoundary(500, true)
         assertEquals(500L, vm.state.position)
-        assertEquals(EditorSelection(3000, 500, 3000), vm.state.draft!!.selection)
+        assertEquals(EditorSelection(3000, 500), vm.state.draft!!.selection)
         vm.tapBoundary(2000, false)
         assertEquals(2000L, vm.state.position)
         assertEquals(EditorSelection(3000, 500, 2000), vm.state.draft!!.selection)
@@ -115,11 +219,13 @@ class AudioEditorViewModelTest {
         assertEquals(500L, vm.state.position)
         assertEquals(3000L, vm.state.draft!!.selection.end)
         vm.redo()
-        val before = vm.state.draft
         vm.tapBoundary(2500, true)
-        assertEquals(before, vm.state.draft)
-        assertEquals(2000L, vm.state.position)
-        assertTrue(vm.state.error.isNotEmpty())
+        assertEquals(EditorSelection(3000, 500, 2500), vm.state.draft!!.selection)
+        assertEquals(2500L, vm.state.position)
+        assertEquals("", vm.state.error)
+        vm.tapBoundary(100, false)
+        assertEquals(EditorSelection(3000, 100, 2500), vm.state.draft!!.selection)
+        assertEquals("", vm.state.error)
     }
     @Test fun transitionsMuteTrimAndCrossfadeAreUndoableAndSurviveSavedState() = runTest(dispatcher) {
         val saved = SavedStateHandle(mapOf("path" to record.path))

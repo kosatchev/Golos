@@ -42,7 +42,7 @@
     <string name="editor_gain_clipping">Есть превышение уровня: звук будет ограничен и может исказиться.</string>
     <string name="editor_gain_apply">Применить</string>
     <string name="editor_save_working">Сохранить рабочую дорожку длительностью %1$s? Исходное аудио и расшифровка будут сохранены для восстановления.</string>
-    <string name="editor_pcm_output">Результат будет сохранён в WAV без повторного сжатия.</string>
+    <string name="editor_pcm_output">Обработка требует кодирования. Сохранить в WAV или перекодировать в исходный формат?</string>
     <string name="editor_transition_ms">Длительность перехода, мс</string>
     <string name="editor_transition_invalid">Укажите от 1 до 1000 мс.</string>
     <string name="editor_smooth_level">Плавный переход уровня</string>
@@ -57,4 +57,9 @@
     <string name="editor_result_duration">Длительность результата: %1$s</string>
     <string name="editor_delete_apply">Удалить</string>
     <string name="editor_trim_apply">Обрезать</string>
+    <string name="editor_compatible_frames">Совместимые кадры</string>
+    <string name="editor_packet_mute_help">Фрагмент заменяется кадрами тишины. Остальное аудио не перекодируется. Границы выравниваются по кадрам.</string>
+    <string name="editor_output_wav">Сохранить в WAV</string>
+    <string name="editor_output_original">Перекодировать в исходный формат (%1$s)</string>
+    <string name="editor_encoder_unavailable">Кодировщик исходного формата на этом устройстве недоступен.</string>
 </resources>

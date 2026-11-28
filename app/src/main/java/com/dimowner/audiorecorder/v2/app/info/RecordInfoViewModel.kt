@@ -45,6 +45,7 @@ class RecordInfoViewModel @Inject constructor(
     private val recordsDataSource: RecordsDataSource,
     private val prefs: PrefsV2,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations = com.dimowner.audiorecorder.v2.data.RecordOperations(recordsDataSource, prefs),
 ) : ViewModel() {
 
     /** Last chosen state of the "Also save to audio file" checkbox in the description dialog. */
@@ -141,7 +142,7 @@ class RecordInfoViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val success = withContext(ioDispatcher) {
-                recordsDataSource.updateRecordDescription(recordId, description, writeToFile)
+                operations.updateRecordDescription(recordId, description, writeToFile)
             }
             if (success) {
                 _description.value = description

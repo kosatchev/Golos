@@ -34,11 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
+import com.dimowner.audiorecorder.v2.editing.AudioSegment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -48,7 +50,9 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionViewM
     positionMs: Long, playing: Boolean, speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit,
     onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
     onSeekEnd: (Long) -> Unit = onSeek, onPause: () -> Unit = {},
-    onSelectRange: (Long, Long) -> Unit = { _, _ -> }) {
+    onSelectRange: (Long, Long) -> Unit = { _, _ -> },
+    timelineSegments: List<AudioSegment>? = null, enabled: Boolean = true, selectionResetKey: Int = 0, interactionState: TranscriptInteractionState? = null) {
+    val interaction = interactionState ?: rememberTranscriptInteractionState(recordId)
     if (recordId < 0 || vm == null) return
     val flow = remember(recordId, vm) { vm.repository.observeTranscript(recordId) }
     val transcript by flow.collectAsState(initial = null)
@@ -66,13 +70,25 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionViewM
         } catch (cancel: CancellationException) { throw cancel
         } catch (failure: Exception) { timber.log.Timber.w(failure, "Transcript unavailable") }
     }
-    val data = content ?: return
+    val original = content ?: return
+    val data = if (timelineSegments == null) original else {
+        val mapped by produceState<EditorTranscript?>(null, original, timelineSegments) {
+            value = null
+            value = withContext(Dispatchers.Default) {
+                val context = coroutineContext
+                EditorTranscript(original, timelineSegments, original.onTimeline(timelineSegments) { context.ensureActive() })
+            }
+        }
+        mapped?.takeIf { it.source === original && it.segments == timelineSegments }?.content ?: return
+    }
     if (data.labels.isEmpty()) return
     key(recordId, path) {
         TranscriptSearchPlayer(data, positionMs, playing, speed, interval, onSeek,
-            onSeekStart, onSeekProgress, onSeekEnd, onPause, onSelectRange)
+            onSeekStart, onSeekProgress, onSeekEnd, onPause, onSelectRange, enabled, selectionResetKey, interaction)
     }
 }
+
+private data class EditorTranscript(val source: SearchableTranscript, val segments: List<AudioSegment>, val content: SearchableTranscript)
 
 private data class TextDrag(val time: Double, val offset: Double, val timelineOffset: Double, val min: Double, val max: Double)
 
@@ -83,7 +99,7 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
     onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
     onSeekEnd: (Long) -> Unit = onSeek,
     matchedWords: BooleanArray? = null, onWordTap: ((Int, Long) -> Unit)? = null,
-    onWordLongPress: ((Int) -> Unit)? = null, wordMenu: @Composable (Int) -> Unit = {}) {
+    onWordLongPress: ((Int) -> Unit)? = null, wordMenu: @Composable (Int) -> Unit = {}, enabled: Boolean = true) {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val style = MaterialTheme.typography.bodyLarge
     val density = LocalDensity.current
@@ -91,20 +107,23 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
     // Match each side's actual layout rounding, including fractional screen densities.
     val wordPadding = with(density) { 2.0 * 6.dp.roundToPx() }
     val duration = interval?.duration ?: words.last().endMs.coerceAtLeast(1)
-    val motion by produceState<TranscriptMotion?>(null, words, measurer, style, wordPadding, duration) {
+    val track = remember(words, duration) { transcriptTrackItems(words, duration) }
+    val trackWords = remember(track) { track.map { it.word } }
+    val motion by produceState<TranscriptMotion?>(null, track, measurer, style, wordPadding, duration, density) {
         value = null
-        val widths = DoubleArray(words.size)
-        for (i in words.indices) {
-            widths[i] = measurer.measure(words[i].text, style).size.width.coerceAtLeast(1) + wordPadding
+        val widths = DoubleArray(track.size)
+        for (i in track.indices) {
+            widths[i] = if (track[i].isPause) with(density) { track[i].pauseWidthDp.toFloat().dp.roundToPx().toDouble() }
+                else measurer.measure(track[i].word.text, style).size.width.coerceAtLeast(1) + wordPadding
             // Preparing a long recording must leave time for input and rendering.
             if (i % 32 == 31) yield()
         }
-        value = TranscriptMotion(words, widths, duration, wordPadding)
+        value = TranscriptMotion(trackWords, widths, duration, wordPadding)
     }
     val scale = motion ?: return
     val clock = remember(scale) { TranscriptPlaybackClock() }
     val initialOffset = remember(scale) {
-        wordAt(words, positionMs).takeIf { it >= 0 }?.let(scale::wordCenter)
+        wordAt(trackWords, positionMs).takeIf { it >= 0 }?.let(scale::wordCenter)
             ?: scale.offsetAt(positionMs.toDouble())
     }
     val viewport = remember(scale) { TranscriptReadingViewport(initialOffset, scale.totalWidth) }
@@ -149,8 +168,9 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
         if (!playing) return@LaunchedEffect
         // Collection is deliberately conflated while moving and resting. Fast short words
         // form a readable group instead of repeatedly restarting the animation.
-        snapshotFlow { wordAt(words, framePosition.toLong()) to viewportWidth }.collect { (word, width) ->
-            val target = viewport.follow(word.takeIf { it >= 0 }?.let(scale::wordCenter), width.toDouble())
+        snapshotFlow { wordAt(trackWords, framePosition.toLong()) to viewportWidth }.collect { (item, width) ->
+            val target = viewport.follow(item.takeIf { it >= 0 }?.let(scale::wordCenter), width.toDouble(),
+                pause = track.getOrNull(item)?.isPause == true)
             val offset = viewportFrom + (viewportTo - viewportFrom) * transition.value
             if (abs(target - offset) > 0.1) {
                 viewportFrom = offset; viewportTo = target
@@ -188,7 +208,8 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
     BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 48.dp).clipToBounds()
         .onSizeChanged { viewportWidth = it.width }
         .semantics { contentDescription = description }
-        .pointerInput(scale, direction) {
+        .pointerInput(scale, direction, enabled) {
+            if (!enabled) return@pointerInput
             detectHorizontalDragGestures(
                 onDragStart = {
                     val bounds = currentInterval.takeIf { currentPlaying }
@@ -216,9 +237,15 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
         LazyRow(state = list, contentPadding = PaddingValues(horizontal = padding),
             modifier = Modifier.graphicsLayer { translationX = -scroll.fraction * direction },
             userScrollEnabled = false, verticalAlignment = Alignment.CenterVertically) {
-            itemsIndexed(words) { index, word ->
+            itemsIndexed(track) { _, item ->
+                val word = item.word
+                val index = item.wordIndex
                 val selected = interval?.takeIf { it.hasMarkers }?.let { wordOverlaps(word, it.start, it.end) } == true
-                Box {
+                if (index == null) {
+                    Spacer(Modifier.width(item.pauseWidthDp.toFloat().dp).height(40.dp)
+                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                            RoundedCornerShape(4.dp)))
+                } else Box {
                     Text(word.text, style = style,
                         textDecoration = if (matchedWords?.getOrNull(index) == true) TextDecoration.Underline else TextDecoration.None,
                         color = if (index == current) MaterialTheme.colorScheme.onSurface else
@@ -227,6 +254,7 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
                             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                                 RoundedCornerShape(4.dp))
                             .combinedClickable(
+                                enabled = enabled,
                                 onClick = { onWordTap?.invoke(index, currentPosition.roundToLong()) ?: onSeek(word.startMs) },
                                 onLongClick = onWordLongPress?.let { handler -> { handler(index) } },
                                 onLongClickLabel = stringResource(R.string.transcript_select_word))

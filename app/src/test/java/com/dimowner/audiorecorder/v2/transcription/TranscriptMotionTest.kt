@@ -8,6 +8,35 @@ class TranscriptMotionTest {
         TranscriptWord("after pause", 4000, 6000))
     private fun scale() = TranscriptMotion(words, doubleArrayOf(120.0, 40.0, 220.0), 7000, 12.0)
 
+    @Test fun longPausesHaveSeparateCellsAndKeepTheOriginalWordIndices() {
+        val source = listOf(TranscriptWord("one", 1500, 1800), TranscriptWord("two", 2200, 2500),
+            TranscriptWord("three", 10000, 10500))
+        val track = transcriptTrackItems(source, 13000)
+        assertEquals(listOf(null, 0, 1, null, 2, null), track.map { it.wordIndex })
+        assertEquals(0L to 1500L, track.first().word.let { it.startMs to it.endMs })
+        assertEquals(2500L to 10000L, track[3].word.let { it.startMs to it.endMs })
+        assertEquals(10500L to 13000L, track.last().word.let { it.startMs to it.endMs })
+        val scale = TranscriptMotion(track.map { it.word }, DoubleArray(track.size) { 100.0 }, 13000, 12.0)
+        val item = wordAt(track.map { it.word }, 7000)
+        assertTrue(track[item].isPause)
+        val viewport = TranscriptReadingViewport(100.0, scale.totalWidth)
+        assertEquals(scale.wordCenter(item), viewport.follow(scale.wordCenter(item), 300.0, pause = true), 0.0)
+        for (time in listOf(0.0, 1200.0, 3000.0, 7000.0, 9900.0, 12900.0))
+            assertEquals(time, scale.timeAt(scale.offsetAt(time)), 0.00001)
+    }
+    @Test fun shortBreathingPausesDoNotBreakTheWordGroups() {
+        val source = listOf(TranscriptWord("one", 0, 500), TranscriptWord("two", 900, 1300))
+        assertEquals(listOf(0, 1), transcriptTrackItems(source, 1500).map { it.wordIndex })
+    }
+    @Test fun overlappingWordsDoNotInsertFalsePausesAndVeryLongSilenceHasBoundedWidth() {
+        val source = listOf(TranscriptWord("one", 0, 5000), TranscriptWord("two", 100, 200),
+            TranscriptWord("three", 1500, 1800))
+        val track = transcriptTrackItems(source, 300000)
+        assertEquals(listOf(0, 1, 2, null), track.map { it.wordIndex })
+        assertEquals(5000L, track.last().word.startMs)
+        assertEquals(240.0, track.last().pauseWidthDp, 0.0)
+    }
+
     @Test fun motionAdvancesWithinWordsAndAcrossTheirBoundaries() {
         val scale = scale()
         assertTrue(scale.offsetAt(200.0) < scale.offsetAt(400.0))

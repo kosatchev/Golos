@@ -43,11 +43,78 @@ class HomePlaybackIntervalTest {
         every { audio.bluetoothMicState } returns MutableStateFlow(BluetoothMicState())
         every { player.addPlayerCallback(capture(callback)) } just Runs
         coEvery { records.getActiveRecord() } answers { current }
-        vm = HomeViewModel(records, mockk(relaxed = true), prefs, player, audio, mockk(relaxed = true),
+        coEvery { records.getRecord(any()) } answers { current.takeIf { it.id == firstArg<Long>() } }
+        vm = HomeViewModel(records, mockk(relaxed = true), prefs, com.dimowner.audiorecorder.v2.audio.PlaybackController(player), audio, mockk(relaxed = true),
             dispatcher, dispatcher, ApplicationProvider.getApplicationContext<Application>())
         vm.onStart(); dispatcher.scheduler.runCurrent()
     }
     @After fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }
+    @Test fun finishingRecordingBindsItsIdentityAndDismissRefreshesItsTransferredPath() = runTest(dispatcher) {
+        current = record(42)
+        every { prefs.askToRenameAfterRecordingStopped } returns true
+        coEvery { records.getRecord(42) } answers { current }
+        vm.handleRecordingStopped(42, current.name)
+        assertEquals(42L, vm.state.value.recordId)
+        assertEquals(42L, vm.state.value.renameAfterRecordingId)
+        assertTrue(vm.state.value.showRenameAfterRecordingDialog)
+        current = current.copy(path = "content://library/moved.wav")
+        vm.onAction(HomeScreenAction.DismissRenameAfterRecordingDialog(false))
+        runCurrent()
+        assertFalse(vm.state.value.showRenameAfterRecordingDialog)
+        assertEquals(current.path, vm.state.value.recordPath)
+        assertEquals(current.id, vm.state.value.recordId)
+    }
+    @Test fun deleteInTheRecordingDialogTargetsTheNewRecordAndCanOnlyRunOnce() = runTest(dispatcher) {
+        current = record(42)
+        every { prefs.askToRenameAfterRecordingStopped } returns true
+        coEvery { records.getRecord(42) } returns current
+        coEvery { records.moveRecordToRecycle(42) } returns true
+        vm.handleRecordingStopped(42, current.name)
+        current = record(1) // A changed active preference must not redirect the destructive action.
+        vm.onAction(HomeScreenAction.DiscardNewRecording)
+        vm.onAction(HomeScreenAction.DiscardNewRecording)
+        runCurrent()
+        coVerify(exactly = 1) { records.moveRecordToRecycle(42) }
+        coVerify(exactly = 0) { records.moveRecordToRecycle(1) }
+        assertFalse(vm.state.value.showRenameAfterRecordingDialog)
+        assertEquals(-1L, vm.state.value.renameAfterRecordingId)
+    }
+    @Test fun savingTheNewRecordingClosesTheDialogOnlyAfterMetadataIsSaved() = runTest(dispatcher) {
+        current = record(42).copy(path = "/tmp/test42.wav")
+        every { prefs.askToRenameAfterRecordingStopped } returns true
+        coEvery { records.getRecord(42) } answers { current }
+        coEvery { records.updateRecordDescription(42, any(), any()) } returns false
+        vm.handleRecordingStopped(42, current.name)
+        vm.onAction(HomeScreenAction.SetRenameAfterRecordingPreference(true))
+        assertTrue(vm.state.value.showRenameAfterRecordingDialog)
+        vm.onAction(HomeScreenAction.UpdateActiveRecordNameAndDescription(current.name, "note", false))
+        runCurrent()
+        assertTrue(vm.state.value.showRenameAfterRecordingDialog)
+        assertFalse(vm.state.value.isSavingRecording)
+        assertEquals(42L, vm.state.value.renameAfterRecordingId)
+        coEvery { records.updateRecordDescription(42, "note", false) } returns true
+        vm.onAction(HomeScreenAction.UpdateActiveRecordNameAndDescription(current.name, "note", false))
+        runCurrent()
+        assertFalse(vm.state.value.showRenameAfterRecordingDialog)
+        assertFalse(vm.state.value.isSavingRecording)
+        assertEquals(-1L, vm.state.value.renameAfterRecordingId)
+        coVerify(exactly = 2) { records.updateRecordDescription(42, "note", false) }
+        coVerify(exactly = 0) { records.moveRecordToRecycle(any()) }
+    }
+    @Test fun theFileFlagTogglesIndependentlyOfTemporalBookmarksAndPlaybackBounds() = runTest(dispatcher) {
+        coEvery { records.getRecord(any()) } answers { current }
+        coEvery { records.updateRecord(any()) } coAnswers { current = firstArg(); true }
+        vm.setPlaybackMarker(1000, true)
+        val bounds = vm.state.value.playbackInterval
+        vm.onAction(HomeScreenAction.ToggleFileFlag)
+        runCurrent()
+        assertTrue(vm.state.value.isBookmarked); assertTrue(current.isBookmarked)
+        assertEquals(bounds, vm.state.value.playbackInterval)
+        vm.onAction(HomeScreenAction.ToggleFileFlag)
+        runCurrent()
+        assertFalse(vm.state.value.isBookmarked); assertFalse(current.isBookmarked)
+    }
+
     @Test fun textScrubbingPreviewsPositionWithoutSeekingAudioOnEveryMove() {
         every { player.isPlaying() } returns true
         clearMocks(player, answers = false, recordedCalls = true)
@@ -88,6 +155,19 @@ class HomePlaybackIntervalTest {
         assertFalse(vm.state.value.isSeek)
         assertEquals(3000L, vm.state.value.waveformState.progressMills)
         verify { player.seek(3000L) }
+    }
+
+    @Test fun waveformTapsOutsideTheOldRangeChooseTheValidMarker() {
+        vm.setPlaybackMarker(1000, true)
+        vm.setPlaybackMarker(3000, false)
+        vm.setPlaybackMarker(4000, true, moveCursor = true)
+        assertEquals(1000L, vm.state.value.playbackInterval!!.a)
+        assertEquals(4000L, vm.state.value.playbackInterval!!.b)
+        assertEquals(4000L, vm.state.value.waveformState.progressMills)
+        vm.setPlaybackMarker(500, false, moveCursor = true)
+        assertEquals(500L, vm.state.value.playbackInterval!!.a)
+        assertEquals(4000L, vm.state.value.playbackInterval!!.b)
+        assertEquals(500L, vm.state.value.waveformState.progressMills)
     }
 
     @Test fun markersAreHiddenUntilTapAndResetPreservesRepeat() {

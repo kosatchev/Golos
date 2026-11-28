@@ -1,0 +1,6 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="file_flag">File flag</string>
+    <string name="file_flag_add">Flag this file</string>
+    <string name="file_flag_remove">Remove file flag</string>
+    <string name="file_flag_filter">Flagged files</string>
+</resources>

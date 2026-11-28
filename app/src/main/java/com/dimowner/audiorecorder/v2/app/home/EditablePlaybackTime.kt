@@ -37,10 +37,10 @@ import com.dimowner.audiorecorder.R
 
 @Composable
 fun EditablePlaybackTime(position: Long, duration: Long, enabled: Boolean, source: String, onSeek: (Long) -> Unit,
-    onEditingChanged: (Boolean) -> Unit = {}, onBoundsChanged: (Rect) -> Unit = {}) {
-    val displayed = playbackTimeFields(position, duration)
+    onEditingChanged: (Boolean) -> Unit = {}, onBoundsChanged: (Rect) -> Unit = {}, showMillis: Boolean = true, textScale: Float = 1f) {
+    val displayed = playbackTimeFields(position, duration, showMillis)
     val count = displayed.size
-    var editing by remember(source, enabled, count) { mutableStateOf(false) }
+    var editing by remember(source, enabled, count, showMillis) { mutableStateOf(false) }
     var values by remember(source, count) { mutableStateOf(emptyList<TextFieldValue>()) }
     var initialField by remember { mutableIntStateOf(0) }
     var hadFocus by remember { mutableStateOf(false) }
@@ -49,12 +49,13 @@ fun EditablePlaybackTime(position: Long, duration: Long, enabled: Boolean, sourc
     val keyboard = LocalSoftwareKeyboardController.current
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val fontSize = if (count == 4) 38.sp else 48.sp
+    val hasHours = duration >= 3_600_000
+    val fontSize = (if (hasHours) 38.sp else 48.sp) * textScale
     val style = MaterialTheme.typography.titleLarge.copy(fontSize = fontSize, lineHeight = fontSize * 1.2f,
         fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    val parsed = parsePlaybackTimeFields(values.map { it.text }, duration)
+    val parsed = parsePlaybackTimeFields(values.map { it.text }, duration, showMillis)
     val finish: (Boolean) -> Unit = endEditing@ { apply ->
-        val target = if (apply) parsePlaybackTimeFields(values.map { it.text }, duration) ?: return@endEditing else null
+        val target = if (apply) parsePlaybackTimeFields(values.map { it.text }, duration, showMillis) ?: return@endEditing else null
         editing = false
         hadFocus = false
         focusManager.clearFocus(force = true)
@@ -66,19 +67,24 @@ fun EditablePlaybackTime(position: Long, duration: Long, enabled: Boolean, sourc
         onEditingChanged(editing)
         if (editing) { focus[initialField].requestFocus(); keyboard?.show() }
     }
-    val labels = if (count == 4) listOf(R.string.playback_time_hours, R.string.playback_time_minutes,
-        R.string.playback_time_seconds, R.string.playback_time_milliseconds) else listOf(
-        R.string.playback_time_minutes, R.string.playback_time_seconds, R.string.playback_time_milliseconds)
+    val labels = (if (hasHours) listOf(R.string.playback_time_hours) else emptyList()) +
+        listOf(R.string.playback_time_minutes, R.string.playback_time_seconds) +
+        (if (showMillis) listOf(R.string.playback_time_milliseconds) else emptyList())
     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             modifier = Modifier.onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) }
                 .onFocusChanged {
-                    if (it.hasFocus) hadFocus = true else if (editing && hadFocus) finish(false)
+                    if (it.hasFocus) hadFocus = true else if (editing && hadFocus) {
+                        // A different field (for example transcript search) now owns focus.
+                        // Cancel this edit without clearing that field's focus or keyboard.
+                        editing = false
+                        hadFocus = false
+                    }
                 }.focusGroup()) {
             repeat(count) { index ->
                 val digits = when {
-                    index == count - 1 -> 3
-                    count == 4 && index == 0 -> (duration / 3_600_000).toString().length.coerceAtLeast(2)
+                    showMillis && index == count - 1 -> 3
+                    hasHours && index == 0 -> (duration / 3_600_000).toString().length.coerceAtLeast(2)
                     else -> 2
                 }
                 val width = with(density) { textMeasurer.measure("0".repeat(digits), style).size.width.toDp() } + 4.dp
@@ -105,7 +111,7 @@ fun EditablePlaybackTime(position: Long, duration: Long, enabled: Boolean, sourc
                         values = displayed.map { TextFieldValue(it, selection = TextRange(0, it.length)) }
                         initialField = index; hadFocus = false; editing = true
                     })
-                if (index < count - 1) Text(if (index == count - 2) "." else ":", style = style)
+                if (index < count - 1) Text(if (showMillis && index == count - 2) "." else ":", style = style)
             }
         }
         if (editing && parsed == null) Text(stringResource(R.string.edit_time_invalid), color = MaterialTheme.colorScheme.error,

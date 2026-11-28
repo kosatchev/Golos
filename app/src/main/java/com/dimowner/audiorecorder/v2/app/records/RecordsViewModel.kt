@@ -39,6 +39,7 @@ import com.dimowner.audiorecorder.v2.app.records.models.SortDropDownMenuItemId
 import com.dimowner.audiorecorder.v2.app.toInfoCombinedText
 import com.dimowner.audiorecorder.v2.audio.AudioRecorderDelegate
 import com.dimowner.audiorecorder.v2.data.PrefsV2
+import com.dimowner.audiorecorder.v2.app.errorMessage
 import com.dimowner.audiorecorder.v2.data.RecordsDataSource
 import com.dimowner.audiorecorder.v2.analytics.AnalyticsTracker
 import com.dimowner.audiorecorder.v2.data.extensions.checkForLostRecords
@@ -70,6 +71,7 @@ internal class RecordsViewModel @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext context: Context,
     private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository? = null,
+    private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations = com.dimowner.audiorecorder.v2.data.RecordOperations(recordsDataSource, prefs),
 ) : AndroidViewModel(context as Application) {
 
     private val _state = mutableStateOf(RecordsScreenState())
@@ -509,56 +511,12 @@ internal class RecordsViewModel @Inject constructor(
 
     fun renameRecord(recordId: Long, newName: String) {
         viewModelScope.launch(ioDispatcher) {
-            recordsDataSource.getRecord(recordId)?.let { record ->
-                val currentFile = File(record.path)
-                // Skip rename if the name hasn't changed
-                if (currentFile.nameWithoutExtension == newName) {
-                    _state.value = _state.value.copy(
-                        showRenameDialog = false,
-                        operationSelectedRecord = null
-                    )
-                    return@let
-                }
-                // Check if a file with the new name already exists on disk
-                val extension = currentFile.extension
-                val targetFile = File(currentFile.parentFile, "$newName.$extension")
-                if (!record.path.startsWith("content://") && targetFile.exists() && currentFile.nameWithoutExtension != newName) {
-                    val context: Context = getApplication<Application>().applicationContext
-                    emitEvent(
-                        RecordsScreenEvent.ShowErrorSnack(
-                            context.getString(R.string.error_file_exists)
-                        )
-                    )
-                    _state.value = _state.value.copy(
-                        showRenameDialog = false,
-                        operationSelectedRecord = null
-                    )
-                } else if (recordsDataSource.renameRecord(record, newName)) {
-                    val context: Context = getApplication<Application>().applicationContext
-                    emitEvent(
-                        RecordsScreenEvent.ShowInfoSnack(
-                            context.getString(R.string.msg_record_renamed, newName)
-                        )
-                    )
-                    _state.value = _state.value.copy(
-                        showRenameDialog = false,
-                        operationSelectedRecord = null,
-                        recordsMap = _state.value.recordsMap.mapRecordInMap(recordId) { oldRecord ->
-                            if (recordId == record.id) {
-                                oldRecord.copy(name = newName)
-                            } else {
-                                oldRecord
-                            }
-                        }
-                    )
-                } else {
-                    emitEvent(RecordsScreenEvent.ShowErrorSnack(getApplication<Application>().getString(R.string.library_error)))
-                    _state.value = _state.value.copy(
-                        showRenameDialog = false,
-                        operationSelectedRecord = null
-                    )
-                }
-            }
+            val result = operations.rename(recordId, newName)
+            if (result.isSuccess) {
+                showInfoMessage(R.string.msg_record_renamed, newName)
+                _state.value = _state.value.copy(recordsMap = _state.value.recordsMap.mapRecordInMap(recordId) { it.copy(name = newName) })
+            } else emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication<Application>())))
+            _state.value = _state.value.copy(showRenameDialog = false, operationSelectedRecord = null)
         }
     }
 
@@ -587,7 +545,7 @@ internal class RecordsViewModel @Inject constructor(
             prefs.saveDescriptionToFile = writeToFile
         }
         viewModelScope.launch(ioDispatcher) {
-            val success = recordsDataSource.updateRecordDescription(recordId, description, writeToFile)
+            val success = operations.updateRecordDescription(recordId, description, writeToFile)
             _state.value = if (success) {
                 _state.value.copy(
                     showEditDescriptionDialog = false,
@@ -674,7 +632,7 @@ internal class RecordsViewModel @Inject constructor(
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
             val record = recordsDataSource.getRecord(recordId)
-            if (record != null && recordsDataSource.moveRecordToRecycle(recordId)) {
+            if (record != null && operations.moveRecordToRecycle(recordId)) {
                 if (recordId == activeRecordId) {
                     prefs.activeRecordId = -1
                 }
@@ -712,7 +670,7 @@ internal class RecordsViewModel @Inject constructor(
     fun handleRestoreRecordFromRecycle(recordId: Long) {
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            if (recordsDataSource.restoreRecordFromRecycle(recordId)) {
+            if (operations.restoreRecordFromRecycle(recordId)) {
                 prefs.activeRecordId = recordId
                 val record = recordsDataSource.getRecord(recordId)
                 showInfoMessage(R.string.msg_recording_restored, record?.name ?: "")
@@ -911,7 +869,7 @@ internal class RecordsViewModel @Inject constructor(
     private fun multiSelectMoveToRecycle() {
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            val deletedCount = recordsDataSource.moveRecordsToRecycle(state.value.selectedRecords.map { it.recordId })
+            val deletedCount = operations.moveRecordsToRecycle(state.value.selectedRecords.map { it.recordId })
             if (deletedCount > 0) {
                 currentPage = 1
                 val context: Context = getApplication<Application>().applicationContext

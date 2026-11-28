@@ -7,7 +7,7 @@ import android.content.Context
 import android.provider.DocumentsContract
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.data.PrefsV2
-import com.dimowner.audiorecorder.v2.audio.writeCommentTag
+import com.dimowner.audiorecorder.v2.audio.readDescription
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -141,14 +141,14 @@ class LibraryRepository @Inject constructor(
 
     suspend fun editRecord(id: Long, at: Long, action: AudioEditAction,
         cancellation: com.dimowner.audiorecorder.v2.editing.EditCancellation = com.dimowner.audiorecorder.v2.editing.EditCancellation(),
-        onCommit: () -> Unit = {}, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null): List<Long> = mutex.withLock {
+        onCommit: () -> Unit = {}, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, output: com.dimowner.audiorecorder.v2.editing.AudioEditOutput = com.dimowner.audiorecorder.v2.editing.AudioEditOutput.AUTO): List<Long> = mutex.withLock {
         requireMigration()
         require(id != recorderPrefs.recordedRecordId)
         processing.add(id)
         _snapshot.update { it.copy(busy = true) }
         try {
             val coroutine = currentCoroutineContext()
-            edits.apply(id, at, action, end = end, splitNames = splitNames, sourceStart = sourceStart, segments = segments, beforeCommit = { cancellation.commit(); onCommit() }) {
+            edits.apply(id, at, action, end = end, splitNames = splitNames, sourceStart = sourceStart, segments = segments, output = output, beforeCommit = { cancellation.commit(); onCommit() }) {
                 coroutine.ensureActive(); cancellation.check()
             }
         } finally {
@@ -184,8 +184,9 @@ class LibraryRepository @Inject constructor(
     }
 
     suspend fun deleteTranscript(id: Long) = mutex.withLock {
-        transcriptFiles.delete(id)
-        database.transcriptDao().delete(id)
+        val bookmarks = database.bookmarkDao().get(id).map { it.bookmark() }
+        if (bookmarks.isNotEmpty()) transcriptFiles.updateBookmarks(id, bookmarks, clearText = true)
+        else { transcriptFiles.delete(id); database.transcriptDao().delete(id) }
         File(context.cacheDir, "transcript-share/$id").deleteRecursively()
         publish()
     }
@@ -203,7 +204,8 @@ class LibraryRepository @Inject constructor(
             } else {
                 val audio = File(record.path)
                 val sidecars = listOf(audio.nameWithoutExtension + ".txt", audio.nameWithoutExtension +
-                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.EXTENSION)
+                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.LEGACY_EXTENSION,
+                    com.dimowner.audiorecorder.v2.transcription.TimedTranscript.fileName(audio.name))
                 val children = audio.parentFile?.listFiles().orEmpty()
                     .filter { it.isFile && (SafStorage.supported(it.name) || sidecars.any { name -> name.equals(it.name, true) }) }
                     .map { LibraryDocument(it.absolutePath, it.name, "", it.length(), it.lastModified()) }
@@ -220,6 +222,44 @@ class LibraryRepository @Inject constructor(
             if (error is TranscriptFileConflict) TranscriptFileSaveResult.Conflict(error.fileName, error.path)
             else TranscriptFileSaveResult.Failed
         }
+    }
+
+    suspend fun queueTranscript(id: Long, engineId: String, batch: Long, force: Boolean = false): Boolean = mutex.withLock {
+        val record = requireNotNull(records.getRecordById(id))
+        require(record.duration > 0 && !record.isMovedToRecycle && id != recorderPrefs.recordedRecordId)
+        val existing = database.transcriptDao().get(id)
+        if (existing?.state in listOf(com.dimowner.audiorecorder.v2.transcription.Transcript.RUNNING,
+                com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED) ||
+            existing?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE && !force) return@withLock false
+        if (database.bookmarkDao().get(id).isNotEmpty()) {
+            val document = requireNotNull(transcriptFiles.readDocument(id)) { "Bookmarks belong to different audio" }
+            database.bookmarkDao().replace(id, document.bookmarks)
+        }
+        val before = existing ?: com.dimowner.audiorecorder.v2.transcription.Transcript(id)
+        val resume = !force && existing != null && existing.engineId == engineId
+        database.runInTransaction {
+        if (force) database.transcriptDao().deleteTokens(id)
+        database.transcriptDao().save(before.copy(state = com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED,
+            error = "", batch = batch, phase = "preparing", audioDurationMs = record.duration, engineId = engineId,
+            text = if (resume) before.text else "", progress = if (resume) before.progress else 0,
+            completedSamples = if (resume) before.completedSamples else 0,
+            alignmentJson = if (!force && (resume || before.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DOCUMENT)) before.alignmentJson else ""))
+        }
+        true
+    }
+
+    suspend fun reloadBookmarks(id: Long) {
+        discoverTranscriptFile(id)
+        mutex.withLock { transcriptFiles.reloadBookmarks(id) }
+    }
+    suspend fun saveBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark) = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        val current = database.bookmarkDao().get(id).map { it.bookmark() }
+        transcriptFiles.updateBookmarks(id, current.filterNot { it.id == bookmark.id } + bookmark)
+    }
+    suspend fun deleteBookmark(id: Long, bookmarkId: String) = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        transcriptFiles.updateBookmarks(id, database.bookmarkDao().get(id).map { it.bookmark() }.filterNot { it.id == bookmarkId })
     }
 
     suspend fun keepExistingTranscriptFile(id: Long, path: String): TranscriptFileSaveResult = mutex.withLock {
@@ -242,8 +282,11 @@ class LibraryRepository @Inject constructor(
         val record = records.getRecordById(id) ?: return@withLock false
         // External documents retain their existing embedded metadata. Notes remain editable
         // in Room; rewriting a document in place would undermine verified transfer safety.
-        if (!isDocumentPath(record.path)) {
-            File(record.path).writeCommentTag(if (writeToFile) description else "")
+        if (!isDocumentPath(record.path) && (writeToFile || File(record.path).readDescription().isNotEmpty())) {
+            require(id != recorderPrefs.recordedRecordId)
+            val saved = edits.updateDescription(id, description, writeToFile)
+            publish()
+            return@withLock saved
         }
         records.updateRecord(record.copy(description = description)) == 1
     }
@@ -553,17 +596,21 @@ class LibraryRepository @Inject constructor(
         val reserved = if (entry != null && entry.state != LibraryEntry.READY && entry.documentUri.isEmpty()) {
             storage.children(entry.folderUri).firstOrNull { it.name == entry.targetName }?.uri.orEmpty()
         } else ""
-        for (path in setOf(entry?.documentUri.orEmpty(), reserved, record.path, entry?.sourcePath.orEmpty()).filter { it.isNotEmpty() }) {
-            if (exists(path) && !deleteFile(path)) return@withLock false
+        val deleted = edits.deleteRecord(id) removeFiles@ {
+            for (path in setOf(entry?.documentUri.orEmpty(), reserved, record.path, entry?.sourcePath.orEmpty()).filter { it.isNotEmpty() }) {
+                if (exists(path) && !deleteFile(path)) return@removeFiles false
+            }
+            transcriptFiles.delete(id)
+            true
         }
-        transcriptFiles.delete(id)
-        records.deleteRecordById(id)
         publish()
-        true
+        deleted
     }
 
     private fun storageName(path: String, name: String, extension: String): String =
         if (isDocumentPath(path)) "$name.$extension" else File(path).name
+
+    suspend fun recoverEdits() = mutex.withLock { edits.recover(); publish() }
 
     /** Prevent a stale ViewModel copy from overwriting a location committed by a transfer. */
     suspend fun updateRecord(record: RecordEntity): Boolean {

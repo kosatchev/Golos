@@ -16,20 +16,14 @@
 
 package com.dimowner.audiorecorder.v2.app.home
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
 import android.net.Uri
-import android.os.IBinder
-import android.os.ParcelFileDescriptor
 import androidx.annotation.StringRes
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.ARApplication
@@ -38,11 +32,10 @@ import com.dimowner.audiorecorder.AppConstantsV2.RECORDING_GRID_STEP
 import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.app.DecodeService
-import com.dimowner.audiorecorder.app.DecodeServiceListener
 import com.dimowner.audiorecorder.app.DownloadService
-import com.dimowner.audiorecorder.audio.AudioDecoder
 import com.dimowner.audiorecorder.audio.player.AudioPlaybackService
-import com.dimowner.audiorecorder.audio.player.PlayerContractNew
+import com.dimowner.audiorecorder.audio.player.PlayerState
+import com.dimowner.audiorecorder.v2.audio.PlaybackController
 import com.dimowner.audiorecorder.exception.AppException
 import com.dimowner.audiorecorder.exception.CantCreateFileException
 import com.dimowner.audiorecorder.exception.ErrorParser
@@ -60,17 +53,19 @@ import com.dimowner.audiorecorder.v2.app.info.toRecordInfoState
 import com.dimowner.audiorecorder.v2.app.isDescriptionFileWriteSupported
 import com.dimowner.audiorecorder.v2.app.toInfoCombinedText
 import com.dimowner.audiorecorder.v2.audio.AudioRecordingService
+import com.dimowner.audiorecorder.v2.audio.AudioServiceConnections
 import com.dimowner.audiorecorder.v2.audio.AudioRecordingServiceEvent
-import com.dimowner.audiorecorder.v2.audio.NotEnoughSpaceException
-import com.dimowner.audiorecorder.v2.audio.isOutOfSpace
 import com.dimowner.audiorecorder.v2.audio.RecordingServiceState
 import com.dimowner.audiorecorder.v2.audio.RecordingState
 import com.dimowner.audiorecorder.v2.audio.readDescription
 import com.dimowner.audiorecorder.v2.data.FileDataSource
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.RecordsDataSource
+import com.dimowner.audiorecorder.v2.data.RecordOperations
+import com.dimowner.audiorecorder.v2.app.errorMessage
+import com.dimowner.audiorecorder.v2.library.AudioImportService
+import com.dimowner.audiorecorder.v2.library.AudioImportStatus
 import com.dimowner.audiorecorder.v2.data.extensions.isLostRecord
-import com.dimowner.audiorecorder.v2.data.extensions.copyFile
 import com.dimowner.audiorecorder.v2.data.model.AudioSource
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
 import com.dimowner.audiorecorder.v2.data.model.Record
@@ -89,7 +84,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
-import java.lang.ref.WeakReference
 import javax.inject.Inject
 
 private const val RECORDING_PROGRESS_UPDATE_INTERVAL = 1000L //mills.
@@ -100,12 +94,14 @@ class HomeViewModel @Inject constructor(
     private val recordsDataSource: RecordsDataSource,
     private val fileDataSource: FileDataSource,
     private val prefs: PrefsV2,
-    private val audioPlayer: PlayerContractNew.Player,
+    private val audioPlayer: PlaybackController,
     private val audioManagerHelper: AudioManagerHelper,
     private val analyticsTracker: AnalyticsTracker,
     @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext context: Context,
+    private val operations: RecordOperations = RecordOperations(recordsDataSource, prefs),
+    private val importStatus: AudioImportStatus = AudioImportStatus(),
 ) : AndroidViewModel(context as Application) {
 
     @Inject lateinit var transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
@@ -124,102 +120,31 @@ class HomeViewModel @Inject constructor(
     private val _event = MutableSharedFlow<HomeScreenEvent?>()
     val event: SharedFlow<HomeScreenEvent?> = _event
 
-    private var isDecodeServiceBound = false
-    private var decodeServiceReference: WeakReference<DecodeService>? = null
     private var cleared = false
-    private val connection: ServiceConnection = object : ServiceConnection {
-        override fun onServiceConnected(className: ComponentName, service: IBinder) {
-            if (cleared) return
-            val binder = service as DecodeService.LocalBinder
-            val decodeService = binder.getService()
-            decodeServiceReference = WeakReference(decodeService)
-            decodeService.setDecodeListener(object : DecodeServiceListener {
-                override fun onStartProcessing() {
-                    _state.value = _state.value.copy(isShowRecordProcessing = true)
-                }
-
-                override fun onFinishProcessing(recordId: Long, decodedData: IntArray) {
-                    _state.value = _state.value.copy(isShowRecordProcessing = false)
-                    viewModelScope.launch(ioDispatcher) {
-                        if (recordId < 0) return@launch
-                        // Only update UI if the decoded record is still the active record
-                        if (prefs.activeRecordId == recordId) {
-                            updateState()
-                        }
-                    }
-                }
-            })
-        }
-
-        override fun onServiceDisconnected(arg0: ComponentName) {
-            _state.value = _state.value.copy(isShowRecordProcessing = false)
-        }
-
-        override fun onBindingDied(name: ComponentName) {
-            _state.value = _state.value.copy(isShowRecordProcessing = false)
-        }
-    }
-
-    private var playbackServiceReference: WeakReference<AudioPlaybackService>? = null
-    private var playbackService: AudioPlaybackService?
-        get() = playbackServiceReference?.get()
-        set(value) { playbackServiceReference = value?.let { WeakReference(it) } }
-    private var isPlaybackServiceBound = false
-
-    private val playbackServiceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            Timber.d("HomeViewModel onServiceConnected: $name")
-            if (cleared) return
-            val binder = service as? AudioPlaybackService.ServiceBinder
-            playbackService = binder?.getService()
-            isPlaybackServiceBound = true
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            Timber.d("HomeViewModel onServiceDisconnected: $name")
-            playbackService = null
-        }
-    }
-
-    private var recordingServiceReference: WeakReference<AudioRecordingService>? = null
-    private var recordingService: AudioRecordingService?
-        get() = recordingServiceReference?.get()
-        set(value) { recordingServiceReference = value?.let { WeakReference(it) } }
-    private var isRecordingServiceBound = false
-
-    private val recordingServiceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            Timber.d("HomeViewModel onServiceConnected: $name")
-            if (cleared) return
-            val binder = service as? AudioRecordingService.ServiceBinder
-            recordingService = binder?.getService()
-            isRecordingServiceBound = true
-            recordingService?.let { svc ->
-                subscribeRecordingServiceState(svc)
-                subscribeRecordingServiceEvents(svc)
-                // If the service connected while idle but prefs still hold a recording ID,
-                // a previous recording was interrupted (e.g. force-kill) — the broken-record
-                // check in onStart() was skipped because the service wasn't bound yet.
-                // Run it now that we can confirm recording is not actually in progress.
-                val svcState = svc.recordingState.value
-                if (!svcState.isRecording() && prefs.recordedRecordId >= 0) {
-                    viewModelScope.launch(ioDispatcher) {
-                        checkForBrokenRecords()
-                    }
-                }
+    private val services = AudioServiceConnections(context.applicationContext,
+        onRecordingConnected = { service ->
+            subscribeRecordingServiceState(service)
+            subscribeRecordingServiceEvents(service)
+            if (!service.recordingState.value.isRecording() && prefs.recordedRecordId >= 0) {
+                viewModelScope.launch(ioDispatcher) { checkForBrokenRecords() }
             }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            Timber.d("HomeViewModel onServiceDisconnected: $name")
-            onRecordingServiceDisconnect()
-        }
-    }
+        },
+        onRecordingDisconnected = { onRecordingServiceDisconnect() },
+        onDecodeProcessing = { processing ->
+            if (!cleared) _state.value = _state.value.copy(isShowRecordProcessing = processing)
+        },
+        onDecoded = { recordId, _ ->
+            viewModelScope.launch(ioDispatcher) {
+                if (recordId >= 0 && prefs.activeRecordId == recordId) updateState()
+            }
+        })
+    private val playbackService get() = services.playback
+    private val recordingService get() = services.recording
 
     init {
-        bindPlaybackService()
-        bindRecordingService()
+        services.bindAudio()
         subscribePlayerUpdates()
+        subscribeImportUpdates()
 
         // Register AudioManagerHelper and subscribe to Bluetooth mic state
         _state.value = _state.value.copy(alwaysUseBluetoothMic = prefs.alwaysUseBluetoothMic)
@@ -257,42 +182,11 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun bindPlaybackService() {
-        val context: Context = getApplication<Application>().applicationContext
-        val intent = Intent(context, AudioPlaybackService::class.java)
-        isPlaybackServiceBound = context.bindService(intent, playbackServiceConnection, Context.BIND_AUTO_CREATE)
-    }
-
-    private fun unbindPlaybackService() {
-        if (isPlaybackServiceBound) {
-            val context: Context = getApplication<Application>().applicationContext
-            context.unbindService(playbackServiceConnection)
-        }
-        playbackService = null
-        isPlaybackServiceBound = false
-    }
-
-    private fun bindRecordingService() {
-        val context: Context = getApplication<Application>().applicationContext
-        val intent = Intent(context, AudioRecordingService::class.java)
-        isRecordingServiceBound = context.bindService(intent, recordingServiceConnection, Context.BIND_AUTO_CREATE)
-    }
-
-    private fun unbindRecordingService() {
-        if (isRecordingServiceBound) {
-            val context: Context = getApplication<Application>().applicationContext
-            context.unbindService(recordingServiceConnection)
-            isRecordingServiceBound = false
-        }
-        onRecordingServiceDisconnect()
-    }
-
     private fun onRecordingServiceDisconnect() {
         recordingStateJob?.cancel()
         recordingStateJob = null
         recordingEventJob?.cancel()
         recordingEventJob = null
-        recordingService = null
     }
 
     private fun subscribeRecordingServiceState(service: AudioRecordingService) {
@@ -456,55 +350,32 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun subscribePlayerUpdates() {
-        audioPlayer.addPlayerCallback(callback = object : PlayerContractNew.PlayerCallback {
-            override fun onStartPlay() {
-                _state.value = _state.value.copy(
-                    showPause = true,
-                    showStop = true,
-                )
-            }
-
-            override fun onPlayProgress(mills: Long) {
-                if (!_state.value.isSeek) {
+        viewModelScope.launch {
+            var previous = audioPlayer.snapshot.value
+            audioPlayer.snapshot.collect { player ->
+                if (player.status != previous.status || player.path != previous.path) {
                     _state.value = _state.value.copy(
-                        waveformState = _state.value.waveformState.copy(
-                            progressMills = mills
-                        ),
-                        progress = millsToProgress(mills, _state.value.waveformState.durationMills),
-                        time = TimeUtils.formatTimeIntervalHourMinSec2(mills),
-                        showPause = true,
-                        showStop = true,
-                    )
+                        showPause = player.status == PlayerState.PLAYING,
+                        showStop = player.status != PlayerState.STOPPED)
                 }
+                if (!_state.value.isSeek && player.position != previous.position &&
+                    player.status != PlayerState.STOPPED) {
+                    _state.value = _state.value.copy(
+                        waveformState = _state.value.waveformState.copy(progressMills = player.position),
+                        progress = millsToProgress(player.position, _state.value.waveformState.durationMills),
+                        time = TimeUtils.formatTimeIntervalHourMinSec2(player.position))
+                }
+                if (player.status == PlayerState.STOPPED && previous.status != PlayerState.STOPPED) moveToStart()
+                if (player.error != null && player.error !== previous.error) {
+                    Timber.e(player.error)
+                    handleError(player.error)
+                }
+                previous = player
             }
-
-            override fun onPausePlay() {
-                _state.value = _state.value.copy(
-                    showPause = false,
-                    showStop = true
-                )
-            }
-
-            override fun onSeek(mills: Long) {
-                //Do nothing
-            }
-
-            override fun onStopPlay() {
-                _state.value = _state.value.copy(
-                    showPause = false,
-                    showStop = false,
-                )
-                moveToStart()
-            }
-
-            override fun onError(throwable: AppException) {
-                Timber.e(throwable)
-                handleError(throwable)
-            }
-        })
+        }
     }
 
-    private suspend fun handleRecordingStopped(recordedRecordId: Long, recordName: String?) {
+    internal suspend fun handleRecordingStopped(recordedRecordId: Long, recordName: String?) {
         withContext(ioDispatcher) {
             if (recordedRecordId >= 0) {
                 if (_state.value.isDeleteRecordingProgressRequested) {
@@ -514,6 +385,9 @@ class HomeViewModel @Inject constructor(
                     val record = recordsDataSource.getRecord(recordedRecordId)
                     withContext(mainDispatcher) {
                         _state.value = _state.value.copy(
+                            recordId = record?.id ?: recordedRecordId,
+                            renameAfterRecordingId = recordedRecordId,
+                            isBookmarked = record?.isBookmarked ?: false,
                             recordName = recordName ?: _state.value.recordName,
                             recordDescription = record?.description ?: "",
                             recordFormat = record?.format ?: "",
@@ -620,9 +494,7 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        val context: Context = getApplication<Application>().applicationContext
-        val intent = Intent(context, DecodeService::class.java)
-        if (!isDecodeServiceBound) isDecodeServiceBound = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        services.bindDecoder()
     }
 
     private fun onStop() {
@@ -691,6 +563,8 @@ class HomeViewModel @Inject constructor(
                     startTime = TimeUtils.formatTimeIntervalHourMinSec2(0),
                     endTime = TimeUtils.formatTimeIntervalHourMinSec2(activeRecord.durationMills),
                     recordId = activeRecord.id,
+                    isBookmarked = activeRecord.isBookmarked,
+                    recordFormat = activeRecord.format,
                     recordPath = activeRecord.path,
                     recordName = activeRecord.name,
                     recordDescription = activeRecord.description,
@@ -801,136 +675,25 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    @SuppressLint("Recycle")
-    fun importAudioFile(uri: Uri) {
-        val context: Context = getApplication<Application>().applicationContext
-        showLoadingProgress(true)
-        _state.value = _state.value.copy(isShowImportProgress = true)
-        viewModelScope.launch(ioDispatcher) {
-            // Tracks the destination file so a partial copy can be cleaned up on failure.
-            var newFile: File? = null
-            try {
-                val parcelFileDescriptor: ParcelFileDescriptor? =
-                    context.contentResolver.openFileDescriptor(uri, "r")
-                val fileDescriptor = parcelFileDescriptor?.fileDescriptor
-                val sourceDocument = DocumentFile.fromSingleUri(context, uri)
-                val name: String? = sourceDocument?.name
-                if (name != null) {
-                    // Fail fast if the file clearly won't fit, before creating anything on disk.
-                    requireFreeSpaceForImport(sourceDocument.length())
-                    newFile = fileDataSource.createRecordFile(name)
-                    if (fileDescriptor != null && copyFile(fileDescriptor, newFile)) {
-                        val info = AudioDecoder.readRecordInfo(newFile)
-                        val importedDescription = newFile.readDescription()
-
-                        //Do 2 step import: 1) Import record with empty waveform.
-                        //2) Process and update waveform in background.
-                        val record = Record(
-                            id = 0,
-                            name = newFile.nameWithoutExtension,
-                            durationMills = if (info.duration >= 0) info.duration / 1000 else 0,
-                            created = newFile.lastModified(),
-                            added = System.currentTimeMillis(),
-                            removed = Long.MAX_VALUE,
-                            path = newFile.absolutePath,
-                            format = info.format,
-                            size = info.size,
-                            sampleRate = info.sampleRate,
-                            channelCount = info.channelCount,
-                            bitrate = info.bitrate,
-                            isBookmarked = false,
-                            isWaveformProcessed = false,
-                            isMovedToRecycle = false,
-                            amps = IntArray(ARApplication.longWaveformSampleCount),
-                            description = importedDescription,
-                        )
-                        val id = recordsDataSource.insertRecord(record)
-                        withContext(mainDispatcher) {
-                            audioPlayer.stop()
-                            _state.value = _state.value.copy(isShowImportProgress = false)
-                        }
-                        prefs.activeRecordId = id
-                        updateState()
-                        decodeRecord(id, record.path, record.durationMills)
-                    } else {
-                        // Copy produced no data; surface an error instead of leaving the
-                        // progress indicator spinning forever.
-                        newFile.delete()
-                        withContext(mainDispatcher) {
-                            _state.value = _state.value.copy(isShowImportProgress = false)
-                        }
-                        handleError(context.getString(R.string.error_unable_to_read_sound_file))
-                    }
-                } else {
-                    withContext(mainDispatcher) {
-                        _state.value = _state.value.copy(isShowImportProgress = false)
-                    }
-                    handleError(context.getString(R.string.error_unable_to_read_sound_file))
+    private fun subscribeImportUpdates() {
+        viewModelScope.launch {
+            var revision = importStatus.state.value.openRevision
+            importStatus.state.collect { progress ->
+                _state.value = _state.value.copy(isShowImportProgress = progress.pending > 0)
+                if (progress.openRevision != revision) {
+                    revision = progress.openRevision
+                    if (progress.openedRecordId == prefs.activeRecordId) withContext(ioDispatcher) { updateState() }
                 }
-            } catch (e: SecurityException) {
-                Timber.e(e)
-                newFile?.delete()
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowImportProgress = false)
-                }
-                handleError(context.getString(R.string.error_permission_denied))
-            } catch (e: NotEnoughSpaceException) {
-                Timber.w(e, "importAudioFile: not enough storage space")
-                newFile?.delete()
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowImportProgress = false)
-                }
-                handleError(context.getString(R.string.msg_not_enough_storage_space))
-            } catch (e: IOException) {
-                Timber.e(e)
-                newFile?.delete()
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowImportProgress = false)
-                }
-                // A full disk surfaces here as an ENOSPC IOException from the copy step.
-                val message = if (e.isOutOfSpace()) {
-                    context.getString(R.string.msg_not_enough_storage_space)
-                } else {
-                    context.getString(R.string.error_unable_to_read_sound_file)
-                }
-                handleError(message)
-            } catch (e: OutOfMemoryError) {
-                Timber.e(e)
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowImportProgress = false)
-                }
-                handleError(context.getString(R.string.error_unable_to_read_sound_file))
-            } catch (e: IllegalStateException) {
-                Timber.e(e)
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowImportProgress = false)
-                }
-                handleError(context.getString(R.string.error_unable_to_read_sound_file))
-            } catch (ex: CantCreateFileException) {
-                Timber.e(ex)
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowImportProgress = false)
-                }
-                handleError(ex)
             }
         }
     }
 
-    /**
-     * Throws [NotEnoughSpaceException] when the device clearly can't hold a [sourceSizeBytes] copy,
-     * so the import fails fast before creating a partial file. Skipped when either the source size
-     * or the free space is unknown (non-positive), leaving the copy step to surface a real ENOSPC.
-     */
-    private fun requireFreeSpaceForImport(sourceSizeBytes: Long) {
-        if (sourceSizeBytes <= 0) return
-        val available = try {
-            fileDataSource.getAvailableSpace()
-        } catch (e: Exception) {
-            Timber.w(e, "importAudioFile: could not read available space")
-            return
-        }
-        if (available in 1 until sourceSizeBytes) {
-            throw NotEnoughSpaceException()
+    fun importAudioFile(uri: Uri) {
+        try {
+            AudioImportService.request(getApplication<Application>(), arrayListOf(uri), openAfter = true)
+        } catch (error: RuntimeException) {
+            Timber.w(error)
+            handleError(getApplication<Application>().getString(R.string.import_failed))
         }
     }
 
@@ -979,37 +742,13 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun performRenameActiveRecord(newName: String, activeRecord: Record): Boolean {
-        val currentFile = File(activeRecord.path)
-        // Skip rename if the name hasn't changed
-        if (currentFile.nameWithoutExtension == newName) {
-            showLoadingProgress(false)
-            return true
-        }
-        // Check if a file with the new name already exists on disk
-        val extension = currentFile.extension
-        val targetFile = File(currentFile.parentFile, "$newName.$extension")
-        if (!activeRecord.path.startsWith("content://") && targetFile.exists() && currentFile.nameWithoutExtension != newName) {
-            val context: Context = getApplication<Application>().applicationContext
-            emitEvent(
-                HomeScreenEvent.ShowErrorSnack(
-                    context.getString(R.string.error_file_exists)
-                )
-            )
+        val result = operations.rename(activeRecord.id, newName)
+        if (!result.isSuccess) {
+            handleError(result.errorMessage(getApplication<Application>()))
             showLoadingProgress(false)
             return false
-        } else {
-            if (!recordsDataSource.renameRecord(activeRecord, newName)) {
-                handleError(getApplication<Application>().getString(R.string.library_error))
-                showLoadingProgress(false)
-                return false
-            }
-            val context: Context = getApplication<Application>().applicationContext
-            emitEvent(
-                HomeScreenEvent.ShowInfoSnack(
-                    context.getString(R.string.msg_record_renamed, newName)
-                )
-            )
         }
+        if (activeRecord.name != newName) showInfoMessage(R.string.msg_record_renamed, newName)
         return true
     }
 
@@ -1019,30 +758,42 @@ class HomeViewModel @Inject constructor(
         writeToFile: Boolean,
         transcribe: Boolean = false,
     ) {
+        if (_state.value.isSavingRecording) return
+        val pendingId = _state.value.renameAfterRecordingId
+        _state.value = _state.value.copy(isSavingRecording = true)
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            val activeRecord = recordsDataSource.getActiveRecord()
-            if (activeRecord != null) {
-                if (!performRenameActiveRecord(newName, activeRecord)) return@launch
-                if (!recordsDataSource.updateRecordDescription(activeRecord.id, newDescription, writeToFile)) {
-                    showLoadingProgress(false)
-                    handleError(getApplication<Application>().getString(R.string.library_error))
-                    return@launch
-                }
-                updateState(false)
-                if (transcribe) {
-                    try {
-                        transcription.enqueue(activeRecord.id)
-                        val context = getApplication<Application>()
-                        if (!com.dimowner.audiorecorder.v2.transcription.TranscriptionService.request(context)) transcription.startFailed()
-                        else transcription.watchServiceStart()
-                    } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
-                    } catch (error: Exception) {
-                        Timber.e(error)
-                        handleError(getApplication<Application>().getString(R.string.transcription_start_failed))
+            try {
+                val activeRecord = if (pendingId >= 0) recordsDataSource.getRecord(pendingId) else recordsDataSource.getActiveRecord()
+                if (activeRecord != null) {
+                    if (!performRenameActiveRecord(newName, activeRecord)) return@launch
+                    if (!operations.updateRecordDescription(activeRecord.id, newDescription, writeToFile)) {
+                        showLoadingProgress(false)
+                        handleError(getApplication<Application>().getString(R.string.library_error))
+                        return@launch
                     }
-                }
-            }
+                    withContext(mainDispatcher) { _state.value = _state.value.copy(showRenameAfterRecordingDialog = false, renameAfterRecordingId = -1) }
+                    updateState(false)
+                    if (transcribe) {
+                        try {
+                            transcription.enqueue(activeRecord.id)
+                            val context = getApplication<Application>()
+                            if (!com.dimowner.audiorecorder.v2.transcription.TranscriptionService.request(context)) transcription.startFailed()
+                            else transcription.watchServiceStart()
+                        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+                        } catch (error: Exception) {
+                            Timber.e(error)
+                            handleError(getApplication<Application>().getString(R.string.transcription_start_failed))
+                        }
+                    }
+                } else handleError(getApplication<Application>().getString(R.string.library_error))
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Cannot finish saving the new recording")
+                handleError(getApplication<Application>().getString(R.string.library_error))
+            } finally { withContext(mainDispatcher) {
+                _state.value = _state.value.copy(isSavingRecording = false, isShowLoadingProgress = false)
+            } }
         }
     }
 
@@ -1066,7 +817,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             val activeRecord = recordsDataSource.getActiveRecord()
             if (activeRecord != null) {
-                recordsDataSource.updateRecordDescription(activeRecord.id, description, writeToFile)
+                operations.updateRecordDescription(activeRecord.id, description, writeToFile)
                 withContext(mainDispatcher) {
                     _state.value = _state.value.copy(
                         showDescriptionDialog = false,
@@ -1119,7 +870,7 @@ class HomeViewModel @Inject constructor(
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
             val record = recordsDataSource.getRecord(recordId)
-            if (record != null && recordsDataSource.moveRecordToRecycle(recordId)) {
+            if (record != null && operations.moveRecordToRecycle(recordId)) {
                 prefs.activeRecordId = -1
                 updateState()
                 emitEvent(
@@ -1210,7 +961,8 @@ class HomeViewModel @Inject constructor(
     fun setPlaybackMarker(value: Long, start: Boolean, moveCursor: Boolean = false) {
         if (_state.value.isRecording()) return
         val before = _state.value.playbackInterval ?: return
-        val next = before.marker(value, start) ?: run { showInfoMessage(R.string.editor_range_invalid); return }
+        val next = (if (moveCursor) before.markerForTap(value, start) else before.marker(value, start))
+            ?: run { showInfoMessage(R.string.editor_range_invalid); return }
         audioPlayer.pause()
         _state.value = _state.value.copy(playbackInterval = next, showPause = false, showStop = true)
         if (!boundaryDragging) audioPlayer.setPlaybackInterval(next)
@@ -1282,6 +1034,9 @@ class HomeViewModel @Inject constructor(
         playbackStartJob?.cancel()
         playbackStartJob = null
         audioPlayer.stop()
+        // Stop is also meaningful while idle or waiting for the foreground service to start.
+        _state.value = _state.value.copy(showPause = false, showStop = false)
+        moveToStart()
     }
 
     /**
@@ -1343,7 +1098,7 @@ class HomeViewModel @Inject constructor(
     fun handleRestoreRecordFromRecycle(recordId: Long) {
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            if (recordsDataSource.restoreRecordFromRecycle(recordId)) {
+            if (operations.restoreRecordFromRecycle(recordId)) {
                 prefs.activeRecordId = recordId
                 val record = recordsDataSource.getRecord(recordId)
                 showInfoMessage(R.string.msg_recording_restored, record?.name ?: "")
@@ -1458,6 +1213,17 @@ class HomeViewModel @Inject constructor(
             is HomeScreenAction.DismissRenameAfterRecordingDialog -> {
                 dismissRenameAfterRecordingDialog(action.dontAskAgain)
             }
+            is HomeScreenAction.SetRenameAfterRecordingPreference -> {
+                if (action.dontAskAgain) prefs.askToRenameAfterRecordingStopped = false
+            }
+            HomeScreenAction.DiscardNewRecording -> {
+                val id = _state.value.renameAfterRecordingId
+                if (id >= 0 && !_state.value.isSavingRecording) {
+                    _state.value = _state.value.copy(showRenameAfterRecordingDialog = false, renameAfterRecordingId = -1)
+                    moveRecordToRecycle(id)
+                }
+            }
+            HomeScreenAction.ToggleFileFlag -> toggleFileFlag()
             HomeScreenAction.RestoreBrokenRecord -> restoreBrokenRecord()
             HomeScreenAction.DismissBrokenRecordDialog -> dismissBrokenRecordDialog()
             HomeScreenAction.DismissLocalStorageInfoDialog -> dismissLocalStorageInfoDialog()
@@ -1477,6 +1243,20 @@ class HomeViewModel @Inject constructor(
         )
         if (dontAskAgain) {
             prefs.askToRenameAfterRecordingStopped = false
+        }
+        viewModelScope.launch(ioDispatcher) { updateState(false) }
+    }
+
+    private fun toggleFileFlag() {
+        val id = _state.value.recordId
+        viewModelScope.launch(ioDispatcher) {
+            val record = recordsDataSource.getRecord(id) ?: return@launch
+            val updated = record.copy(isBookmarked = !record.isBookmarked)
+            if (recordsDataSource.updateRecord(updated)) {
+                withContext(mainDispatcher) {
+                    if (_state.value.recordId == id) _state.value = _state.value.copy(isBookmarked = updated.isBookmarked)
+                }
+            }
         }
     }
 
@@ -1604,20 +1384,16 @@ class HomeViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Error releasing AudioManagerHelper")
         }
-        unbindPlaybackService()
-        unbindRecordingService()
-        decodeServiceReference?.get()?.setDecodeListener(null)
-        decodeServiceReference = null
-        if (isDecodeServiceBound) {
-            getApplication<Application>().unbindService(connection)
-            isDecodeServiceBound = false
-        }
+        services.close()
     }
 }
 
 
 data class HomeScreenState(
     val recordId: Long = -1,
+    val isBookmarked: Boolean = false,
+    val renameAfterRecordingId: Long = -1,
+    val isSavingRecording: Boolean = false,
     val waveformState: WaveformState = WaveformState(),
     val startTime: String = "",
     val endTime: String = "",
@@ -1705,6 +1481,9 @@ sealed class HomeScreenAction {
     data class UpdateActiveRecordNameAndDescription(val newName: String, val newDescription: String, val writeToFile: Boolean, val transcribe: Boolean = false) : HomeScreenAction()
     data object OnSeekStart : HomeScreenAction()
     data object OnPlayClick : HomeScreenAction()
+    data object ToggleFileFlag : HomeScreenAction()
+    data object DiscardNewRecording : HomeScreenAction()
+    data class SetRenameAfterRecordingPreference(val dontAskAgain: Boolean) : HomeScreenAction()
     data object TogglePlaybackRepeat : HomeScreenAction()
     data object ResetPlaybackMarkers : HomeScreenAction()
     data class SelectPlaybackRange(val path: String, val start: Long, val end: Long) : HomeScreenAction()

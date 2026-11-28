@@ -40,6 +40,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -559,6 +561,8 @@ fun UpdateNameAndDescriptionDialog(
     onDontAskAgain: (Boolean) -> Unit = {},
     showDontAskAgain: Boolean = false,
     onTranscribe: ((Boolean) -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+    busy: Boolean = false,
 ) {
     val nameValue = remember { mutableStateOf(recordName) }
     val descriptionValue = remember { mutableStateOf(recordDescription) }
@@ -596,9 +600,11 @@ fun UpdateNameAndDescriptionDialog(
         text = {
             val localFocusManager = LocalFocusManager.current
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = nameValue.value,
+                    enabled = !busy,
                     onValueChange = { nameValue.value = it },
                     label = { Text(text = stringResource(id = R.string.rename)) },
                     textStyle = TextStyle.Default.copy(fontSize = 20.sp),
@@ -612,6 +618,7 @@ fun UpdateNameAndDescriptionDialog(
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = descriptionValue.value,
+                    enabled = !busy,
                     onValueChange = {
                         if (it.length <= RECORD_DESCRIPTION_MAX_LENGTH) descriptionValue.value = it
                     },
@@ -686,14 +693,14 @@ fun UpdateNameAndDescriptionDialog(
             }
         },
         onDismissRequest = {
-            onDismissClick()
-            if (showDontAskAgain) {
-                onDontAskAgain(dontAskAgainChecked.value)
+            if (!busy && onDeleteClick == null) {
+                onDismissClick()
+                if (showDontAskAgain) onDontAskAgain(dontAskAgainChecked.value)
             }
         },
         confirmButton = {
             TextButton(
-                enabled = !isNameEmpty,
+                enabled = !isNameEmpty && !busy,
                 onClick = {
                     onTranscribe?.invoke(transcribe.value)
                     onAcceptClick(nameValue.value, descriptionValue.value, effectiveWriteToFile)
@@ -706,15 +713,16 @@ fun UpdateNameAndDescriptionDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            TextButton(enabled = !busy,
                 onClick = {
-                    onDismissClick()
-                    if (showDontAskAgain) {
-                        onDontAskAgain(dontAskAgainChecked.value)
+                    if (onDeleteClick != null) onDeleteClick() else {
+                        onDismissClick()
+                        if (showDontAskAgain) onDontAskAgain(dontAskAgainChecked.value)
                     }
-                }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = if (onDeleteClick != null)
+                    MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             ) {
-                Text(stringResource(id = R.string.btn_cancel))
+                Text(stringResource(id = if (onDeleteClick != null) R.string.delete else R.string.btn_cancel))
             }
         }
     )

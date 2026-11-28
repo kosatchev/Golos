@@ -88,8 +88,8 @@ import com.dimowner.audiorecorder.v2.app.SaveAsDialog
 import com.dimowner.audiorecorder.v2.app.components.MAX_CONTENT_WIDTH_WIDE
 import com.dimowner.audiorecorder.v2.app.components.TouchPanel
 import com.dimowner.audiorecorder.v2.app.getTestWaveformData
-import com.dimowner.audiorecorder.v2.app.home.HomeScreenAction
-import com.dimowner.audiorecorder.v2.app.home.HomeScreenState
+import com.dimowner.audiorecorder.v2.app.components.PlaybackAction
+import com.dimowner.audiorecorder.v2.app.components.PlayerUiState
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsDialog
 import com.dimowner.audiorecorder.v2.app.records.models.RecordDropDownMenuItemId
 import com.dimowner.audiorecorder.v2.data.model.Record
@@ -113,16 +113,16 @@ internal fun RecordsScreen(
     uiState: RecordsScreenState,
     event: RecordsScreenEvent?,
     onAction: (RecordsScreenAction) -> Unit,
-    uiHomeState: HomeScreenState,
-    onHomeAction: (HomeScreenAction) -> Unit,
-    showAudioEditorScreen: (String, Long) -> Unit = { _, _ -> },
+    playerState: PlayerUiState,
+    onPlayerAction: (PlaybackAction) -> Unit,
+    showAudioEditorScreen: (Long, String, Long, Long) -> Unit = { _, _, _, _ -> },
 ) {
     // Get a CoroutineScope tied to the Composable
     val coroutineScope = rememberCoroutineScope()
 
     val context = LocalContext.current
     com.dimowner.audiorecorder.v2.editing.AudioEditFeedback {
-        onHomeAction(HomeScreenAction.ReloadEditedRecord)
+        onPlayerAction(PlaybackAction.Reload)
         onAction(RecordsScreenAction.RefreshLibraryList)
     }
     val privateDirectories = remember(context) { privateRecordingDirectories(context) }
@@ -168,7 +168,7 @@ internal fun RecordsScreen(
             Lifecycle.Event.ON_START -> {
                 Timber.d("RecordsScreen: On Start")
                 onAction(RecordsScreenAction.OnStartRecordsScreen(
-                    showPlayPanel = uiHomeState.waveformState.progressMills > 0)
+                    showPlayPanel = playerState.waveformState.progressMills > 0)
                 )
             }
             Lifecycle.Event.ON_STOP -> {
@@ -182,10 +182,10 @@ internal fun RecordsScreen(
         when (event) {
             is RecordsScreenEvent.StartPlayback -> {
                 if (uiState.showRecordPlaybackPanel && uiState.activeRecord?.recordId == event.recordId) {
-                    onHomeAction(HomeScreenAction.LoadActiveRecordAndPlay)
+                    onPlayerAction(PlaybackAction.LoadAndPlay)
                 }
             }
-            is RecordsScreenEvent.StopPlayback -> onHomeAction(HomeScreenAction.OnStopClick)
+            is RecordsScreenEvent.StopPlayback -> onPlayerAction(PlaybackAction.Stop)
             is RecordsScreenEvent.RecordInformationEvent -> {
                 val json = Uri.encode(Gson().toJson(event.recordInfo))
                 Timber.v("ON EVENT: ShareRecord json = $json")
@@ -510,9 +510,9 @@ internal fun RecordsScreen(
                                                 when (it) {
                                                     RecordDropDownMenuItemId.EDIT_AUDIO -> {
                                                         if (!uiState.isRecording && record.durationMills > 0) {
-                                                            val position = if (record.path == uiHomeState.recordPath)
-                                                                uiHomeState.waveformState.progressMills else 0L
-                                                            showAudioEditorScreen(record.path, position)
+                                                            val position = if (record.recordId == playerState.recordId)
+                                                                playerState.waveformState.progressMills else 0L
+                                                            showAudioEditorScreen(record.recordId, record.path, position, record.durationMills)
                                                         }
                                                     }
                                                     RecordDropDownMenuItemId.SHARE -> {
@@ -711,38 +711,39 @@ internal fun RecordsScreen(
                     TouchPanel(
                         showRecordPlaybackPanel = uiState.showRecordPlaybackPanel,
                         onExpandClick = onPopBackStack,
-                        uiHomeState = uiHomeState,
+                        playerState = playerState,
                         isBookmarked = uiState.activeRecord?.isBookmarked ?: false,
                         onProgressChange = {
-                            onHomeAction(
-                                HomeScreenAction.OnProgressBarStateChange(
+                            onPlayerAction(
+                                PlaybackAction.SetProgress(
                                     it
                                 )
                             )
                         },
-                        onSeekStart = { onHomeAction(HomeScreenAction.OnSeekStart) },
-                        onSeekProgress = { onHomeAction(HomeScreenAction.OnSeekProgress(it)) },
-                        onSeekEnd = { onHomeAction(HomeScreenAction.OnSeekEnd(it)) },
-                        onPlayClick = { onHomeAction(HomeScreenAction.OnPlayClick) },
+                        onSeekStart = { onPlayerAction(PlaybackAction.SeekStart) },
+                        onSeekProgress = { onPlayerAction(PlaybackAction.SeekProgress(it)) },
+                        onSeekEnd = { onPlayerAction(PlaybackAction.SeekEnd(it)) },
+                        onPlayClick = { onPlayerAction(PlaybackAction.Play) },
                         onStopClick = {
                             coroutineScope.launch {
-                                onHomeAction(HomeScreenAction.OnStopClick)
+                                onPlayerAction(PlaybackAction.Stop)
                             }
                         },
-                        onPauseClick = { onHomeAction(HomeScreenAction.OnPauseClick) },
+                        onPauseClick = { onPlayerAction(PlaybackAction.Pause) },
                         onPlaybackSpeedClick = {
-                            onHomeAction(HomeScreenAction.OnPlaybackSpeedClick(it))
+                            onPlayerAction(PlaybackAction.Speed(it))
                         },
                         onBookmarkClick = {
                             onAction(RecordsScreenAction.BookmarkActiveRecord)
                         },
+                        onRepeatClick = { onPlayerAction(PlaybackAction.ToggleRepeat) },
                         onPrevClick = {
                             onAction(RecordsScreenAction.PlayPreviousRecord)
-                            onHomeAction(HomeScreenAction.LoadActiveRecordAndPlay)
+                            onPlayerAction(PlaybackAction.LoadAndPlay)
                         },
                         onNextClick = {
                             onAction(RecordsScreenAction.PlayNextRecord)
-                            onHomeAction(HomeScreenAction.LoadActiveRecordAndPlay)
+                            onPlayerAction(PlaybackAction.LoadAndPlay)
                         },
                     )
                 }
@@ -817,16 +818,14 @@ fun RecordsScreenPreview() {
             )
         ),
         null, {},
-        uiHomeState = HomeScreenState(
+        playerState = PlayerUiState(
             waveformState = getTestWaveformData(),
             startTime = "00:00",
             endTime = "3:42",
             time = "1:51",
             recordName = "Test Record Name",
-            recordInfo = "1.5 MB, mp4, 192 kbps, 48 kHz",
-            isStopRecordingButtonAvailable = true,
         ),
-        onHomeAction = {}
+        onPlayerAction = {}
     )
 }
 
@@ -836,8 +835,8 @@ fun RecordsScreenEmptyPreview() {
     RecordsScreen({}, {}, {}, {},
         RecordsScreenState(),
         null, {},
-        uiHomeState = HomeScreenState(),
-        onHomeAction = {}
+        playerState = PlayerUiState(),
+        onPlayerAction = {}
     )
 }
 
@@ -848,8 +847,8 @@ fun RecordsScreenLoadingPreview() {
     RecordsScreen({}, {}, {}, {},
         RecordsScreenState(isShowLoadingProgress = true),
         null, {},
-        uiHomeState = HomeScreenState(),
-        onHomeAction = {}
+        playerState = PlayerUiState(),
+        onPlayerAction = {}
     )
 }
 
@@ -890,16 +889,14 @@ fun RecordsScreenWithPlaybackPanelPreview() {
             ),
         ),
         null, {},
-        uiHomeState = HomeScreenState(
+        playerState = PlayerUiState(
             waveformState = getTestWaveformData(),
             startTime = "00:00",
             endTime = "3:15",
             time = "1:30",
             recordName = "Test record 1",
-            recordInfo = "1.5 MB, mp4, 192 kbps, 48 kHz",
-            isStopRecordingButtonAvailable = false,
             showPause = true,
         ),
-        onHomeAction = {}
+        onPlayerAction = {}
     )
 }

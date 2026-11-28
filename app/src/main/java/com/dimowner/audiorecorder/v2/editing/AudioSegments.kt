@@ -22,15 +22,18 @@ data class AudioLayer(val sourceStartUs: Long, val gainDb: Float = 0f, val envel
 /** Legacy millisecond source bounds remain readable. Fractional edits use optional microsecond bounds. */
 data class AudioSegment(val start: Long, val end: Long, val gainDb: Float = 0f,
     val envelopes: List<GainEnvelope>? = null, val layers: List<AudioLayer>? = null,
-    val sourceStartUs: Long? = null, val sourceEndUs: Long? = null) {
+    val sourceStartUs: Long? = null, val sourceEndUs: Long? = null, val packetMute: Boolean = false) {
     val firstUs get() = sourceStartUs ?: start * 1000
     val lastUs get() = sourceEndUs ?: end * 1000
     val durationUs get() = lastUs - firstUs
     val duration get() = (durationUs / 1000.0).roundToLong()
     val gain get() = 10.0.pow(gainDb / 20.0)
-    fun displayGain(ms: Double): Float = (gain * envelopes.orEmpty().fold(1.0) { value, envelope -> value * envelope.at(ms) }).toFloat()
-    fun voices(): List<AudioLayer> = if (layers.isNullOrEmpty()) listOf(AudioLayer(firstUs, gainDb, envelopes)) else
-        layers.map { it.copy(gainDb = it.gainDb + gainDb, envelopes = it.envelopes.orEmpty() + envelopes.orEmpty()) }
+    fun displayGain(ms: Double): Float = if (packetMute) 0f else (gain * envelopes.orEmpty().fold(1.0) { value, envelope -> value * envelope.at(ms) }).toFloat()
+    fun voices(): List<AudioLayer> {
+        val voices = if (layers.isNullOrEmpty()) listOf(AudioLayer(firstUs, gainDb, envelopes)) else
+            layers.map { it.copy(gainDb = it.gainDb + gainDb, envelopes = it.envelopes.orEmpty() + envelopes.orEmpty()) }
+        return if (!packetMute) voices else voices.map { it.copy(envelopes = it.envelopes.orEmpty() + GainEnvelope(listOf(GainPoint(0.0, 0.0)))) }
+    }
     fun portion(fromUs: Long, untilUs: Long): AudioSegment {
         require(fromUs >= 0 && fromUs < untilUs && untilUs <= durationUs)
         val a = firstUs + fromUs; val b = firstUs + untilUs
@@ -73,7 +76,11 @@ fun List<AudioSegment>.validateSegments(sourceDuration: Long): List<AudioSegment
 val List<AudioSegment>.timelineUs get() = sumOf { it.durationUs }
 val List<AudioSegment>.timelineDuration get() = (timelineUs / 1000.0).roundToLong().coerceAtLeast(1)
 val List<AudioSegment>.needsPcm get() = size > 1 || any { it.gainDb != 0f || !it.envelopes.isNullOrEmpty() ||
-    !it.layers.isNullOrEmpty() || it.sourceStartUs != null || it.sourceEndUs != null }
+    it.packetMute || !it.layers.isNullOrEmpty() || it.sourceStartUs != null || it.sourceEndUs != null }
+
+/** Only source packets and generated silence; no gain curves or mixing. */
+val List<AudioSegment>.canCopyPackets get() = all { it.gainDb == 0f && it.envelopes.isNullOrEmpty() && it.layers.isNullOrEmpty() }
+val List<AudioSegment>.hasPacketMute get() = any { it.packetMute }
 
 fun List<AudioSegment>.sliceUs(start: Long, end: Long): List<AudioSegment> {
     require(start >= 0 && start < end && end <= timelineUs)
@@ -93,7 +100,7 @@ fun List<AudioSegment>.merged(): List<AudioSegment> {
     val result = mutableListOf<AudioSegment>()
     for (segment in this) {
         val previous = result.lastOrNull()
-        if (previous != null && previous.lastUs == segment.firstUs && previous.gainDb == segment.gainDb &&
+        if (previous != null && previous.lastUs == segment.firstUs && previous.gainDb == segment.gainDb && previous.packetMute == segment.packetMute &&
             previous.envelopes.isNullOrEmpty() && segment.envelopes.isNullOrEmpty() &&
             previous.layers.isNullOrEmpty() && segment.layers.isNullOrEmpty()) {
             result[result.lastIndex] = previous.copy(end = segment.end, sourceEndUs = segment.sourceEndUs)

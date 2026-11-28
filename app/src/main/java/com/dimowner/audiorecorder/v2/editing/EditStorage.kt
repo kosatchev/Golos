@@ -13,6 +13,7 @@ data class EditJob(@PrimaryKey val id: String, val payload: String)
 @Dao
 interface EditDao {
     @Query("SELECT * FROM edit_origins WHERE recordId = :id") fun origin(id: Long): EditOrigin?
+    @Query("SELECT * FROM edit_origins") fun origins(): List<EditOrigin>
     @Upsert fun save(origin: EditOrigin)
     @Upsert fun save(job: EditJob)
     @Query("SELECT * FROM edit_jobs") fun jobs(): List<EditJob>

@@ -175,9 +175,9 @@ fun RecordsTopBar(
         ) {
             Icon(
                 painter = if (bookmarksSelected) {
-                    painterResource(id = R.drawable.ic_bookmark)
+                    painterResource(id = R.drawable.ic_flag)
                 } else {
-                    painterResource(id = R.drawable.ic_bookmark_bordered)
+                    painterResource(id = R.drawable.ic_flag_outline)
                 },
                 contentDescription = stringResource(id = R.string.golos_dropdown_menu),
                 modifier = Modifier
@@ -705,11 +705,11 @@ fun RecordListItemView(
             ) {
                 Icon(
                     painter = if (isBookmarked) {
-                        painterResource(id = R.drawable.ic_bookmark_small)
+                        painterResource(id = R.drawable.ic_flag)
                     } else {
-                        painterResource(id = R.drawable.ic_bookmark_bordered_small)
+                        painterResource(id = R.drawable.ic_flag_outline)
                     },
-                    contentDescription = stringResource(id = R.string.bookmarks),
+                    contentDescription = stringResource(id = R.string.file_flag),
                     tint = if (isBookmarked) {
                         MaterialTheme.colorScheme.primary
                     } else {

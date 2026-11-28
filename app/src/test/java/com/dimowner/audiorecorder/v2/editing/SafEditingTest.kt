@@ -61,14 +61,36 @@ class SafEditingTest {
         db.libraryDao().save(LibraryEntry(id, tree, uri("root/category"), "category",
             documentUri = uri("root/category/speech.wav"), state = LibraryEntry.READY))
         val storage = SafStorage(context)
+        val files = com.dimowner.audiorecorder.v2.transcription.TranscriptFiles(context, db)
+        val doc = com.dimowner.audiorecorder.v2.transcription.TimedTranscript(text = "Речь", sourceHash = storage.digest(uri("root/category/speech.wav")),
+            durationMs = 2000, engineId = "test", completedSamples = 32000,
+            tokens = listOf(com.dimowner.audiorecorder.v2.transcription.SpeechToken(1, "▁Речь", 500, 700)),
+            bookmarks = listOf(com.dimowner.audiorecorder.v2.transcription.AudioBookmark("mark", 1000)))
+        db.transcriptDao().save(com.dimowner.audiorecorder.v2.transcription.Transcript(id, state = "done", text = doc.text,
+            alignmentJson = doc.encode(), sourceHash = doc.sourceHash))
+        db.bookmarkDao().replace(id, doc.bookmarks)
+        files.ensure(id)
         val edits = LibraryEdits(context, db, storage)
+        provider.failRenames = true
         assertEquals(listOf(id), edits.apply(id, 250, AudioEditAction.KEEP_RANGE, end = 1750) {})
+        assertTrue(db.editDao().jobs().isNotEmpty())
+        assertNotNull(files.readTimed(id))
+        provider.failRenames = false
+        edits.recover()
         val result = db.recordDao().getRecordById(id)!!
+        assertEquals("speech.wav", storage.stat(result.path).name)
+        assertEquals("speech.wav.golos", storage.stat(db.transcriptDao().get(id)!!.sidecarPath).name)
+        assertEquals(250L, files.readTimed(id)!!.tokens.single().startMs)
+        assertEquals(750L, files.readTimed(id)!!.bookmarks.single().timeMs)
+        assertTrue(db.editDao().jobs().isEmpty())
+        edits.recover()
+        assertNotNull(files.readTimed(id))
         assertEquals(1500L, result.duration)
         assertTrue(result.path.startsWith("content://"))
         assertEquals("category", db.libraryDao().get(id)!!.folderPath)
         assertArrayEquals(original, storage.input(db.editDao().origin(id)!!.audio).use { it.readBytes() })
         edits.apply(id, 0, AudioEditAction.RESTORE) {}
+        assertEquals(doc, files.readTimed(id))
         assertArrayEquals(original, storage.input(db.recordDao().getRecordById(id)!!.path).use { it.readBytes() })
         assertTrue(db.editDao().jobs().isEmpty())
     }
@@ -139,6 +161,7 @@ class SafEditingTest {
 
     class FilesProvider : DocumentsProvider() {
         lateinit var root: File
+        var failRenames = false
         val originalReads = java.util.concurrent.atomic.AtomicInteger()
         private val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED)
@@ -176,6 +199,7 @@ class SafEditingTest {
             check(target.deleteRecursively())
         }
         override fun renameDocument(documentId: String, displayName: String): String {
+            if (failRenames) throw java.io.IOException("Provider rename failure")
             val old = file(documentId)
             val target = File(old.parentFile, displayName)
             check(!target.exists() && old.renameTo(target))

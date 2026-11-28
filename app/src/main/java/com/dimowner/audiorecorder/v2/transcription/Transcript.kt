@@ -28,6 +28,7 @@ data class Transcript(
 ) {
     companion object {
         const val EXISTING_TEXT = "existing-txt:v1"
+        const val DOCUMENT = "document"
         const val QUEUED = "queued"
         const val RUNNING = "running"
         const val DONE = "done"
@@ -61,13 +62,15 @@ interface TranscriptDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertTokens(tokens: List<TranscriptToken>)
     @Query("DELETE FROM transcript_tokens WHERE recordId = :id") fun deleteTokens(id: Long)
     @Query("DELETE FROM transcripts WHERE recordId = :id") fun delete(id: Long)
-    @Query("SELECT recordId, state, language, progress, error, fileError, batch, phase, audioDurationMs, (text != '' OR sidecarPath != '' OR previousSidecarPath != '') AS hasText, sidecarPath AS textPath FROM transcripts")
+    @Query("SELECT recordId, state, language, progress, error, fileError, batch, phase, audioDurationMs, (text != '' OR (state = 'done' AND (sidecarPath != '' OR previousSidecarPath != ''))) AS hasText, sidecarPath AS textPath FROM transcripts")
     fun observeStatuses(): Flow<List<TranscriptStatus>>
     @Query("SELECT * FROM transcripts WHERE recordId = :id") fun get(id: Long): Transcript?
     @Query("SELECT * FROM transcripts WHERE recordId = :id") fun observe(id: Long): Flow<Transcript?>
     @Query("UPDATE transcripts SET alignmentJson = :json WHERE recordId = :id AND state = 'running'")
     fun alignment(id: Long, json: String): Int
-    @Query("SELECT * FROM transcripts WHERE state = 'done'") fun finished(): List<Transcript>
+    @Query("SELECT * FROM transcripts WHERE state IN ('done', 'document')") fun finished(): List<Transcript>
+    @Query("UPDATE transcripts SET sidecarPath = :path, previousSidecarPath = :previous, fileError = :error WHERE recordId = :id")
+    fun fileState(id: Long, path: String, previous: String, error: String)
     @Query("SELECT * FROM transcripts WHERE state IN ('queued', 'running') ORDER BY batch, recordId") fun pending(): List<Transcript>
     @Upsert fun save(transcript: Transcript)
     @Update fun update(transcript: Transcript): Int
@@ -93,7 +96,7 @@ fun aggregateProgress(statuses: Collection<TranscriptStatus>): Float? {
     val active = statuses.filter { it.active }
     if (active.isEmpty()) return null
     val batch = active.maxOf { it.batch }
-    val tasks = statuses.filter { it.batch == batch && it.state != Transcript.CANCELLED }
+    val tasks = statuses.filter { it.batch == batch && it.state != Transcript.CANCELLED && it.state != Transcript.DOCUMENT }
     val duration = tasks.sumOf { it.audioDurationMs.coerceAtLeast(1).toDouble() }
     val processed = tasks.sumOf {
         val percent = if (it.state == Transcript.DONE) 100 else it.progress.coerceIn(0, 100)

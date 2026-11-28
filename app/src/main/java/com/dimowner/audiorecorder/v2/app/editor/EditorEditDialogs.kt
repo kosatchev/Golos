@@ -70,9 +70,14 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
     onPreview: (LevelChange) -> Unit, onDismiss: () -> Unit, onApply: (LevelChange) -> Unit) {
     var db by rememberSaveable { mutableFloatStateOf(0f) }
     val fields = transitionFields("level")
-    val options = LevelChange(db, smooth = fields.first, milliseconds = fields.milliseconds)
+    var mute by rememberSaveable { mutableStateOf(false) }
+    var compatible by rememberSaveable { mutableStateOf(false) }
+    val packetAvailable = state.exportProfile?.packetSilence == true && state.draft?.segments?.canCopyPackets == true
+    val packetMode = mute && compatible && packetAvailable
+    val options = LevelChange(db, mute = mute, smooth = fields.first && !packetMode,
+        milliseconds = fields.milliseconds, compatibleFrames = packetMode)
     val enabled = !state.isPlaying && !state.previewPreparing
-    val valid = fields.valid(false)
+    val valid = packetMode || fields.valid(false)
     LaunchedEffect(options, valid) { if (valid) onCheck(options) }
     AlertDialog(onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
@@ -87,24 +92,27 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
                     Icon(Icons.Default.Warning, stringResource(R.string.editor_gain_clipping), tint = MaterialTheme.colorScheme.error)
                 }
             }
-            Slider(db, { db = kotlin.math.round(it * 2) / 2 }, valueRange = -24f..24f, enabled = enabled)
-            Toggle(stringResource(R.string.editor_smooth_level), fields.first, enabled, fields::first)
-            DurationControl(fields, enabled)
-            if (fields.first && valid) Text(stringResource(R.string.editor_effective_edges,
+            Slider(db, { db = kotlin.math.round(it * 2) / 2 }, valueRange = -24f..24f, enabled = enabled && !mute)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(mute, { mute = it }, enabled = enabled)
+                Text(stringResource(R.string.editor_mute), Modifier.weight(1f))
+                Checkbox(compatible, { compatible = it }, enabled = enabled && mute && packetAvailable)
+                Text(stringResource(R.string.editor_compatible_frames), Modifier.weight(1f))
+            }
+            if (packetMode) Text(stringResource(R.string.editor_packet_mute_help), style = MaterialTheme.typography.bodySmall)
+            Toggle(stringResource(R.string.editor_smooth_level), fields.first && !packetMode, enabled && !packetMode, fields::first)
+            DurationControl(fields, enabled && !packetMode)
+            if (fields.first && valid && !packetMode) Text(stringResource(R.string.editor_effective_edges,
                 effectiveTransition(fields.milliseconds, state.draft!!.selection.length.toDouble())), style = MaterialTheme.typography.bodySmall)
             if (state.gainCheckFailed) Text(stringResource(R.string.editor_gain_check_failed), color = MaterialTheme.colorScheme.error)
             PreviewButton(state, valid) { onPreview(options) }
         } }, confirmButton = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onApply(options.copy(mute = true)) }, enabled = valid,
-                    modifier = Modifier.weight(1.1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
-                    Text(stringResource(R.string.editor_mute), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                }
                 TextButton(onClick = onDismiss, modifier = Modifier.weight(0.8f),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.editor_cancel), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton(onClick = { onApply(options) }, enabled = valid && db != 0f,
+                TextButton(onClick = { onApply(options) }, enabled = valid && (mute || db != 0f),
                     modifier = Modifier.weight(1.1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.editor_gain_apply), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }

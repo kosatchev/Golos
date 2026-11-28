@@ -75,11 +75,11 @@ class TranscriptSearchTest {
         assertEquals(400L to 1500L, transcriptBoundaryAtWord(words, 4, 800, narrowed))
     }
 
-    @Test fun currentWordAndCrossedBoundariesLeaveSelectionUnchanged() {
+    @Test fun currentWordIsUnchangedAndCrossedBoundariesMoveTheValidEdge() {
         val range = PlaybackInterval("file.wav", 2000, 100, 1500)
         assertNull(transcriptBoundaryAtWord(words, 2, 800, range))
-        assertNull(transcriptBoundaryAtWord(words, 1, 800, range.copy(b = 300)))
-        assertNull(transcriptBoundaryAtWord(words, 3, 800, range.copy(a = 1300)))
+        assertEquals(100L to 600L, transcriptBoundaryAtWord(words, 1, 800, range.copy(b = 300)))
+        assertEquals(1000L to 1500L, transcriptBoundaryAtWord(words, 3, 800, range.copy(a = 1300)))
         assertNull(transcriptBoundaryAtWord(words, 100, 800, range))
     }
 

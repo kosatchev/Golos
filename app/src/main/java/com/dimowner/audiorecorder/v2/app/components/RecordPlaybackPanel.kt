@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.getTestWaveformData
-import com.dimowner.audiorecorder.v2.app.home.HomeScreenState
+import com.dimowner.audiorecorder.v2.app.components.PlayerUiState
 import com.dimowner.audiorecorder.v2.app.home.LegacySlider
 import com.dimowner.audiorecorder.v2.app.home.PlayPanel
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
@@ -42,7 +42,7 @@ import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
 @Composable
 internal fun RecordPlaybackPanel(
     modifier: Modifier,
-    uiState: HomeScreenState,
+    uiState: PlayerUiState,
     isBookmarked: Boolean = false,
     onProgressChange: (Float) -> Unit,
     onSeekStart: () -> Unit,
@@ -53,6 +53,7 @@ internal fun RecordPlaybackPanel(
     onPauseClick: () -> Unit,
     onPlaybackSpeedClick: (PlaybackSpeed) -> Unit = {},
     onBookmarkClick: () -> Unit = {},
+    onRepeatClick: () -> Unit = {},
     onPrevClick: () -> Unit = {},
     onNextClick: () -> Unit = {},
     onExpandClick: () -> Unit = {},
@@ -75,8 +76,8 @@ internal fun RecordPlaybackPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBookmarkClick, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(if (isBookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_bordered),
-                    stringResource(R.string.bookmarks), modifier = Modifier.size(24.dp))
+                Icon(painterResource(if (isBookmarked) R.drawable.ic_flag else R.drawable.ic_flag_outline),
+                    stringResource(R.string.file_flag), modifier = Modifier.size(24.dp))
             }
             Text(modifier = Modifier.weight(1f).padding(12.dp), textAlign = TextAlign.Center,
                 text = uiState.time, color = MaterialTheme.colorScheme.onSurface,
@@ -166,6 +167,9 @@ internal fun RecordPlaybackPanel(
                 onStopClick = { onStopClick() },
                 onPauseClick = { onPauseClick() },
                 onPlaybackSpeedClick = onPlaybackSpeedClick,
+                repeat = uiState.playbackInterval?.repeat == true,
+                onRepeat = onRepeatClick,
+                repeatEnabled = uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
             )
             Spacer(modifier = Modifier.weight(1f))
             IconButton(
@@ -192,14 +196,12 @@ fun PlaybackPanelPreview() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp),
-            uiState = HomeScreenState(
+            uiState = PlayerUiState(
                 waveformState = getTestWaveformData(),
                 startTime = "00:00",
                 endTime = "3:42",
                 time = "1:51",
                 recordName = "Test Record Name",
-                recordInfo = "1.5 MB, mp4, 192 kbps, 48 kHz",
-                isStopRecordingButtonAvailable = true,
             ),
             isBookmarked = false,
             onProgressChange = {},

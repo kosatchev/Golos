@@ -37,7 +37,7 @@ class TimedTranscriptTest {
         assertTrue(wordOverlaps(word.copy(endMs = 100), 100, 200))
     }
     @Test fun rejectsUnknownSchemasAndTimesOutsideAudio() {
-        assertThrows(IllegalArgumentException::class.java) { TimedTranscript.decode(document(tokens).copy(version=2).encode()) }
+        assertThrows(IllegalArgumentException::class.java) { TimedTranscript.decode(document(tokens).copy(version=3).encode()) }
         assertThrows(IllegalArgumentException::class.java) { document(listOf(SpeechToken(1,"bad",0,2500))).validated() }
         assertThrows(IllegalArgumentException::class.java) { document(tokens.reversed()).validated() }
         assertThrows(IllegalArgumentException::class.java) { TimedTranscript.decode("{}") }

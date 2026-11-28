@@ -42,4 +42,14 @@ class PlaybackTimeFieldsTest {
         assertNull(parsePlaybackTimeFields(beyondEnd, Long.MAX_VALUE))
         assertEquals(listOf("00", "00", "000"), playbackTimeFields(-1, 300_000))
     }
+    @Test fun thePlayerUsesWholeSecondsWhileTheEditorRetainsMilliseconds() {
+        assertEquals(listOf("01", "23"), playbackTimeFields(83_456, 300_000, false))
+        assertEquals(listOf("01", "02", "03"), playbackTimeFields(3_723_456, 5_000_000, false))
+        assertEquals(83_000L, parsePlaybackTimeFields(listOf("01", "23"), 300_000, false))
+        assertEquals(3_723_000L, parsePlaybackTimeFields(listOf("01", "02", "03"), 5_000_000, false))
+        assertNull(parsePlaybackTimeFields(listOf("00", "60"), 300_000, false))
+        assertNull(parsePlaybackTimeFields(listOf("00", "00", "000"), 300_000, false))
+        assertNull(parsePlaybackTimeFields(listOf("00", "02"), 1500, false))
+    }
+
 }

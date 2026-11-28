@@ -37,12 +37,14 @@ class AppModule {
     @UnstableApi
     @Singleton
     @Provides
-    fun providePlayerContractNew(
+    fun providePlaybackController(
         @ApplicationContext context: Context,
         analyticsTracker: AnalyticsTracker,
-    ): PlayerContractNew.Player {
-        return ExoAudioPlayer(context, analyticsTracker)
-    }
+    ): com.dimowner.audiorecorder.v2.audio.PlaybackController =
+        com.dimowner.audiorecorder.v2.audio.PlaybackController(ExoAudioPlayer(context, analyticsTracker))
+
+    @Provides
+    fun providePlayerContractNew(controller: com.dimowner.audiorecorder.v2.audio.PlaybackController): PlayerContractNew.Player = controller
 
     /**
      * Provides a CoroutineScope scoped to the application's lifetime.

@@ -6,12 +6,15 @@ import kotlin.math.log2
 import kotlin.math.pow
 
 /** Selection times refer to the current working timeline. */
-data class EditorSelection(val duration: Long, val start: Long = 0, val end: Long = duration) {
+data class EditorSelection(val duration: Long, val a: Long? = null, val b: Long? = null) {
     init { require(duration > 0 && start >= 0 && end <= duration && start < end) }
+    val start: Long get() = a ?: 0L
+    val end: Long get() = b ?: duration
+    val hasMarkers: Boolean get() = a != null || b != null
     val length: Long get() = end - start
     val isTrimmed: Boolean get() = start != 0L || end != duration
-    fun withStart(value: Long) = copy(start = value.coerceIn(0, end - 1))
-    fun withEnd(value: Long) = copy(end = value.coerceIn(start + 1, duration))
+    fun withStart(value: Long) = copy(a = value.coerceIn(0, end - 1))
+    fun withEnd(value: Long) = copy(b = value.coerceIn(start + 1, duration))
 }
 
 data class EditorDraft(

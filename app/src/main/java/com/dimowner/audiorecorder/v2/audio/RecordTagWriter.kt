@@ -52,8 +52,8 @@ fun File.writeTags(
  * @receiver The audio file to tag.
  * @param description The description text to store as the COMMENT tag, or empty to remove it.
  */
-fun File.writeCommentTag(description: String) {
-    try {
+fun File.writeCommentTag(description: String): Boolean {
+    return try {
         val audioFile = AudioFileIO.read(this)
         val tag = audioFile.tagOrCreateAndSetDefault
         if (description.isBlank()) {
@@ -63,8 +63,10 @@ fun File.writeCommentTag(description: String) {
         }
         AudioFileIO.write(audioFile)
         Timber.d("Comment tag written successfully for file: $name")
+        true
     } catch (e: Exception) {
         Timber.e(e, "Failed to write comment tag for file: $name")
+        false
     }
 }
 

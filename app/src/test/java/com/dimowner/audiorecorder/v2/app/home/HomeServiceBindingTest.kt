@@ -40,7 +40,7 @@ class HomeServiceBindingTest {
         val store = ViewModelStore()
         try {
             val vm = HomeViewModel(mockk(relaxed = true), mockk(relaxed = true), prefs,
-                mockk<PlayerContractNew.Player>(relaxed = true), audio, mockk(relaxed = true),
+                com.dimowner.audiorecorder.v2.audio.PlaybackController(mockk<PlayerContractNew.Player>(relaxed = true)), audio, mockk(relaxed = true),
                 dispatcher, dispatcher, app)
             store.put("home", vm)
             assertEquals(2, connections.size)

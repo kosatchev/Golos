@@ -85,12 +85,13 @@ class AudioEditService : Service() {
                 withContext(NonCancellable + Dispatchers.IO) {
                     val ids = library.editRecord(id, intent.getLongExtra("at", 0), action, operation, status::finishing,
                         end = if (intent.hasExtra("end")) intent.getLongExtra("end", 0) else null,
-                        splitNames = intent.getStringArrayListExtra("splitNames"), sourceStart = intent.getLongExtra("sourceStart", 0), segments = intent.getStringExtra("segments"))
+                        splitNames = intent.getStringArrayListExtra("splitNames"), sourceStart = intent.getLongExtra("sourceStart", 0), segments = intent.getStringExtra("segments"),
+                        output = intent.getStringExtra("output")?.let { AudioEditOutput.valueOf(it) } ?: AudioEditOutput.AUTO)
                     status.state.update { it.copy(revision = it.revision + 1, completedIds = ids) }
                     LibraryService.request(this@AudioEditService)
                     if (intent.getBooleanExtra("transcribe", false)) {
                         try {
-                            ids.forEach { transcription.enqueue(it) }
+                            ids.forEach { transcription.enqueue(it, force = true) }
                             if (!com.dimowner.audiorecorder.v2.transcription.TranscriptionService.request(this@AudioEditService)) transcription.startFailed()
                             else transcription.watchServiceStart()
                         } catch (error: Exception) {
@@ -117,9 +118,9 @@ class AudioEditService : Service() {
     companion object {
         private const val CHANNEL = "audio_editing"
         private const val CANCEL = "cancel_audio_edit"
-        fun request(context: Context, id: Long, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false) =
+        fun request(context: Context, id: Long, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false, output: AudioEditOutput = AudioEditOutput.AUTO) =
             ContextCompat.startForegroundService(context, Intent(context, AudioEditService::class.java)
-                .putExtra("transcribe", transcribe).putExtra("segments", segments).putExtra("sourceStart", sourceStart).putExtra("id", id).putExtra("at", at).putExtra("edit", action.name)
+                .putExtra("output", output.name).putExtra("transcribe", transcribe).putExtra("segments", segments).putExtra("sourceStart", sourceStart).putExtra("id", id).putExtra("at", at).putExtra("edit", action.name)
                 .apply { if (end != null) putExtra("end", end)
                     if (splitNames != null) putStringArrayListExtra("splitNames", ArrayList(splitNames)) })
     }

@@ -103,19 +103,19 @@ class TranscriptPersistenceTest {
         val doc = timed(); saveTimed(doc); files.ensure(id)
         assertFalse(File(temporary.root, "meeting.txt").exists())
         assertTrue(library.renameRecord(id, "renamed"))
-        assertFalse(File(temporary.root, "meeting.golos.json").exists())
-        assertEquals(doc, TimedTranscript.decode(File(temporary.root,"renamed.golos.json").readText()))
+        assertFalse(File(temporary.root, "meeting.wav.golos").exists())
+        assertEquals(doc, TimedTranscript.decode(File(temporary.root,"renamed.wav.golos").readText()))
         assertEquals(doc, files.readTimed(id))
     }
     @Test fun editedDocumentMovesWithAudioWithoutLosingItsChanges() {
         val doc = timed(); saveTimed(doc); files.ensure(id)
         val edited = doc.copy(text = "Исправлено")
-        File(temporary.root,"meeting.golos.json").writeText(edited.encode())
+        File(temporary.root,"meeting.wav.golos").writeText(edited.encode())
         val target = File(temporary.newFolder("timed-category"), audio.name)
         assertTrue(audio.renameTo(target)); db.recordDao().updateLocation(id,target.path)
         files.ensure(id)
-        assertEquals(edited, TimedTranscript.decode(File(target.parentFile,"meeting.golos.json").readText()))
-        assertFalse(File(temporary.root,"meeting.golos.json").exists())
+        assertEquals(edited, TimedTranscript.decode(File(target.parentFile,"meeting.wav.golos").readText()))
+        assertFalse(File(temporary.root,"meeting.wav.golos").exists())
     }
     @Test fun upgradingToTimedDocumentKeepsAnExistingLegacyTxt() {
         completed(); files.ensure(id)
@@ -128,7 +128,7 @@ class TranscriptPersistenceTest {
     }
     @Test fun unrelatedCanonicalDocumentIsNotOverwritten() {
         val doc=timed(); saveTimed(doc)
-        val unrelated = File(temporary.root,"meeting.golos.json").apply { writeText("user data") }
+        val unrelated = File(temporary.root,"meeting.wav.golos").apply { writeText("user data") }
         assertThrows(TranscriptFileConflict::class.java) { files.ensure(id) }
         assertEquals("user data", unrelated.readText())
     }

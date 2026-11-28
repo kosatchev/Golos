@@ -57,11 +57,11 @@ class LibraryEditsTest {
             sourceHash=hash,alignmentJson=document.encode(),audioDurationMs=3000))
         TranscriptFiles(context,db).ensure(id)
         edits.apply(id,500,AudioEditAction.KEEP_RANGE,end=2500) {}
-        assertNull(db.transcriptDao().get(id))
+        assertNotNull(db.transcriptDao().get(id))
         edits.apply(id,0,AudioEditAction.RESTORE) {}
         assertEquals(document, TranscriptFiles(context,db).readTimed(id))
         val restoredAudio = File(db.recordDao().getRecordById(id)!!.path)
-        assertTrue(File(restoredAudio.parentFile,restoredAudio.nameWithoutExtension + ".golos.json").exists())
+        assertTrue(File(restoredAudio.parentFile,restoredAudio.name + ".golos").exists())
     }
 
     @Test fun crossfadeAndMuteSaveTheSamePcmAsPreviewAndRestoreTheOriginal() {
@@ -123,7 +123,7 @@ class LibraryEditsTest {
         assertArrayEquals(intArrayOf(2, 3, 4, 5), record.amps)
         assertTrue(record.isBookmarked)
         assertEquals("Keep note", record.description)
-        assertNull(db.transcriptDao().get(id))
+        assertNotNull(db.transcriptDao().get(id))
         val trimmed = WaveFile.inspect(File(record.path))!!
         RandomAccessFile(record.path, "r").use { input ->
             input.seek(trimmed.dataOffset)
@@ -155,7 +155,7 @@ class LibraryEditsTest {
         assertTrue(File(a.path).exists()); assertTrue(File(b.path).exists()); assertFalse(source.exists())
         assertArrayEquals(intArrayOf(1,2,3), a.amps); assertArrayEquals(intArrayOf(4,5,6), b.amps)
         assertEquals("Keep note", b.description); assertTrue(a.isBookmarked)
-        assertNull(db.transcriptDao().get(id)); assertFalse(File(temporary.root, "meeting.txt").exists())
+        assertNotNull(db.transcriptDao().get(id)); assertFalse(File(temporary.root, "meeting.txt").exists())
         val origin = db.editDao().origin(id)!!
         assertArrayEquals(bytes, File(origin.audio).readBytes())
         assertEquals("Оригинальный текст", File(origin.text).readText())
@@ -287,7 +287,7 @@ class LibraryEditsTest {
         assertEquals(setOf("original.wav", "original.txt", "metadata.json"), archive.listFiles()!!.map { it.name }.toSet())
         assertEquals(archivedFiles, archive.listFiles()!!.associate { it.name to it.readBytes().toList() })
         assertArrayEquals(bytes, File(origin.audio).readBytes())
-        consumed.forEach { assertFalse("Intermediate working version remains: $it", File(it).exists()) }
+        consumed.filterNot { path -> current.any { it.path == path } }.forEach { assertFalse("Intermediate working version remains: $it", File(it).exists()) }
         assertEquals(current.map { it.path }.toSet(), temporary.root.listFiles()!!.filter { it.isFile && it.extension == "wav" }.map { it.path }.toSet())
         assertTrue(workRoot.listFiles().orEmpty().isEmpty())
         assertTrue(db.editDao().jobs().isEmpty())
@@ -372,7 +372,8 @@ class LibraryEditsTest {
         }) { assertFalse("Cancellation check after commit", committed); operation.check() }
         assertEquals(listOf(id), result)
         assertEquals(1500L, db.recordDao().getRecordById(id)!!.duration)
-        assertFalse(source.exists())
+        assertTrue(source.exists())
+        assertEquals(source.path, db.recordDao().getRecordById(id)!!.path)
         assertTrue(db.editDao().jobs().isEmpty())
     }
 

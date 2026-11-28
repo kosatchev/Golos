@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -123,6 +124,10 @@ fun TopAppBar(
     canResetAB: Boolean = false,
     canEditAudio: Boolean = true,
     hasRecord: Boolean = true,
+    onBookmarksClick: (() -> Unit)? = null,
+    onAddBookmarkClick: (() -> Unit)? = null,
+    canAddBookmark: Boolean = true,
+    fileFlagged: Boolean = false,
 ) {
     val expanded = remember { mutableStateOf(false) }
 
@@ -149,10 +154,12 @@ fun TopAppBar(
             }
         }
         Text(
-            modifier = Modifier
-                .wrapContentSize()
-                .align(Alignment.Center),
-            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(
+                start = if (showEditAudioButton) 64.dp else 8.dp,
+                end = if (showMenuButton) 64.dp + (if (canResetAB) 48.dp else 0.dp) +
+                    (if (hasRecord && onBookmarksClick != null) 48.dp else 0.dp) +
+                    (if (hasRecord && onAddBookmarkClick != null) 48.dp else 0.dp) else 8.dp).fillMaxWidth(),
+            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
             text = stringResource(id = R.string.app_name),
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 24.sp,
@@ -172,11 +179,17 @@ fun TopAppBar(
                             modifier = Modifier.size(24.dp))
                     }
                 }
+                if (hasRecord && onAddBookmarkClick != null) IconButton(onClick = onAddBookmarkClick, enabled = canAddBookmark) {
+                    Icon(painterResource(R.drawable.ic_bookmark_add), stringResource(R.string.bookmarks_add), modifier = Modifier.size(24.dp))
+                }
+                if (hasRecord && onBookmarksClick != null) IconButton(onClick = onBookmarksClick) {
+                    Icon(painterResource(R.drawable.ic_bookmark_list), stringResource(R.string.bookmarks_title), modifier = Modifier.size(24.dp))
+                }
                 Box(
                     modifier = Modifier
                 ) {
                     RecordsDropDownMenu(
-                        items = remember(canSaveAs, hasRecord) { getHomeDroDownMenuItems().filter {
+                        items = remember(canSaveAs, hasRecord, fileFlagged) { getHomeDroDownMenuItems(fileFlagged).filter {
                             it.id == HomeDropDownMenuItemId.IMPORT || hasRecord &&
                                 (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs)
                         } },
@@ -227,6 +240,7 @@ fun PlayPanel(
     onPlaybackSpeedClick: (PlaybackSpeed) -> Unit,
     repeat: Boolean = false,
     onRepeat: (() -> Unit)? = null,
+    repeatEnabled: Boolean = true,
 ) {
     // The menu keeps its slot even while hidden, so nothing around it shifts.
     val speedMenuAlpha by animateFloatAsState(
@@ -240,9 +254,12 @@ fun PlayPanel(
         horizontalArrangement = Arrangement.Center
     ) {
         Box(Modifier.width(SPEED_MENU_WIDTH + SPEED_MENU_GAP), contentAlignment = Alignment.Center) {
-            if (onRepeat != null && showStop) {
-                com.dimowner.audiorecorder.v2.app.components.RepeatToggleButton(checked = repeat, onCheckedChange = { onRepeat() }) {
-                    Icon(Icons.Default.Repeat, stringResource(R.string.player_repeat))
+            if (onRepeat != null) {
+                IconToggleButton(checked = repeat, onCheckedChange = { onRepeat() }, enabled = repeatEnabled,
+                    modifier = Modifier.size(PLAY_BUTTON_SIZE)
+                        .background(if (repeat && repeatEnabled) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape),
+                    colors = IconButtonDefaults.iconToggleButtonColors(checkedContentColor = MaterialTheme.colorScheme.onPrimary)) {
+                    Icon(Icons.Default.Repeat, stringResource(R.string.player_repeat), Modifier.size(24.dp))
                 }
             }
         }
@@ -721,6 +738,7 @@ fun TimePanel(
     onRenameClick: () -> Unit,
     onDescriptionClick: () -> Unit,
     onProgressChange: (Float) -> Unit,
+    counter: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -728,7 +746,7 @@ fun TimePanel(
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
+        if (counter != null) counter() else Text(
             modifier = Modifier
                 .wrapContentSize(),
             textAlign = TextAlign.Center,

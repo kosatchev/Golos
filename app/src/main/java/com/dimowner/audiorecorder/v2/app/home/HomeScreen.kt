@@ -75,6 +75,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import com.dimowner.audiorecorder.R
+import com.dimowner.audiorecorder.v2.transcription.*
 import com.dimowner.audiorecorder.util.TimeUtils
 import com.dimowner.audiorecorder.v2.app.ComposableLifecycle
 import com.dimowner.audiorecorder.v2.app.DeleteDialog
@@ -96,6 +97,7 @@ import com.dimowner.audiorecorder.v2.app.getTestWaveformData
 import com.dimowner.audiorecorder.v2.app.lostrecords.LostRecordsDialog
 import com.dimowner.audiorecorder.v2.data.model.Record
 import com.google.gson.Gson
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -110,8 +112,10 @@ internal fun HomeScreen(
     uiState: HomeScreenState,
     event: SharedFlow<HomeScreenEvent?>,
     onAction: (HomeScreenAction) -> Unit,
-    showAudioEditorScreen: (String, Long) -> Unit = { _, _ -> },
+    showAudioEditorScreen: (com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession) -> Unit = {},
     transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionViewModel? = null,
+    initialTranscriptInteraction: TranscriptInteractionSnapshot = TranscriptInteractionSnapshot(),
+    onTranscriptState: (Long, TranscriptInteractionSnapshot) -> Unit = { _, _ -> },
 ) {
 
     ComposableLifecycle { _, lifecycleEvent ->
@@ -127,8 +131,37 @@ internal fun HomeScreen(
             else -> {}
         }
     }
+    val transcriptInteraction = rememberTranscriptInteractionState(uiState.recordId, initialTranscriptInteraction)
+    LaunchedEffect(uiState.recordId, transcriptInteraction) {
+        if (uiState.recordId >= 0) androidx.compose.runtime.snapshotFlow { transcriptInteraction.snapshot() }
+            .collect { onTranscriptState(uiState.recordId, it) }
+    }
+    fun editAudio() {
+        val bounds = uiState.playbackInterval?.takeIf { it.path == uiState.recordPath }
+        showAudioEditorScreen(com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession(
+            uiState.recordId, uiState.recordPath, uiState.waveformState.durationMills, uiState.waveformState.progressMills,
+            bounds?.a, bounds?.b, bounds?.repeat == true, uiState.playbackZoom, uiState.playbackSpeed, transcriptInteraction.snapshot()))
+    }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val bookmarksVm = if (androidx.compose.ui.platform.LocalInspectionMode.current) null else
+        androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<BookmarksViewModel>()
+    val bookmarkUi = rememberBookmarkUiState("${uiState.recordId}:${uiState.recordPath}")
+    val bookmarkState = bookmarksVm?.state?.takeIf { it.recordId == uiState.recordId } ?: BookmarksState()
+    LaunchedEffect(uiState.recordId, uiState.recordPath) { bookmarksVm?.load(uiState.recordId) }
+    LaunchedEffect(bookmarkState.error, bookmarkState.recordId) {
+        if (bookmarkState.error.isNotEmpty()) snackbarHostState.showSnackbar(bookmarkState.error)
+    }
+    val openBookmark: (AudioBookmark?, Boolean) -> Unit = { bookmark, edit ->
+        onAction(HomeScreenAction.OnPauseClick)
+        if (bookmark == null) bookmarkUi.listOpen = true
+        else if (edit) bookmarkUi.edit(bookmark)
+        else onAction(HomeScreenAction.SeekToTime(bookmark.timeMs))
+    }
+    if (uiState.waveformState.durationMills > 0 && bookmarksVm != null) BookmarkDialogs(bookmarkUi, bookmarkState,
+        uiState.waveformState.durationMills, uiState.waveformState.progressMills,
+        onSeek = { onAction(HomeScreenAction.SeekToTime(it)) }, onPause = { onAction(HomeScreenAction.OnPauseClick) },
+        onSave = bookmarksVm::save, onDelete = bookmarksVm::delete, onRetry = { bookmarksVm.load(uiState.recordId) })
 
     val transcribeAfterSave = remember { mutableStateOf(false) }
     val showRenameDialog = remember { mutableStateOf(false) }
@@ -292,11 +325,12 @@ internal fun HomeScreen(
         TopAppBar(
             canSaveAs = !externalMode && !com.dimowner.audiorecorder.v2.transcription.isSharedRecording(uiState.recordPath,
                 com.dimowner.audiorecorder.v2.transcription.privateRecordingDirectories(LocalContext.current)),
-            onEditAudioClick = { showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills) },
+            onEditAudioClick = { editAudio() },
             onHomeMenuItemClick = {
                 when (it) {
                     HomeDropDownMenuItemId.IMPORT -> launcher.launch("audio/*")
-                    HomeDropDownMenuItemId.EDIT_AUDIO -> showAudioEditorScreen(uiState.recordPath, uiState.waveformState.progressMills)
+                    HomeDropDownMenuItemId.EDIT_AUDIO -> editAudio()
+                    HomeDropDownMenuItemId.FLAG_FILE -> onAction(HomeScreenAction.ToggleFileFlag)
                     HomeDropDownMenuItemId.RESET_AB -> onAction(HomeScreenAction.ResetPlaybackMarkers)
                     HomeDropDownMenuItemId.SHARE -> {
                         onAction(HomeScreenAction.ShareActiveRecord)
@@ -327,8 +361,12 @@ internal fun HomeScreen(
                     }
                 }
             },
+            onBookmarksClick = { onAction(HomeScreenAction.OnPauseClick); bookmarkUi.listOpen = true },
+            onAddBookmarkClick = { bookmarksVm?.add(uiState.waveformState.progressMills.coerceIn(0, uiState.waveformState.durationMills)) },
+            canAddBookmark = bookmarkState.ready && !bookmarkState.busy,
+            fileFlagged = uiState.isBookmarked,
             canResetAB = uiState.playbackInterval?.hasMarkers == true,
-            canEditAudio = !uiState.isShowRecordProcessing && uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
+            canEditAudio = uiState.recordId >= 0 && !uiState.isShowLoadingProgress && !uiState.isSavingRecording && !uiState.isShowRecordProcessing && uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
             hasRecord = uiState.isShowWaveform && uiState.recordPath.isNotEmpty(),
             showEditAudioButton = !uiState.isRecording(),
             showMenuButton = !uiState.isRecording()
@@ -372,7 +410,7 @@ internal fun HomeScreen(
                 //Show nothing because of progress takes very short period of time
             } else if (uiState.isShowWaveform) {
                 if (!uiState.isRecording() && uiState.waveformState.durationMills > 0) {
-                    PlaybackWaveform(uiState, waveformHeight, onAction)
+                    PlaybackWaveform(uiState, waveformHeight, onAction, if (bookmarkState.ready) bookmarkState.bookmarks else emptyList(), openBookmark)
                 } else {
                 WaveformComposeView(
                     modifier = Modifier
@@ -402,7 +440,8 @@ internal fun HomeScreen(
                         onSeekProgress = { onAction(HomeScreenAction.OnSeekProgress(it)) },
                         onSeekEnd = { onAction(HomeScreenAction.OnSeekEnd(it)) },
                         onPause = { onAction(HomeScreenAction.OnPauseClick) },
-                        onSelectRange = { a, b -> onAction(HomeScreenAction.SelectPlaybackRange(uiState.recordPath, a, b)) })
+                        onSelectRange = { a, b -> onAction(HomeScreenAction.SelectPlaybackRange(uiState.recordPath, a, b)) },
+                        interactionState = transcriptInteraction)
                     com.dimowner.audiorecorder.v2.app.components.PlaybackControls(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                         isPlaying = uiState.showPause,
@@ -440,12 +479,21 @@ internal fun HomeScreen(
             onRenameClick = { showRenameDialog.value = true },
             onDescriptionClick = { onAction(HomeScreenAction.ShowDescriptionDialog) },
             onProgressChange = { onAction(HomeScreenAction.OnProgressBarStateChange(it)) },
+            counter = if (!uiState.isRecording() && uiState.waveformState.durationMills > 0) ({
+                EditablePlaybackTime(uiState.waveformState.progressMills, uiState.waveformState.durationMills,
+                    enabled = uiState.isShowWaveform, source = uiState.recordPath,
+                    onSeek = { onAction(HomeScreenAction.SeekToTime(it)) }, showMillis = false,
+                    onEditingChanged = { if (it) onAction(HomeScreenAction.OnPauseClick) })
+            }) else null,
         )
     }
     val bottomBar: @Composable () -> Unit = {
         BottomBar(
             onSettingsClick = { showSettingsScreen() },
-            onRecordsListClick = { showRecordsScreen() },
+            onRecordsListClick = {
+                onTranscriptState(uiState.recordId, transcriptInteraction.snapshot())
+                showRecordsScreen()
+            },
             onStartRecordingClick = handleRecordButtonClick,
             onPauseRecordingClick = { onAction(HomeScreenAction.OnPauseRecordingClick) },
             onResumeRecordingClick = { onAction(HomeScreenAction.OnResumeRecordingClick) },
@@ -630,8 +678,10 @@ internal fun HomeScreen(
                             //Do nothing, onDontAskAgain triggers, it will dismiss the dialog
                         },
                         onDontAskAgain = { dontAskAgain ->
-                            onAction(HomeScreenAction.DismissRenameAfterRecordingDialog(dontAskAgain))
+                            onAction(HomeScreenAction.SetRenameAfterRecordingPreference(dontAskAgain))
                         },
+                        onDeleteClick = { onAction(HomeScreenAction.DiscardNewRecording) },
+                        busy = uiState.isSavingRecording,
                         showDontAskAgain = true
                     )
                 }

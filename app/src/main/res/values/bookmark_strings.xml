@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="bookmarks_add">New bookmark</string>
+    <string name="bookmarks_empty">There are no bookmarks in this recording yet.</string>
+    <string name="bookmark_number_time">№%1$d · %2$s</string>
+    <string name="bookmark_no_comment">No comment</string>
+    <string name="bookmark_edit">Edit bookmark</string>
+    <string name="bookmark_time">Time · mm:ss.SSS or hh:mm:ss.SSS</string>
+    <string name="bookmark_comment">Comment</string>
+    <string name="bookmarks_failed">Could not save or open bookmarks. Check access to the audio and its document.</string>
+    <string name="bookmarks_retry">Retry</string>
+</resources>

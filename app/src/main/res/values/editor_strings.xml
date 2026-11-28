@@ -42,7 +42,7 @@
     <string name="editor_gain_clipping">The level exceeds the limit: audio will be clipped and may sound distorted.</string>
     <string name="editor_gain_apply">Apply</string>
     <string name="editor_save_working">Save the working track (%1$s)? The original audio and transcript will be kept for restoration.</string>
-    <string name="editor_pcm_output">The result will be saved as WAV without lossy re-encoding.</string>
+    <string name="editor_pcm_output">Processing requires encoding. Save as WAV or re-encode in the original format?</string>
     <string name="editor_transition_ms">Transition duration, ms</string>
     <string name="editor_transition_invalid">Enter 1 to 1000 ms.</string>
     <string name="editor_smooth_level">Smooth level transition</string>
@@ -57,4 +57,9 @@
     <string name="editor_result_duration">Result duration: %1$s</string>
     <string name="editor_delete_apply">Delete</string>
     <string name="editor_trim_apply">Trim</string>
+    <string name="editor_compatible_frames">Compatible frames</string>
+    <string name="editor_packet_mute_help">Replace the selection with silence frames. Other audio is copied without re-encoding. Boundaries align to audio frames.</string>
+    <string name="editor_output_wav">Save as WAV</string>
+    <string name="editor_output_original">Re-encode in the original format (%1$s)</string>
+    <string name="editor_encoder_unavailable">An encoder for the original format is unavailable on this device.</string>
 </resources>

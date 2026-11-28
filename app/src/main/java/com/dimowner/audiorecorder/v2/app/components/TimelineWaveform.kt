@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dimowner.audiorecorder.R
+import com.dimowner.audiorecorder.v2.transcription.AudioBookmark
 import com.dimowner.audiorecorder.v2.editing.*
 import com.dimowner.audiorecorder.v2.app.home.formatPlaybackPosition
 import kotlin.math.abs
@@ -56,17 +57,20 @@ internal data class TimelineWaveformState(
     val sourceDuration: Long, val duration: Long, val position: Long, val zoomLevel: Float,
     val start: Long?, val end: Long?, val waveform: CachedWaveform?, val segments: List<AudioSegment>,
     val splitPosition: Long? = null, val shadeSelection: Boolean = false,
+    val bookmarks: List<AudioBookmark> = emptyList(),
 )
 
 @Composable
 internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, height: Dp,
     onSeek: (Long) -> Unit, onStart: (Long) -> Unit, onEnd: (Long) -> Unit,
     onViewport: (Long, Float) -> Unit,
-    onSelectionGestureStart: () -> Unit = {}, onSelectionGestureEnd: () -> Unit = {}, onScrubStart: () -> Unit = {}, onScrubEnd: (Long) -> Unit = {}, onTap: (Long, Boolean) -> Unit = { time, _ -> onSeek(time) }) {
+    onSelectionGestureStart: () -> Unit = {}, onSelectionGestureEnd: () -> Unit = {}, onScrubStart: () -> Unit = {}, onScrubEnd: (Long) -> Unit = {}, onTap: (Long, Boolean) -> Unit = { time, _ -> onSeek(time) },
+    onBookmark: (AudioBookmark?, Boolean) -> Unit = { _, _ -> }) {
     val duration = state.duration
     val selectionStart = state.start ?: 0L
     val selectionEnd = state.end ?: duration
     val latest by rememberUpdatedState(state)
+    val bookmarkAction by rememberUpdatedState(onBookmark)
     val span = waveformViewportDuration(duration, state.zoomLevel)
     val waveformColor = MaterialTheme.colorScheme.primary
     val startColor = MaterialTheme.colorScheme.primary
@@ -75,6 +79,10 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
     val endLabel = MaterialTheme.colorScheme.onTertiary
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val gridColor = MaterialTheme.colorScheme.secondary
+    val bookmarkColor = MaterialTheme.colorScheme.tertiaryContainer
+    val bookmarkLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
+    val bookmarkDescription = stringResource(R.string.bookmarks_title)
+    val bookmarkPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
     val cutColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     val cursorColor = colorResource(R.color.md_yellow_A700)
     val density = LocalDensity.current
@@ -101,7 +109,9 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
                     CustomAccessibilityAction(zoomOut) {
                         val view = transformWaveformViewport(duration, latest.position.toDouble(), latest.zoomLevel, 0.5f, 0.5f, 0f)
                         onViewport(view.position.roundToLong(), view.zoomLevel); true
-                    })
+                    }) + if (state.bookmarks.isNotEmpty()) listOf(CustomAccessibilityAction(bookmarkDescription) {
+                        bookmarkAction(null, false); true
+                    }) else emptyList()
             }
         }
         .pointerInput(enabled, duration) {
@@ -114,10 +124,15 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
                 var view = WaveformViewport(initial.position.toDouble(), initial.zoomLevel)
                 val initialSpan = waveformViewportDuration(duration, view.zoomLevel)
                 val left = view.position - initialSpan / 2
+                val marker = if (down.position.y in 26.dp.toPx()..56.dp.toPx())
+                    bookmarkMarkers(initial.bookmarks, initial.position.toDouble(), initialSpan, size.width.toFloat(), 42.dp.toPx())
+                        .minByOrNull { abs(it.x - down.position.x) }?.takeIf { abs(it.x - down.position.x) <= 24.dp.toPx() }
+                    else null
                 val startX = (rangeStart - left) / initialSpan * size.width
                 val endX = (rangeEnd - left) / initialSpan * size.width
                 val radius = 24.dp.toPx()
                 val target = when {
+                    marker != null -> 0
                     initial.start != null && abs(down.position.x - startX) <= radius &&
                         (initial.end == null || abs(down.position.x - startX) <= abs(down.position.x - endX)) -> 1
                     initial.end != null && abs(down.position.x - endX) <= radius -> 2
@@ -178,7 +193,9 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
                     }
                 } while (event.changes.any { it.pressed })
                 if (!cancelled && !dragging && !multiple) {
-                    onTap((initial.position - initialSpan / 2 + down.position.x / size.width * initialSpan).roundToLong(), down.position.x < size.width / 2)
+                    if (marker != null) bookmarkAction(marker.bookmark,
+                        android.os.SystemClock.uptimeMillis() - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis)
+                    else onTap((initial.position - initialSpan / 2 + down.position.x / size.width * initialSpan).roundToLong(), down.position.x < size.width / 2)
                 }
                 } finally {
                     if (dragging && target != 0) onSelectionGestureEnd()
@@ -252,6 +269,21 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
             drawIntoCanvas { it.nativeCanvas.drawText("✂", at, size.height - 4.dp.toPx(), paint) }
         }
         drawLine(cursorColor, Offset(size.width / 2, 26.dp.toPx()), Offset(size.width / 2, size.height - 8.dp.toPx()), 2.dp.toPx())
+        bookmarkPaint.textSize = 12.sp.toPx()
+        bookmarkPaint.textAlign = Paint.Align.CENTER
+        for (marker in bookmarkMarkers(state.bookmarks, state.position.toDouble(), span, size.width, 42.dp.toPx())) {
+            val width = maxOf(24.dp.toPx(), bookmarkPaint.measureText(marker.label) + 12.dp.toPx()).coerceAtMost(size.width)
+            val tagLeft = (marker.x - width / 2).coerceIn(0f, (size.width - width).coerceAtLeast(0f))
+            drawLine(bookmarkColor, Offset(marker.x, 52.dp.toPx()), Offset(marker.x, size.height - 32.dp.toPx()), 1.dp.toPx())
+            drawIntoCanvas {
+                bookmarkPaint.color = bookmarkColor.toArgb()
+                it.nativeCanvas.drawRoundRect(tagLeft, 28.dp.toPx(), tagLeft + width, 52.dp.toPx(), 4.dp.toPx(), 4.dp.toPx(), bookmarkPaint)
+                bookmarkPaint.color = bookmarkLabelColor.toArgb()
+                val metrics = bookmarkPaint.fontMetrics
+                it.nativeCanvas.drawText(marker.label, tagLeft + width / 2,
+                    40.dp.toPx() - (metrics.ascent + metrics.descent) / 2, bookmarkPaint)
+            }
+        }
         if (state.start != null) drawTimelineBoundary(startX, startColor, startLabel, "A")
         if (state.end != null) drawTimelineBoundary(endX, endColor, endLabel, "B")
         drawCircle(cursorColor, 5.dp.toPx(), Offset(size.width / 2, 31.dp.toPx()))

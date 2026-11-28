@@ -25,6 +25,8 @@ import androidx.navigation.navArgument
 import com.dimowner.audiorecorder.v2.app.deleted.DeletedRecordsScreen
 import com.dimowner.audiorecorder.v2.app.deleted.DeletedRecordsViewModel
 import com.dimowner.audiorecorder.v2.app.home.HomeScreen
+import com.dimowner.audiorecorder.v2.app.home.onPlaybackAction
+import com.dimowner.audiorecorder.v2.app.home.toPlayerUiState
 import com.dimowner.audiorecorder.v2.app.home.HomeViewModel
 import com.dimowner.audiorecorder.v2.app.isDescriptionFileWriteSupported
 import com.dimowner.audiorecorder.v2.app.info.AssetParamType
@@ -80,6 +82,9 @@ fun RecorderNavigationGraph(
     onCheckNotificationPermission: () -> Unit = {},
 ) {
     val navController = rememberNavController()
+    val playerTranscript = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<android.os.Bundle?>(null)
+    }
     NavHost(
         navController = navController,
         startDestination = if (isFirstRun) Routes.WELCOME_SCREEN else Routes.HOME_SCREEN,
@@ -96,6 +101,9 @@ fun RecorderNavigationGraph(
                 androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             HomeScreen(
                 transcription = transcriptVm,
+                initialTranscriptInteraction = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot.fromBundle(
+                    playerTranscript.value?.takeIf { it.getLong("recordId", -1) == homeViewModel.state.value.recordId }),
+                onTranscriptState = { id, text -> playerTranscript.value = text.toBundle().apply { putLong("recordId", id) } },
                 showRecordsScreen = { navController.navigateFrom(entry, Routes.RECORDS_SCREEN) },
                 showSettingsScreen = { navController.navigateFrom(entry, Routes.SETTINGS_SCREEN) },
                 showRecordInfoScreen = { json ->
@@ -108,20 +116,25 @@ fun RecorderNavigationGraph(
                 uiState = homeViewModel.state.value,
                 event = homeViewModel.event,
                 onAction = { homeViewModel.onAction(it) },
-                showAudioEditorScreen = { path, position ->
+                showAudioEditorScreen = { session ->
                     if (entry.isResumed()) {
                         homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)
                         navController.navigateFrom(entry,
-                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(path)}&position=$position")
+                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(session.path)}&position=${session.position}&recordId=${session.recordId}")
+                        navController.currentBackStackEntry?.savedStateHandle?.set(
+                            com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY, session.toBundle())
                     }
                 },
             )
         }
-        composable("${Routes.AUDIO_EDITOR_SCREEN}?path={path}&position={position}", arguments = listOf(
+        composable("${Routes.AUDIO_EDITOR_SCREEN}?path={path}&position={position}&recordId={recordId}", arguments = listOf(
             navArgument("path") { type = NavType.StringType },
             navArgument("position") { type = NavType.LongType; defaultValue = 0L },
+            navArgument("recordId") { type = NavType.LongType; defaultValue = -1L },
         )) { entry ->
             com.dimowner.audiorecorder.v2.app.editor.AudioEditorRoute(
+                initialSession = com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.fromBundle(
+                    entry.savedStateHandle.get<android.os.Bundle>(com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY)),
                 onBack = { position ->
                     if (entry.isResumed()) {
                         if (navController.previousBackStackEntry?.destination?.route == Routes.HOME_SCREEN ||
@@ -155,13 +168,23 @@ fun RecorderNavigationGraph(
                 onAction = {
                     recordsViewModel.onAction(it)
                 },
-                uiHomeState = homeViewModel.state.value,
-                onHomeAction = { homeViewModel.onAction(it) },
-                showAudioEditorScreen = { path, position ->
+                playerState = homeViewModel.state.value.toPlayerUiState(),
+                onPlayerAction = { homeViewModel.onPlaybackAction(it) },
+                showAudioEditorScreen = { recordId, path, position, duration ->
                     if (entry.isResumed()) {
+                        val player = homeViewModel.state.value
+                        val sameRecord = player.recordId == recordId
+                        val bounds = player.playbackInterval?.takeIf { sameRecord }
+                        val text = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot.fromBundle(
+                            playerTranscript.value?.takeIf { sameRecord && it.getLong("recordId", -1) == recordId })
+                        val session = com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession(recordId, path, duration, position,
+                            bounds?.a, bounds?.b, bounds?.repeat == true, if (sameRecord) player.playbackZoom else 0f,
+                            if (sameRecord) player.playbackSpeed else com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed.NORMAL, text)
                         homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)
                         navController.navigateFrom(entry,
-                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(path)}&position=$position")
+                            "${Routes.AUDIO_EDITOR_SCREEN}?path=${android.net.Uri.encode(path)}&position=$position&recordId=$recordId")
+                        navController.currentBackStackEntry?.savedStateHandle?.set(
+                            com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY, session.toBundle())
                     }
                 },
             )

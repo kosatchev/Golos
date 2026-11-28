@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.IBinder
-import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -17,8 +16,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
-import java.util.UUID
 import javax.inject.Inject
 
 /** Copy temporary share grants while a visible foreground operation owns their lifetime. */
@@ -26,6 +23,11 @@ import javax.inject.Inject
 class AudioImportService : Service() {
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var transcription: TranscriptionRepository
+    @Inject lateinit var importer: AudioImporter
+    @Inject lateinit var status: AudioImportStatus
+    @Inject lateinit var prefs: com.dimowner.audiorecorder.v2.data.PrefsV2
+    @Inject lateinit var records: com.dimowner.audiorecorder.v2.data.RecordsDataSource
+    @Inject lateinit var player: com.dimowner.audiorecorder.v2.audio.PlaybackController
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutex = Mutex()
     private var pending = 0
@@ -44,7 +46,9 @@ class AudioImportService : Service() {
         @Suppress("DEPRECATION")
         val uris = intent?.getParcelableArrayListExtra<Uri>(STREAMS).orEmpty()
         val destination = library.snapshot.value
+        val openAfter = intent?.getBooleanExtra(OPEN_AFTER, false) == true
         pending++
+        status.begin()
         scope.launch {
             try {
                 mutex.withLock {
@@ -52,15 +56,25 @@ class AudioImportService : Service() {
                         var imported = false
                         try {
                             withContext(Dispatchers.IO) {
-                                val id = importOne(uri, destination)
+                                val id = importer.import(uri, destination, openAfter)
                                 imported = true
-                                transcription.enqueue(id)
+                                if (openAfter) {
+                                    player.stop()
+                                    prefs.activeRecordId = id
+                                    records.getRecord(id)?.let { record ->
+                                        if (!isDocumentPath(record.path)) com.dimowner.audiorecorder.app.DecodeService.startNotificationV2(
+                                            this@AudioImportService, id, record.path, record.durationMills)
+                                    }
+                                    status.opened(id)
+                                } else transcription.enqueue(id)
                             }
-                            if (!TranscriptionService.request(this@AudioImportService)) {
-                                withContext(Dispatchers.IO) { transcription.startFailed() }
-                                throw IllegalStateException("Transcription foreground start refused")
+                            if (!openAfter) {
+                                if (!TranscriptionService.request(this@AudioImportService)) {
+                                    withContext(Dispatchers.IO) { transcription.startFailed() }
+                                    throw IllegalStateException("Transcription foreground start refused")
+                                }
+                                transcription.watchServiceStart()
                             }
-                            transcription.watchServiceStart()
                             Toast.makeText(this@AudioImportService, R.string.import_done, Toast.LENGTH_LONG).show()
                         } catch (cancel: CancellationException) { throw cancel
                         } catch (error: Exception) {
@@ -71,37 +85,11 @@ class AudioImportService : Service() {
                 }
             } finally {
                 pending--
+                status.finish()
                 if (pending == 0) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
             }
         }
         return START_NOT_STICKY
-    }
-
-    private suspend fun importOne(uri: Uri, destination: LibrarySnapshot): Long {
-        require(uri.scheme == "content")
-        val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) else null
-        } ?: throw java.io.IOException("Missing audio name")
-        require(SafStorage.supported(displayName)) { "Unsupported audio format" }
-        val directory = File(filesDir, LibraryRepository.IMPORT_DIRECTORY)
-        check(directory.isDirectory || directory.mkdirs())
-        val name = File(displayName.replace('\\', '/')).name
-        val file = File(directory, "${name.substringBeforeLast('.').take(100)} (${UUID.randomUUID()}).${name.substringAfterLast('.').lowercase(java.util.Locale.ROOT)}")
-        var registered = false
-        try {
-            contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { output ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    output.write(buffer, 0, count)
-                }
-                output.fd.sync()
-            } }
-            val metadata = SafStorage(this).metadata(LibraryDocument(file.absolutePath, file.name, "", file.length(), file.lastModified()))
-            return library.importAudio(file, metadata, destination) { registered = true }
-        } finally { if (!registered) file.delete() }
     }
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
@@ -110,8 +98,10 @@ class AudioImportService : Service() {
     companion object {
         private const val CHANNEL = "audio_import"
         private const val STREAMS = "import_streams"
-        fun request(context: Context, uris: ArrayList<Uri>) {
-            val intent = Intent(context, AudioImportService::class.java).putParcelableArrayListExtra(STREAMS, uris)
+        private const val OPEN_AFTER = "open_after_import"
+        fun request(context: Context, uris: ArrayList<Uri>, openAfter: Boolean = false) {
+            require(uris.isNotEmpty())
+            val intent = Intent(context, AudioImportService::class.java).putParcelableArrayListExtra(STREAMS, uris).putExtra(OPEN_AFTER, openAfter)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.clipData = android.content.ClipData.newRawUri("audio", uris.first()).apply {
                 uris.drop(1).forEach { addItem(android.content.ClipData.Item(it)) }

@@ -27,6 +27,8 @@ import com.dimowner.audiorecorder.v2.library.LibraryEntry
 import com.dimowner.audiorecorder.v2.transcription.Transcript
 import com.dimowner.audiorecorder.v2.transcription.TranscriptToken
 import com.dimowner.audiorecorder.v2.transcription.TranscriptDao
+import com.dimowner.audiorecorder.v2.transcription.BookmarkRow
+import com.dimowner.audiorecorder.v2.transcription.BookmarkDao
 import com.dimowner.audiorecorder.v2.editing.EditOrigin
 import com.dimowner.audiorecorder.v2.editing.EditJob
 import com.dimowner.audiorecorder.v2.editing.EditDao
@@ -96,12 +98,22 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
-@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, EditOrigin::class, EditJob::class], version = 7, exportSchema = false)
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS audio_bookmarks (
+            recordId INTEGER NOT NULL, id TEXT NOT NULL, timeMs INTEGER NOT NULL, comment TEXT NOT NULL,
+            PRIMARY KEY(recordId, id),
+            FOREIGN KEY(recordId) REFERENCES records(id) ON UPDATE NO ACTION ON DELETE CASCADE)""")
+    }
+}
+
+@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, BookmarkRow::class, EditOrigin::class, EditJob::class], version = 8, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun recordDao(): RecordDao
     abstract fun libraryDao(): LibraryDao
     abstract fun transcriptDao(): TranscriptDao
+    abstract fun bookmarkDao(): BookmarkDao
     abstract fun editDao(): EditDao
 
     companion object {
@@ -115,7 +127,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                 INSTANCE = instance
                 instance

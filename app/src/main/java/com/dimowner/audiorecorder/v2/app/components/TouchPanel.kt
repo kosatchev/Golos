@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dimowner.audiorecorder.util.equalsDelta
-import com.dimowner.audiorecorder.v2.app.home.HomeScreenState
+import com.dimowner.audiorecorder.v2.app.components.PlayerUiState
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -37,7 +37,7 @@ private const val PLAY_PANEL_HEIGHT_DP = 300
 @Composable
 fun TouchPanel(
     showRecordPlaybackPanel: Boolean,
-    uiHomeState: HomeScreenState,
+    playerState: PlayerUiState,
     isBookmarked: Boolean = false,
     onProgressChange: (Float) -> Unit,
     onSeekStart: () -> Unit,
@@ -48,6 +48,7 @@ fun TouchPanel(
     onPauseClick: () -> Unit,
     onPlaybackSpeedClick: (PlaybackSpeed) -> Unit = {},
     onBookmarkClick: () -> Unit = {},
+    onRepeatClick: () -> Unit = {},
     onPrevClick: () -> Unit = {},
     onNextClick: () -> Unit = {},
     onExpandClick: () -> Unit = {},
@@ -155,7 +156,7 @@ fun TouchPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight(),
-                uiState = uiHomeState,
+                uiState = playerState,
                 isBookmarked = isBookmarked,
                 onProgressChange = onProgressChange,
                 onSeekStart = onSeekStart,
@@ -166,6 +167,7 @@ fun TouchPanel(
                 onPauseClick = onPauseClick,
                 onPlaybackSpeedClick = onPlaybackSpeedClick,
                 onBookmarkClick = onBookmarkClick,
+                onRepeatClick = onRepeatClick,
                 onPrevClick = onPrevClick,
                 onNextClick = onNextClick,
                 onExpandClick = onExpandClick,
