@@ -6,8 +6,6 @@
 	<string name="setup">الإعداد</string>
 	<string name="welcome_1">مرحباً بك في تطبيق بسيط وسريع</string>
     <string name="rate_app">قيِّم التطبيق</string>
-	<string name="store_records_public">حفظ التسجيلات في مجلد عام</string>
-	<string name="record_in_stereo">التسجيل بنظام ستيريو</string>
 
 	<string name="dynamic_theme_colors">ألوان السمة الديناميكية</string>
 	<string name="dark_theme">السمة الداكنة</string>
@@ -80,8 +78,6 @@
     <string name="delete_all2">حذف الكل</string>
     <string name="delete_all3">إفراغ سلة المهملات</string>
 	<string name="records_were_removed">لم يتم العثور على بعض ملفات التسجيلات في مجلد التسجيلات. ربما تم حذفها أو نقلها.</string>
-	<string name="title_file_is_not_available">لا يمكن الوصول إلى ملف التسجيل!</string>
-	<string name="details_file_is_not_available">للأسف، لم يعد بإمكان التطبيق الوصول إلى وحدة التخزين العامة في أندرويد.\nيمكنك العثور على ملف التسجيل على هاتفك في هذا الموقع:\n%s</string>
 	<string name="warning">تحذير!</string>
     <string name="move_record_to_trash">هل تريد نقل %s إلى سلة المهملات؟</string>
     <string name="delete_record">هل تريد حذف التسجيل %s؟</string>
@@ -104,24 +100,17 @@
 	</plurals>
 	<string name="start_recording">بدء التسجيل</string>
 	<string name="recording_feature_disabled">ميزة التسجيل معطلة</string>
-	<string name="restore_record">هل تريد استعادة التسجيل %s؟</string>
 	<string name="delete_all_records">هل تريد حذف جميع التسجيلات؟</string>
 	<string name="delete_all_records2">هل تريد إفراغ سلة المهملات؟ سيتم حذف جميع التسجيلات نهائيًا.</string>
-	<string name="all_records_deleted">تم حذف جميع التسجيلات بنجاح</string>
 	<string name="failed_to_delete_all_records">فشل حذف جميع التسجيلات</string>
-	<string name="please_select_record_to_share">يرجى تحديد تسجيل للمشاركة</string>
     <string name="update_record_name">تحديث الاسم</string>
     <string name="update_name_and_description">تحديث الاسم والوصف</string>
-	<string name="recording">جارٍ التسجيل: %s</string>
-	<string name="recording_is_on">التسجيل قيد التشغيل</string>
 	<string name="recording_progress">جارٍ التسجيل&#8230;</string>
 	<string name="recording_paused">متوقف مؤقتًا</string>
-	<string name="playback">التشغيل: %s</string>
 	<string name="empty">فارغ</string>
 	<string name="items_selected">التحديد: %d</string>
 	<string name="no_records">لا توجد تسجيلات</string>
 	<string name="no_bookmarks">لا توجد إشارات مرجعية</string>
-	<string name="bookmarks">الإشارات المرجعية</string>
 	<string name="share_record">مشاركة التسجيل: %s</string>
 	<plurals name="share_records_count">
 		<item quantity="zero">مشاركة %d تسجيل</item>
@@ -164,7 +153,6 @@
 		<item quantity="other">تم نقل %d تسجيل بنجاح</item>
 	</plurals>
 	<string name="downloading_success">تم نسخ %s إلى مجلد \'التنزيلات\'</string>
-	<string name="move_record_success">تم نقل %s إلى المجلد الخاص بالتطبيق</string>
 	<plurals name="downloading_failed_count">
 		<item quantity="zero">فشل نسخ %d تسجيل</item>
 		<item quantity="one">فشل نسخ تسجيل واحد (%d)</item>
@@ -181,21 +169,14 @@
 		<item quantity="many">فشل نقل %d تسجيلاً</item>
 		<item quantity="other">فشل نقل %d تسجيل</item>
 	</plurals>
-	<string name="record_will_be_copied_into_downloads">سيتم نسخ التسجيل إلى مجلد \'التنزيلات\'</string>
 	<string name="record_name_will_be_copied_into_downloads">سيتم نسخ التسجيل \'%s\' إلى مجلد \'التنزيلات\'</string>
-	<string name="move_record_failed">فشل النقل: %s</string>
 	<string name="downloading_failed">فشل النسخ: %s</string>
 	<string name="downloading_failed_file_already_exists">فشل النسخ. يوجد ملف بالاسم %s بالفعل</string>
 	<string name="downloading_cancel">تم إلغاء النسخ</string>
 	<string name="share">مشاركة</string>
 	<string name="ask_to_rename">عرض مربع حوار إعادة التسمية بعد اكتمال التسجيل</string>
-	<string name="record_moved_into_trash">تم نقل التسجيل إلى سلة المهملات</string>
-	<string name="selected_records_moved_into_trash">تم نقل التسجيلات المحددة إلى سلة المهملات</string>
-	<string name="all_records_deleted_successfully">تم حذف جميع التسجيلات بنجاح</string>
 	<string name="record_deleted_successfully">تم حذف التسجيل بنجاح</string>
 	<string name="record_restored_successfully">تمت استعادة التسجيل بنجاح</string>
-	<string name="record_imported_successfully">تم استيراد التسجيل بنجاح</string>
-	<string name="cant_import_files">تعذّر استيراد الملفات</string>
 	<string name="by_date">حسب التاريخ (الأحدث)</string>
 	<string name="by_date_desc">حسب التاريخ (الأقدم)</string>
 	<string name="by_name">حسب الاسم (أ-ي)</string>
@@ -211,7 +192,6 @@
 	<string name="search_close">إغلاق البحث</string>
 	<string name="search_clear">مسح البحث</string>
 	<string name="no_search_results">لا توجد تسجيلات لـ «%1$s»</string>
-	<string name="need_write_permission">يتطلب التطبيق إذنًا للوصول إلى وحدة التخزين العامة. إذا لم يُسمح بذلك، فسيتم حفظ التسجيلات في المجلد الخاص بالتطبيق</string>
 	<string name="rec_name">الاسم:</string>
 	<string name="rec_format">الصيغة:</string>
 	<string name="rec_duration">المدة:</string>
@@ -223,18 +203,9 @@
 	<string name="edit_description">تعديل الوصف</string>
 	<string name="write_description_into_file">كتابة الوصف داخل الملف الصوتي</string>
 	<string name="msg_saved_successfully">تم الحفظ بنجاح</string>
-	<string name="naming">التسمية:</string>
-	<string name="private_dir_warning">سيتم حفظ التسجيلات في المجلد الخاص بالتطبيق وهو غير مرئي للتطبيقات الأخرى</string>
-	<string name="public_dir_warning">سيتم حفظ التسجيلات في مجلد عام على جهازك وهو مرئي للتطبيقات الأخرى</string>
 	<string name="lost_records">التسجيلات المفقودة</string>
 	<string name="trash">سلة المهملات</string>
 	<string name="trash_info">تُحذف التسجيلات الموجودة في سلة المهملات نهائيًا بعد 60 يومًا.</string>
-	<string name="file_browser">متصفح الملفات</string>
-	<string name="private_dir">المجلد الخاص</string>
-	<string name="public_dir">المجلد العام</string>
-	<string name="found_in_the_app">موجود في التطبيق</string>
-	<string name="not_found_in_the_app">غير موجود في التطبيق</string>
-	<string name="in_trash">في سلة المهملات</string>
 
     <string name="today">اليوم</string>
 	<string name="yesterday">أمس</string>
@@ -249,33 +220,14 @@
 	<string name="btn_play">تشغيل</string>
 	<string name="btn_previous">السابق</string>
 	<string name="btn_next">التالي</string>
-	<string name="btn_deny">رفض</string>
     <string name="btn_details">التفاصيل</string>
 	<string name="btn_get_started">ابدأ</string>
 	<string name="btn_apply">تطبيق</string>
-	<string name="btn_reset">إعادة تعيين</string>
     <string name="btn_dismiss">إغلاق</string>
-    <string name="view">عرض</string>
-	<string name="view_records">عرض التسجيلات</string>
-	<string name="move_records_needed">يلزم نقل التسجيلات</string>
-	<string name="moving_record">جارٍ نقل التسجيل: %s</string>
-	<string name="moving_record_cancel">تم إلغاء النقل</string>
-	<string name="move_records_info">لا تزال بعض تسجيلاتك محفوظة في وحدة التخزين العامة. قريبًا لن تكون وحدة التخزين العامة متاحة للتطبيق. نحتاج إلى نقل تلك التسجيلات إلى المجلد الخاص بالتطبيق.</string>
-	<string name="info_format">صيغة <b>M4a</b> مشفرة بترميز AAC الصوتي وتتميز بجودة جيدة وحجم صغير. <b>(موصى بها)</b>
-		\n<b>Wav</b> صيغة بيانات صوتية غير مضغوطة. تشغل مساحة أكبر بكثير من الصيغ الأخرى، وهي مطلوبة لحالات خاصة.
-		\n<b>3gp</b> صيغة حاوية وسائط متعددة طُوِّرت لخدمات الاتصالات المتنقلة. استخدمها إذا كنت بحاجة إلى توفير المساحة.
-		</string>
 
 	<string name="info_format_m4a_html"><![CDATA[صيغة <b>M4a</b> مشفرة بترميز AAC الصوتي وتتميز بجودة جيدة وحجم صغير. <b>(موصى بها)</b>]]></string>
 	<string name="info_format_wav_html"><![CDATA[<b>Wav</b> صيغة بيانات صوتية غير مضغوطة. تشغل مساحة أكبر بكثير من الصيغ الأخرى، وهي مطلوبة لحالات خاصة.]]></string>
 	<string name="info_format_3gp_html"><![CDATA[<b>3gp</b> صيغة حاوية وسائط متعددة طُوِّرت لخدمات الاتصالات المتنقلة. استخدمها إذا كنت بحاجة إلى توفير المساحة.]]></string>
-
-	<string name="info_frequency"><b>معدل العينة</b> هو عدد عينات الصوت المنقولة في الثانية.
-		\n<b>48kHz</b> هو معدل العينة المستخدم في أقراص DVD.
-		\n<b>44,1kHz</b> هو معدل العينة المستخدم في الأقراص الصوتية المدمجة. <b>(موصى به)</b>
-		\n<b>22kHz</b> معدل عينة شائع لمعدلات البت المنخفضة مثل 64 kbps.
-		\n <b>8kHz</b> معدل عينة أقل نطاقًا من أنظمة الهاتف الحديثة. غير مناسب لأي مهمة تسجيل جادة.
-		</string>
 
 	<string name="info_frequency_header_html"><![CDATA[<b>معدل العينة</b> هو عدد عينات الصوت المنقولة في الثانية.]]></string>
 	<string name="info_frequency_48khz_html"><![CDATA[<b>48kHz</b> هو معدل العينة المستخدم في أقراص DVD.]]></string>
@@ -283,25 +235,12 @@
 	<string name="info_frequency_22khz_html"><![CDATA[<b>22kHz</b> معدل عينة شائع لمعدلات البت المنخفضة مثل 64 kbps.]]></string>
 	<string name="info_frequency_8khz_html"><![CDATA[<b>8kHz</b> معدل عينة أقل نطاقًا من أنظمة الهاتف الحديثة. غير مناسب لأي مهمة تسجيل جادة.]]></string>
 
-	<string name="info_bitrate"><b>معدل البت</b> هو حجم البيانات لكل ثانية من الصوت. يؤثر مباشرة على جودة التسجيل وحجمه.
-		\n<b>256 kbps</b> معدل بت بجودة جيدة.
-		\n<b>192 kbps</b> معدل بت بجودة متوسطة.
-		\n<b>128 kbps</b> جودة معدل بت متوسطة المدى. معدل بت شائع للبودكاست. <b>(موصى به)</b>
-		\n<b>96 kbps</b> يُستخدم عمومًا للكلام أو البث منخفض الجودة.
-		\n<b>48 kbps</b> مقبول عمومًا للكلام فقط.
-		</string>
-
     <string name="info_bitrate_header_html"><![CDATA[<b>معدل البت</b> هو حجم البيانات لكل ثانية من الصوت. يؤثر مباشرة على جودة التسجيل وحجمه.]]></string>
     <string name="info_bitrate_256kbps_html"><![CDATA[<b>256 kbps</b> معدل بت بجودة جيدة.]]></string>
     <string name="info_bitrate_192kbps_html"><![CDATA[<b>192 kbps</b> معدل بت بجودة متوسطة.]]></string>
     <string name="info_bitrate_128kbps_html"><![CDATA[<b>128 kbps</b> جودة معدل بت متوسطة المدى. معدل بت شائع للبودكاست. <b>(موصى به)</b>]]></string>
     <string name="info_bitrate_96kbps_html"><![CDATA[<b>96 kbps</b> يُستخدم عمومًا للكلام أو البث منخفض الجودة.]]></string>
     <string name="info_bitrate_48kbps_html"><![CDATA[<b>48 kbps</b> مقبول عمومًا للكلام فقط.]]></string>
-
-	<string name="info_channels">
-		<b>ستيريو</b> يتم تسجيل قناتين منفصلتين. هذا يعني أن كل سماعة ستيريو تتلقى إشارة صوتية مختلفة. <b>(موصى به)</b>
-		\n<b>مونو</b> يتم تسجيل قناة إشارة واحدة. يمكن تشغيلها عبر عدة سماعات، لكن جميع السماعات تشغّل النسخة نفسها من الإشارة.
-		</string>
 
     <string name="info_channels_html"><![CDATA[
 <b>ستيريو (قناتان):</b> يسجل قناتين صوتيتين مستقلتين لخلق إحساس بالمكان والاتجاه. <b>(موصى به)</b>
@@ -318,52 +257,24 @@
     <string name="info_3gp"><b>3gp</b> صيغة حاوية وسائط متعددة طُوِّرت لخدمات الاتصالات المتنقلة. استخدمها إذا كنت بحاجة إلى توفير المساحة.</string>
     <string name="info_m4a">صيغة <b>M4a</b> مشفرة بترميز AAC الصوتي وتتميز بجودة جيدة وحجم صغير. <b>(موصى بها)</b></string>
     <string name="info_wav"><b>Wav</b> صيغة بيانات صوتية غير مضغوطة. تشغل مساحة أكبر بكثير من الصيغ الأخرى، وهي مطلوبة لحالات خاصة.</string>
-	<string name="info_stereo"><b>ستيريو</b> يتم تسجيل قناتين منفصلتين. هذا يعني أن كل سماعة ستيريو تتلقى إشارة صوتية مختلفة. <b>(موصى به)</b></string>
-	<string name="info_mono"><b>مونو</b> يتم تسجيل قناة إشارة واحدة. يمكن تشغيلها عبر عدة سماعات، لكن جميع السماعات تشغّل النسخة نفسها من الإشارة.</string>
-	<string name="info_bitrate_48"><b>48 kbps</b> مقبول عمومًا للكلام فقط.</string>
-	<string name="info_bitrate_96"><b>96 kbps</b> يُستخدم عمومًا للكلام أو البث منخفض الجودة.</string>
-	<string name="info_bitrate_128"><b>128 kbps</b> جودة معدل بت متوسطة المدى. معدل بت شائع للبودكاست. <b>(موصى به)</b></string>
-	<string name="info_bitrate_192"><b>192 kbps</b> معدل بت بجودة متوسطة.</string>
-	<string name="info_bitrate_256"><b>256 kbps</b> معدل بت بجودة جيدة.</string>
-	<string name="info_bitrate_288"><b>288 kbps</b> معدل بت بجودة عالية جدًا.</string>
-	<string name="info_sample_rate_8k"><b>8kHz</b> معدل عينة أقل نطاقًا من أنظمة الهاتف الحديثة. غير مناسب لأي مهمة تسجيل جادة.</string>
-	<string name="info_sample_rate_16k"><b>16kHz</b> أفضل من 8kHz.</string>
-	<string name="info_sample_rate_22k"><b>22kHz</b> معدل عينة شائع لمعدلات البت المنخفضة مثل 64 kbps.</string>
-	<string name="info_sample_rate_32k"><b>32kHz</b> أفضل قليلاً من 22kHz.</string>
-	<string name="info_sample_rate_44k"><b>44,1kHz</b> هو معدل العينة المستخدم في الأقراص الصوتية المدمجة. <b>(موصى به)</b></string>
-	<string name="info_sample_rate_48k"><b>48kHz</b> هو معدل العينة المستخدم في أقراص DVD.</string>
 	<string name="recording_format">صيغة التسجيل:</string>
 	<string name="bitrate">معدل البت:</string>
 	<string name="channels">عدد القنوات:</string>
 	<string name="sample_rate">معدل العينة:</string>
 	<string name="size_per_min">الحجم المتوقع %s م.ب/الدقيقة</string>
 	<string name="value_khz">%d كيلوهرتز</string>
-	<string name="value_hz">%d هرتز</string>
 	<string name="value_kbps">%d كيلوبت/ث</string>
 	<string name="stereo">ستيريو</string>
 	<string name="mono">مونو</string>
-	<string name="records_location">موقع التسجيلات:\n%s</string>
-	<string name="feature_not_available_in_android_10">لم تعد هذه الميزة متاحة في أندرويد 10 أو أحدث.</string>
-	<string name="size">%s م.ب</string>
-	<plurals name="move_records">
-        <item quantity="one">نقل تسجيل واحد (%d)</item>
-        <item quantity="other">نقل %d تسجيل</item>
-        <item quantity="zero">نقل %d تسجيل</item>
-        <item quantity="two">نقل تسجيلَين (%d)</item>
-        <item quantity="few">نقل %d تسجيلات</item>
-        <item quantity="many">نقل %d تسجيلاً</item>
-    </plurals>
 
 	<string name="error_unknown">خطأ غير متوقع</string>
 	<string name="error_cant_create_file">تعذّر إنشاء الملف</string>
 	<string name="error_failed_to_start_recording">فشل بدء التسجيل</string>
 	<string name="error_invalid_output_file">ملف إخراج غير صالح</string>
 	<string name="error_file_exists">يوجد ملف بهذا الاسم بالفعل!</string>
-	<string name="error_failed_to_rename">فشلت إعادة تسمية التسجيل!</string>
 	<string name="error_failed_to_init_recorder">فشلت تهيئة المسجل</string>
 	<string name="error_failed_to_init_player">فشلت تهيئة المشغل</string>
 	<string name="error_player_data_source">يتعذر على المشغل قراءة الملف</string>
-	<string name="error_unable_to_read_sound_file">يتعذر قراءة الملف الصوتي</string>
 	<string name="error_permission_denied">تم رفض الإذن</string>
 	<string name="error_process_waveform">يتعذر رسم الموجة الصوتية</string>
 	<string name="error_lost_records">بعض تسجيلاتك حُذفت أو نُقلت</string>
@@ -373,48 +284,19 @@
 	<string name="msg_broken_record_restored">تمت استعادة التسجيل \'%s\' بنجاح</string>
 	<string name="error_broken_record_restore_failed">فشلت استعادة التسجيل. قد يكون الملف غير قابل للاستعادة.</string>
 	<string name="error_no_available_space">لا توجد مساحة متاحة!</string>
-	<string name="error_failed_access_to_storage">فشل الوصول إلى وحدة تخزين الملفات</string>
 	<string name="error_on_recording">خطأ في التسجيل!</string>
 	<string name="error_failed_to_restore">فشلت استعادة التسجيل!</string>
 	<string name="error_failed_to_delete">فشل حذف التسجيل!</string>
 	<string name="error_recording_already_started">التسجيل قيد التشغيل بالفعل!</string>
 
-	<string name="move_public_storage_records_message">يلزم نقل التسجيلات من وحدة التخزين العامة</string>
-	<string name="later">لاحقًا</string>
-	<string name="move">نقل</string>
-	<string name="move_all">نقل الكل</string>
-
 	<string name="button_record">تسجيل</string>
 	<string name="button_stop">إيقاف</string>
 	<string name="button_pause">إيقاف مؤقت</string>
 	<string name="button_resume">استئناف</string>
-	<string name="button_finish">إنهاء</string>
 	<string name="playback_speed_value">%1$s×</string>
 	<string name="playback_speed_value_description">سرعة التشغيل %1$s</string>
-	<string name="legacy_app">التطبيق القديم</string>
-	<string name="legacy_app_subtitle">التبديل إلى واجهة التطبيق القديمة</string>
-	<string name="switch_to_legacy">التبديل إلى التطبيق القديم</string>
-	<string name="new_audio_recorder_available">يتوفر مسجل صوت جديد</string>
-	<string name="try_new_app_subtitle">يحتفظ بجميع تسجيلاتك — ويتيح العودة في أي وقت</string>
-	<string name="try_new_app">جرّب التطبيق الجديد</string>
 
 	<!-- Shown in the 'About' window of the app. -->
-	<string name="about_body"><![CDATA[
-    	<b>مسجل الصوت 2026</b><br>
-		الإصدار %s
-	]]></string>
-
-	<string-array name="theme_colors2">
-		<item>سمة رمادي مزرق</item>
-		<item>سمة أسود</item>
-		<item>سمة أزرق مخضر</item>
-		<item>سمة أزرق</item>
-		<item>سمة بنفسجي</item>
-		<item>سمة وردي</item>
-		<item>سمة برتقالي</item>
-		<item>سمة أحمر</item>
-		<item>سمة بني</item>
-	</string-array>
 
 	<string-array name="bit_rates2">
 		<item>48 kbps</item>
@@ -458,7 +340,6 @@
     <string name="audio_source_system">صوت النظام</string>
 
     <!-- Database migration -->
-    <string name="database_update_in_progress">جارٍ تحديث قاعدة البيانات</string>
 
     <!-- Audio Playback Notification channel name -->
     <string name="notification_channel_playback_name">تشغيل الصوت</string>
@@ -509,4 +390,7 @@
     <string name="name_format_preset_date_iso8601">تاريخ ISO 8601</string>
     <string name="name_format_preset_date_long">تاريخ مطوَّل</string>
     <string name="name_format_preset_custom">مخصص</string>
+    <string name="operation_source_changed">تم تغيير الصوت أو المستند المرتبط به. حدّث التسجيل وحاول مرة أخرى.</string>
+    <string name="operation_busy">التسجيل مشغول. انتظر حتى تنتهي العملية الحالية.</string>
+    <string name="operation_not_found">لم يعد التسجيل متاحًا.</string>
 </resources>

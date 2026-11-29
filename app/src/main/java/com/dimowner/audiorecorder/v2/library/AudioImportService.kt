@@ -63,7 +63,7 @@ class AudioImportService : Service() {
                                     player.stop()
                                     prefs.activeRecordId = id
                                     records.getRecord(id)?.let { record ->
-                                        if (!isDocumentPath(record.path)) com.dimowner.audiorecorder.app.DecodeService.startNotificationV2(
+                                        if (!isDocumentPath(record.path)) com.dimowner.audiorecorder.v2.audio.WaveformDecodeService.request(
                                             this@AudioImportService, id, record.path, record.durationMills)
                                     }
                                     status.opened(id)

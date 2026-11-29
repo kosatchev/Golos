@@ -42,8 +42,7 @@ interface PrefsV2 {
     var alwaysUseBluetoothMic: Boolean
 
     var activeRecordId: Long
-    //Stores the last recorded record id. It is not gets cleared after recording stops.
-    // It gets overwritten after new recording starts.
+    // Active/incomplete recording ID; reset to -1 after successful finalization.
     var recordedRecordId: Long
     var recordedRecordPartCounter: Int
     var recordedRecordBaseName: String?
@@ -59,14 +58,6 @@ interface PrefsV2 {
     val isDynamicThemeFlow: StateFlow<Boolean>
     var isDarkTheme: Boolean
     val isDarkThemeFlow: StateFlow<Boolean>
-    var isAppV2: Boolean
-
-    /**
-     * Flag indicates that the user previously used the legacy V1 app and intentionally switched to V2.
-     * Read-only in V2 — set by V1's SettingsPresenter.confirmSwitchAppV2().
-     */
-    var isLegacyAppUser: Boolean
-
     var settingNamingFormat: NameFormat
 
     /**

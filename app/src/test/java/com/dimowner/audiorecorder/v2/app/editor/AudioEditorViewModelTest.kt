@@ -46,6 +46,7 @@ class AudioEditorViewModelTest {
     private val factory = mockk<EditorPlayerFactory>()
     private val player = mockk<ExoPlayer>(relaxed = true)
     private val library = mockk<LibraryRepository>()
+    private val operations = mockk<com.dimowner.audiorecorder.v2.data.RecordOperations>()
     private var playerPosition = 0L
     private val listener = slot<Player.Listener>()
     private val record = RecordEntity(id = 7, name = "Meeting", duration = 3000, created = 0, added = 0,
@@ -65,7 +66,7 @@ class AudioEditorViewModelTest {
     }
     @After fun cleanup() { store.clear(); Dispatchers.resetMain() }
     private fun editor(saved: SavedStateHandle): AudioEditorViewModel = AudioEditorViewModel(
-        ApplicationProvider.getApplicationContext(), saved, database, dispatcher, factory, library).also { store.put("editor", it) }
+        ApplicationProvider.getApplicationContext(), saved, database, dispatcher, factory, library, operations).also { store.put("editor", it) }
 
     @Test fun playerContextSurvivesAFileTransferBeforeTheEditorOpens() = runTest(dispatcher) {
         val moved = record.copy(path = "content://new-folder/meeting.wav")
@@ -572,9 +573,9 @@ class AudioEditorViewModelTest {
         vm.setEnd(2300)
         vm.seek(1200)
         val renamed = record.copy(name = "Interview", path = "content://recordings/interview.wav")
-        coEvery { library.renameRecord(record.id, "Interview") } coAnswers {
+        coEvery { operations.rename(record.id, "Interview") } coAnswers {
             every { dao.getRecordById(record.id) } returns renamed
-            true
+            com.dimowner.audiorecorder.v2.data.RecordResult.Success(Unit)
         }
         val waveform = vm.state.waveform
         vm.rename(" Interview ")
@@ -588,7 +589,7 @@ class AudioEditorViewModelTest {
         advanceUntilIdle()
         assertEquals(renamed, reopened.state.record)
         assertEquals(EditorSelection(3000, 500, 2300), reopened.state.draft!!.selection)
-        coVerify(exactly = 1) { library.renameRecord(record.id, "Interview") }
+        coVerify(exactly = 1) { operations.rename(record.id, "Interview") }
     }
 
     @Test fun reachingTheEndStopsAtBAndTheNextPlayStartsAtA() = runTest(dispatcher) {
@@ -614,8 +615,8 @@ class AudioEditorViewModelTest {
         vm.setStart(700)
         vm.rename("../invalid")
         advanceUntilIdle()
-        coVerify(exactly = 0) { library.renameRecord(any(), any()) }
-        coEvery { library.renameRecord(record.id, "Duplicate") } throws java.io.IOException("File exists")
+        coVerify(exactly = 0) { operations.rename(any(), any()) }
+        coEvery { operations.rename(record.id, "Duplicate") } throws java.io.IOException("File exists")
         vm.rename("Duplicate")
         advanceUntilIdle()
         assertEquals(record, vm.state.record)

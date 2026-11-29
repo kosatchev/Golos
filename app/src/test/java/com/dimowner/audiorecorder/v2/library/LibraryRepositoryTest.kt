@@ -32,7 +32,7 @@ class LibraryRepositoryTest {
     private val files = mutableMapOf<String, List<LibraryDocument>>()
     private lateinit var db: AppDatabase
     private lateinit var library: LibraryRepository
-    private lateinit var migration: LibraryMigrationStatus
+
     private lateinit var context: Context
     private fun audio(uri: String = fileUri, name: String = "Meeting.m4a") = LibraryDocument(uri, name, "audio/mp4", 100, 10)
 
@@ -54,9 +54,9 @@ class LibraryRepositoryTest {
         files[rootUri] = listOf(audio())
         val prefs = mockk<PrefsV2>(relaxed = true)
         every { prefs.recordedRecordId } returns -1
-        migration = mockk<LibraryMigrationStatus>()
-        every { migration.complete() } returns true
-        library = LibraryRepository(context, db, prefs, migration)
+
+
+        library = LibraryRepository(context, db, prefs)
     }
 
     @After fun cleanup() { unmockkConstructor(SafStorage::class); db.close() }
@@ -333,24 +333,7 @@ class LibraryRepositoryTest {
         assertEquals("Keep", result.description)
     }
 
-    @Test fun selectingLibraryWaitsForLegacyDatabaseMigration() {
-        every { migration.complete() } returns false
-        assertThrows(LibraryMigrationPending::class.java) { runBlocking { library.selectRoot(tree) } }
-        assertFalse(library.snapshot.value.externalMode)
-        assertTrue(db.recordDao().getAllRecords().isEmpty())
-    }
 
-    @Test fun pendingLegacyMigrationPreventsIndexInsertsButRetainsExistingMetadata() = runBlocking {
-        library.selectRoot(tree); library.refresh()
-        val record = db.recordDao().getAllRecords().single()
-        db.recordDao().updateRecord(record.copy(description = "Keep"))
-        every { migration.complete() } returns false
-        files[rootUri] = listOf(audio(), audio("$tree/document/new", "New.m4a"))
-        library.refresh()
-        assertEquals(1, db.recordDao().getAllRecords().size)
-        assertEquals("Keep", db.recordDao().getRecordById(record.id)!!.description)
-        assertTrue(library.snapshot.value.message.isNotEmpty())
-    }
 
 
     @Test fun unchangedContentPreservesWaveformWhenStoredSizeWasStale() = runBlocking {

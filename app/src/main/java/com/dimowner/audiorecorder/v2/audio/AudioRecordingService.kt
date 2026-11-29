@@ -37,7 +37,7 @@ import com.dimowner.audiorecorder.ARApplication
 import com.dimowner.audiorecorder.AppConstants
 import com.dimowner.audiorecorder.AppConstantsV2
 import com.dimowner.audiorecorder.R
-import com.dimowner.audiorecorder.app.DecodeService
+import com.dimowner.audiorecorder.v2.audio.WaveformDecodeService
 import com.dimowner.audiorecorder.audio.AudioDecoder
 import com.dimowner.audiorecorder.audio.player.PlayerContractNew
 import com.dimowner.audiorecorder.exception.AlreadyRecordingException
@@ -189,7 +189,7 @@ class AudioRecordingService : Service() {
     /**
      * Full-session amplitude accumulator. Stays memory-bounded via progressive pair-averaging
      * halving. Used to persist an initial waveform on the [Record] immediately after recording
-     * stops, before [DecodeService] replaces it with the fully decoded version.
+     * stops, before [WaveformDecodeService] replaces it with the fully decoded version.
      *
      * Initialised lazily so [ARApplication.longWaveformSampleCount] is resolved after
      * [Application.onCreate] has run.
@@ -871,7 +871,7 @@ class AudioRecordingService : Service() {
                         bitrate = if (record.format.convertToRecordingFormat()?.hasBitrate == true) info.bitrate else 0,
                         // Persist the full-session amplitude data captured during recording as
                         // the initial waveform. Gives the UI an immediate waveform to display
-                        // while DecodeService runs in the background to produce the final version.
+                        // while WaveformDecodeService runs in the background to produce the final version.
                         amps = recordingFullDataBuffer.downsampleToIntArray(),
                     )
                     val success = recordsDataSource.updateRecord(recordUpdated)
@@ -942,7 +942,7 @@ class AudioRecordingService : Service() {
             }
             analyticsTracker.trackBrokenRecordRestoreSuccess(format = recovered.format)
             // Keep the waveform captured while recording, same as the normal stop path does -
-            // it gives the UI something to draw until DecodeService replaces it.
+            // it gives the UI something to draw until WaveformDecodeService replaces it.
             recordsDataSource.updateRecord(
                 recovered.copy(amps = recordingFullDataBuffer.downsampleToIntArray())
             )
@@ -981,7 +981,7 @@ class AudioRecordingService : Service() {
 
     private fun decodeRecord(recordId: Long, path: String, durationMills: Long) {
         try {
-        DecodeService.startNotificationV2(
+        WaveformDecodeService.request(
             applicationContext,
             recordId,
             path,

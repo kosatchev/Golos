@@ -74,7 +74,7 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
         val documentHashes = listOfNotNull(before?.sidecarPath, before?.previousSidecarPath)
             .filter(String::isNotEmpty).associateWith { storage.digest(it) }
         val document = files.readDocument(id)
-        require(before?.alignmentJson.isNullOrBlank() && db.bookmarkDao().get(id).isEmpty() || document != null) { "Document does not match this audio" }
+        if (!(before?.alignmentJson.isNullOrBlank() && db.bookmarkDao().get(id).isEmpty() || document != null)) throw com.dimowner.audiorecorder.v2.data.RecordOperationRejected(com.dimowner.audiorecorder.v2.data.RecordFailure.SOURCE_CHANGED)
         val documentName = TimedTranscript.fileName(File(record.path).name)
         if (document != null) children(requireNotNull(File(record.path).parent)).firstOrNull {
             it.name == documentName && it.uri !in documentHashes
@@ -99,8 +99,8 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
                     job.promotions = mutableListOf(Promotion(id, parent, path, TimedTranscript.fileName(source.name), documentHash, true))
                 }
             }
-            require(storage.digest(record.path) == sourceHash) { "Audio changed while updating its comment" }
-            documentHashes.forEach { (path, expected) -> require(storage.digest(path) == expected) { "Document changed while updating its audio" } }
+            if (!(storage.digest(record.path) == sourceHash)) throw com.dimowner.audiorecorder.v2.data.RecordOperationRejected(com.dimowner.audiorecorder.v2.data.RecordFailure.SOURCE_CHANGED)
+            documentHashes.forEach { (path, expected) -> if (!(storage.digest(path) == expected)) throw com.dimowner.audiorecorder.v2.data.RecordOperationRejected(com.dimowner.audiorecorder.v2.data.RecordFailure.SOURCE_CHANGED) }
             job.retire += record.path; job.retireHashes[record.path] = sourceHash
             if (sidecar != null) before?.sidecarPath?.takeIf(String::isNotEmpty)?.let {
                 job.retire += it; job.retireHashes[it] = documentHashes.getValue(it)

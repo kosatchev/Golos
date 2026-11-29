@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.records
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.app.Application
 import android.content.Context
 import androidx.annotation.StringRes
@@ -25,7 +27,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.R
-import com.dimowner.audiorecorder.app.DownloadService
+import com.dimowner.audiorecorder.v2.audio.AudioExportService
 import com.dimowner.audiorecorder.audio.player.PlayerContractNew
 import com.dimowner.audiorecorder.audio.player.PlayerContractNew.PlayerCallback
 import com.dimowner.audiorecorder.exception.AppException
@@ -74,10 +76,12 @@ internal class RecordsViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository? = null,
     private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations = com.dimowner.audiorecorder.v2.data.RecordOperations(recordsDataSource, prefs),
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val savedStateHandle: SavedStateHandle,
 ) : AndroidViewModel(context as Application) {
 
     private val restoredQuery = RecordsQuery.fromBundle(savedStateHandle["records.query"])
+    @Inject lateinit var sharing: com.dimowner.audiorecorder.v2.data.export.RecordSharing
+
     private val _state = mutableStateOf(RecordsScreenState(sortOrder = restoredQuery.sortOrder,
         filter = restoredQuery.filter, searchQuery = restoredQuery.search,
         isSearchActive = savedStateHandle.get<Boolean>("records.searchOpen") ?: restoredQuery.search.isNotBlank()))
@@ -176,7 +180,7 @@ internal class RecordsViewModel @Inject constructor(
         if (listeningToPlayer) { audioPlayer.removePlayerCallback(playerCallback); listeningToPlayer = false }
     }
 
-    override fun onCleared() { onStop(); super.onCleared() }
+    override fun onCleared() { onStop() }
     fun loadNextPage() = queryLoader.nextPage()
 
     /** Opens the search input in the top bar. The list is left untouched until text is typed. */
@@ -349,17 +353,8 @@ internal class RecordsViewModel @Inject constructor(
     fun shareRecord(recordId: Long) {
         multiSelectCancel()
         viewModelScope.launch(ioDispatcher) {
-            val record = recordsDataSource.getRecord(recordId)
-            if (record != null) {
-                withContext(mainDispatcher) {
-                    AndroidUtils.shareAudioFile(
-                        getApplication<Application>().applicationContext,
-                        record.path,
-                        record.name,
-                        record.format
-                    )
-                }
-            }
+            val result = sharing.share(listOf(recordId))
+            if (!result.isSuccess) emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
         }
     }
 
@@ -422,8 +417,8 @@ internal class RecordsViewModel @Inject constructor(
             prefs.saveDescriptionToFile = writeToFile
         }
         viewModelScope.launch(ioDispatcher) {
-            val success = operations.updateRecordDescription(recordId, description, writeToFile)
-            _state.value = if (success) {
+            val result = operations.description(recordId, description, writeToFile)
+            _state.value = if (result.isSuccess) {
                 _state.value.copy(
                     showEditDescriptionDialog = false,
                     operationSelectedRecord = null,
@@ -432,10 +427,8 @@ internal class RecordsViewModel @Inject constructor(
                     }
                 )
             } else {
-                _state.value.copy(
-                    showEditDescriptionDialog = false,
-                    operationSelectedRecord = null
-                )
+                emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
+                _state.value
             }
         }
     }
@@ -444,16 +437,8 @@ internal class RecordsViewModel @Inject constructor(
         multiSelectCancel()
         audioPlayer.stop()
         viewModelScope.launch(ioDispatcher) {
-            val record = recordsDataSource.getRecord(recordId)
-            if (record != null) {
-                withContext(mainDispatcher) {
-                    AndroidUtils.openAudioFile(
-                        getApplication<Application>().applicationContext,
-                        record.path,
-                        record.name
-                    )
-                }
-            }
+            val result = sharing.open(recordId)
+            if (!result.isSuccess) emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
         }
     }
 
@@ -475,9 +460,9 @@ internal class RecordsViewModel @Inject constructor(
         multiSelectCancel()
         viewModelScope.launch(ioDispatcher) {
             recordsDataSource.getRecord(recordId)?.let {
-                DownloadService.startNotification(
+                AudioExportService.request(
                     getApplication<Application>().applicationContext,
-                    it.path
+                    it.id
                 )
             }
             _state.value = _state.value.copy(
@@ -509,7 +494,7 @@ internal class RecordsViewModel @Inject constructor(
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
             val record = recordsDataSource.getRecord(recordId)
-            if (record != null && operations.moveRecordToRecycle(recordId)) {
+            if (record != null && operations.recycle(recordId).isSuccess) {
                 if (recordId == activeRecordId) {
                     prefs.activeRecordId = -1
                 }
@@ -547,7 +532,7 @@ internal class RecordsViewModel @Inject constructor(
     fun handleRestoreRecordFromRecycle(recordId: Long) {
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            if (operations.restoreRecordFromRecycle(recordId)) {
+            if (operations.restore(recordId).isSuccess) {
                 prefs.activeRecordId = recordId
                 val record = recordsDataSource.getRecord(recordId)
                 showInfoMessage(R.string.msg_recording_restored, record?.name ?: "")
@@ -659,24 +644,11 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun multiSelectShare(selectedRecords: List<RecordListItem>) {
+        val ids = selectedRecords.map { it.recordId }
         viewModelScope.launch(ioDispatcher) {
-            val recordList = recordsDataSource.getRecords(selectedRecords.map { it.recordId })
-            if (recordList.isNotEmpty()) {
-                withContext(mainDispatcher) {
-                    AndroidUtils.shareAudioFiles(
-                        getApplication<Application>().applicationContext,
-                        recordList.map { it.path }
-                    )
-                    multiSelectCancel()
-                }
-            } else {
-                val context: Context = getApplication<Application>().applicationContext
-                emitEvent(
-                    RecordsScreenEvent.ShowErrorSnack(
-                        context.getString(R.string.error_unknown)
-                    )
-                )
-            }
+            val result = sharing.share(ids)
+            if (result.isSuccess) withContext(mainDispatcher) { multiSelectCancel() }
+            else emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
         }
     }
 
@@ -692,10 +664,10 @@ internal class RecordsViewModel @Inject constructor(
             if (recordList.isNotEmpty()) {
                 withContext(mainDispatcher) {
                     //Download record file with Service
-                    DownloadService.startNotification(
+                    AudioExportService.request(
                         getApplication<Application>().applicationContext,
                         recordList
-                            .map { it.path }
+                            .map { it.id }
                             .toCollection(ArrayList())
                     )
                     multiSelectCancel()

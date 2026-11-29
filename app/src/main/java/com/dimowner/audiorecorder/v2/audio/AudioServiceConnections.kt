@@ -2,8 +2,8 @@ package com.dimowner.audiorecorder.v2.audio
 
 import android.content.Context
 import android.content.Intent
-import com.dimowner.audiorecorder.app.DecodeService
-import com.dimowner.audiorecorder.app.DecodeServiceListener
+import com.dimowner.audiorecorder.v2.audio.WaveformDecodeService
+import com.dimowner.audiorecorder.v2.audio.WaveformDecodeServiceListener
 import com.dimowner.audiorecorder.audio.player.AudioPlaybackService
 
 /** UI observation owns bindings; the foreground services own the actual audio work. */
@@ -21,11 +21,11 @@ class AudioServiceConnections(
         connected = onRecordingConnected, disconnected = { onRecordingDisconnected() })
     private val player = ServiceBinding(context, Intent(context, AudioPlaybackService::class.java),
         { (it as? AudioPlaybackService.ServiceBinder)?.getService() })
-    private val decoder = ServiceBinding(context, Intent(context, DecodeService::class.java),
-        { (it as? DecodeService.LocalBinder)?.getService() },
+    private val decoder = ServiceBinding(context, Intent(context, WaveformDecodeService::class.java),
+        { (it as? WaveformDecodeService.LocalBinder)?.getService() },
         connected = { service ->
             val generation = ++decodeGeneration
-            service.setDecodeListener(object : DecodeServiceListener {
+            service.setDecodeListener(object : WaveformDecodeServiceListener {
                 override fun onStartProcessing() {
                     if (!closed && generation == decodeGeneration) onDecodeProcessing(true)
                 }

@@ -43,7 +43,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
     private val recordDao: RecordDao,
     private val fileDataSource: FileDataSource,
     private val brokenRecordRestorer: BrokenRecordRestorer,
-    private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository? = null,
+    private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository,
 ) : RecordsDataSource {
 
     override suspend fun getRecord(id: Long): Record? {
@@ -178,84 +178,17 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun updateRecord(record: Record): Boolean {
-        return library?.updateRecord(record.toRecordEntity()) ?: (recordDao.updateRecord(record.toRecordEntity()) == 1)
+        return library.updateRecord(record.toRecordEntity())
     }
 
     override suspend fun updateRecords(records: List<Record>): Int {
-        return if (library != null) records.count { library.updateRecord(it.toRecordEntity()) }
-            else recordDao.updateRecords(records.map { it.toRecordEntity() })
+        return records.count { library.updateRecord(it.toRecordEntity()) }
     }
 
-    override suspend fun renameRecord(record: Record, newName: String): Boolean {
-        return try {
-            if (library?.manages(record.id) == true) return library.renameRecord(record.id, newName)
-            val renamed = try {
-                fileDataSource.renameFile(record.path, newName)
-            } catch (e: Exception) {
-                Timber.e(e)
-                null
-            }
-            if (renamed == null) {
-                // Step 1 failed — nothing to roll back.
-                false
-            } else {
-                val isUpdated = try {
-                    val updated = recordDao.updateRecord(
-                        record.copy(
-                            name = newName,
-                            path = renamed.absolutePath
-                        ).toRecordEntity()
-                    )
-                    if (updated == 0) {
-                        throw Exception("No records updated")
-                    }
-                    true
-                } catch (e: Exception) {
-                    Timber.e(e)
-                    // Step 2 failed — roll back the file rename.
-                    try {
-                        fileDataSource.renameFile(renamed.absolutePath, record.name)
-                    } catch (re: Exception) {
-                        Timber.e(re, "Failed to rollback file rename after DB update failure")
-                    }
-                    false
-                }
-                isUpdated
-            }
-        } catch (e: Exception) {
-            Timber.e(e)
-            false
-        }
-    }
+    override suspend fun renameRecord(record: Record, newName: String): Boolean = library.renameRecord(record.id, newName)
 
-    override suspend fun updateRecordDescription(
-        recordId: Long,
-        description: String,
-        writeToFile: Boolean,
-    ): Boolean {
-        return try {
-            if (library != null) return library.saveDescription(recordId, description.take(RECORD_DESCRIPTION_MAX_LENGTH), writeToFile)
-            val record = getRecord(recordId)
-            if (record != null) {
-                val truncated = description.take(RECORD_DESCRIPTION_MAX_LENGTH)
-                val updated = updateRecord(record.copy(description = truncated))
-                if (updated) {
-                    if (writeToFile) {
-                        File(record.path).writeCommentTag(truncated)
-                    } else {
-                        File(record.path).writeCommentTag("")
-                    }
-                }
-                updated
-            } else {
-                Timber.w("updateRecordDescription: record %s not found", recordId)
-                false
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "updateRecordDescription failed for record %s", recordId)
-            false
-        }
-    }
+    override suspend fun updateRecordDescription(recordId: Long, description: String, writeToFile: Boolean): Boolean =
+        library.saveDescription(recordId, description.take(RECORD_DESCRIPTION_MAX_LENGTH), writeToFile)
 
     override suspend fun getRecordsCount(): Int {
         return recordDao.getRecordsCount()
@@ -265,93 +198,16 @@ class RecordsDataSourceImpl @Inject internal constructor(
         return recordDao.getRecordTotalDuration()
     }
 
-    override suspend fun deleteRecordAndFileForever(id: Long): Boolean {
-        if (library?.manages(id) == true) return try { library.deleteRecord(id) } catch (error: Exception) { Timber.w(error); false }
-        return recordDao.getRecordById(id)?.let { recordToDelete ->
-            return@let deleteRecordAndFileForever(recordToDelete)
-        } ?: false
-    }
-
-    private suspend fun deleteRecordAndFileForever(record: RecordEntity): Boolean {
-        if (library?.manages(record.id) == true) return try { library.deleteRecord(record.id) } catch (error: Exception) { Timber.w(error); false }
-        fun deleteFile(): Boolean {
-            return try {
-                // Drops the frame index too, if the recording was force-killed and never restored.
-                AacFrameIndex.delete(File(record.path))
-                fileDataSource.deleteRecordFile(record.path)
-            } catch (e: Exception) {
-                Timber.e(e)
-                false
-            }
-        }
-
-        return try {
-            // Step 1 — delete record from database.
-            val isRecordDeleted = try {
-                recordDao.deleteRecordById(record.id)
-                true
-            } catch (e: Exception) {
-                Timber.e(e)
-                false
-            }
-            if (isRecordDeleted) {
-                // Step 2 — delete the file from disk.
-                if (!deleteFile()) {
-                    //Retry deleting the file once more.
-                    deleteFile()
-                } else {
-                    true
-                }
-            } else {
-                false
-            }
-        } catch (e: Exception) {
-            Timber.e(e)
-            false
-        }
-    }
-
-    override suspend fun moveRecordToRecycle(id: Long): Boolean {
-        if (library != null) return library.setRecycled(listOf(id), true) == 1
-        return recordDao.getRecordById(id)?.let { recordToRecycle ->
-            return@let recordDao.updateRecord(
-                recordToRecycle.copy(isMovedToRecycle = true, removed = System.currentTimeMillis())
-            ) == 1
-        } ?: false
-    }
-
-    override suspend fun moveRecordsToRecycle(ids: List<Long>): Int {
-        if (library != null) return library.setRecycled(ids, true)
-        val recordsToRecycle = recordDao.getRecordsByIds(ids).map {
-            it.copy(isMovedToRecycle = true, removed = System.currentTimeMillis())
-        }
-        return recordDao.updateRecords(recordsToRecycle)
-    }
-
-    override suspend fun restoreRecordFromRecycle(id: Long): Boolean {
-        if (library != null) return library.setRecycled(listOf(id), false) == 1
-        return recordDao.getRecordById(id)?.let { recordToRestore ->
-            return@let recordDao.updateRecord(
-                recordToRestore.copy(isMovedToRecycle = false, removed = Long.MAX_VALUE)
-            ) == 1
-        } ?: false
-    }
-
+    override suspend fun deleteRecordAndFileForever(id: Long): Boolean = library.deleteRecord(id)
+    override suspend fun moveRecordToRecycle(id: Long): Boolean = library.setRecycled(listOf(id), true) == 1
+    override suspend fun moveRecordsToRecycle(ids: List<Long>): Int = library.setRecycled(ids.distinct(), true)
+    override suspend fun restoreRecordFromRecycle(id: Long): Boolean = library.setRecycled(listOf(id), false) == 1
     override suspend fun clearRecycle(): Boolean {
-        val records = recordDao.getMovedToRecycleRecords()
-        return if (records.isNotEmpty()) {
-            var result = true
-            for (recordToDelete in records) {
-                if (!deleteRecordAndFileForever(recordToDelete)) {
-                    result = false
-                }
-            }
-            result
-        } else {
-            false
-        }
+        val records = getMovedToRecycleRecords()
+        var success = true
+        for (record in records) if (!library.deleteRecord(record.id)) success = false
+        return success
     }
-
 
     override suspend fun deleteLostRecord(id: Long): Boolean {
         return try {
@@ -361,6 +217,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
                 prefs.activeRecordId = -1
             }
             true
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
         } catch (e: Exception) {
             Timber.e(e)
             false
@@ -377,6 +234,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
                     val file = File(record.path)
                     file.exists() && file.length() > 0
                 }
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
         } catch (e: Exception) {
             Timber.e(e, "Failed to get broken records")
             emptyList()
@@ -427,6 +285,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
                     false
                 }
             }
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
         } catch (e: Exception) {
             Timber.e(e, "Failed to restore broken record: id=$recordId")
             false

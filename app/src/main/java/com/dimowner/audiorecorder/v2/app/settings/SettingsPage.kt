@@ -32,7 +32,6 @@ import com.dimowner.audiorecorder.v2.data.model.AudioSource
     val resources = LocalResources.current
     var info by remember { mutableStateOf<AnnotatedString?>(null) }
     var message by remember { mutableStateOf("") }
-    var taps by remember { mutableIntStateOf(0) }
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     ComposableLifecycle { _, event ->
         if (event == Lifecycle.Event.ON_START) onAction(SettingsScreenAction.InitSettingsScreen)
@@ -104,13 +103,8 @@ import com.dimowner.audiorecorder.v2.data.model.AudioSource
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         statistics.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    if (uiState.isLegacyAppUser) LegacyAppSwitchPanel(onSwitch = { onAction(SettingsScreenAction.SetAppV2(false)) })
                     PreferenceRow(uiState.appName, value = uiState.appVersion, onClick = {
-                        if (!uiState.isLegacyAppUser) {
-                            taps++
-                            if (taps >= 10) { onAction(SettingsScreenAction.UnlockLegacyAppSwitch); taps = 0 }
-                            else if (taps >= 5) Toast.makeText(context, "${10 - taps}", Toast.LENGTH_SHORT).show()
-                        }
+
                     }, trailing = {})
                 }
             }

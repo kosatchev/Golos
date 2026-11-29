@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.app.components
 
+import androidx.compose.runtime.setValue
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withClip
 import android.graphics.Paint

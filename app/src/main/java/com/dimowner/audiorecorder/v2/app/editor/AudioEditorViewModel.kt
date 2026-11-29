@@ -76,6 +76,7 @@ class AudioEditorViewModel @Inject constructor(
     @IoDispatcher private val io: CoroutineDispatcher,
     private val playerFactory: EditorPlayerFactory,
     private val library: LibraryRepository,
+    private val operations: com.dimowner.audiorecorder.v2.data.RecordOperations,
 ) : AndroidViewModel(application) {
     var state by mutableStateOf(AudioEditorState(
         position = (saved.get<Long>("cursor") ?: saved.get<Long>("position") ?: 0).coerceAtLeast(0),
@@ -550,7 +551,7 @@ class AudioEditorViewModel @Inject constructor(
             try {
                 stopPreview()
                 val renamed = withContext(io) {
-                    check(library.renameRecord(record.id, name))
+                    check(operations.rename(record.id, name).isSuccess)
                     requireNotNull(database.recordDao().getRecordById(record.id))
                 }
                 saved["path"] = renamed.path

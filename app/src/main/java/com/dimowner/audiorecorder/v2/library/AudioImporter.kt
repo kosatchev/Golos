@@ -36,7 +36,9 @@ class AudioImporter @Inject constructor(@ApplicationContext private val context:
                 if (sizeColumn >= 0 && !it.isNull(sizeColumn)) it.getLong(sizeColumn) else 0L
         } ?: throw IOException("Missing audio metadata")
         require(SafStorage.supported(displayName)) { "Unsupported audio format" }
-        val available = runCatching { if (openAfter) files.getAvailableSpace() else context.filesDir.usableSpace }.getOrDefault(0L)
+        val available = runCatching { if (openAfter) files.getAvailableSpace() else context.getSystemService(android.os.storage.StorageManager::class.java).let { storage ->
+            storage.getAllocatableBytes(storage.getUuidForPath(context.filesDir))
+        } }.getOrDefault(0L)
         if (size > 0 && available in 1 until size) throw NotEnoughSpaceException()
         val name = File(displayName.replace('\\', '/')).name
         val file = if (openAfter) files.createRecordFile(name) else {

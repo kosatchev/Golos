@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

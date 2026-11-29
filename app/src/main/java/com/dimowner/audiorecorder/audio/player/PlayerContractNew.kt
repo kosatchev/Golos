@@ -33,9 +33,9 @@ interface PlayerContractNew {
 	}
 
 	interface Player {
-        /** Optional V2 interval support; legacy player implementations retain whole-file playback. */
-        fun setPlaybackInterval(interval: com.dimowner.audiorecorder.v2.audio.PlaybackInterval?) {}
-        fun getPlaybackInterval(): com.dimowner.audiorecorder.v2.audio.PlaybackInterval? = null
+        /** Playback interval is part of the single current player contract. */
+        fun setPlaybackInterval(interval: com.dimowner.audiorecorder.v2.audio.PlaybackInterval?)
+        fun getPlaybackInterval(): com.dimowner.audiorecorder.v2.audio.PlaybackInterval?
 
 		fun addPlayerCallback(callback: PlayerCallback)
 		fun removePlayerCallback(callback: PlayerCallback): Boolean

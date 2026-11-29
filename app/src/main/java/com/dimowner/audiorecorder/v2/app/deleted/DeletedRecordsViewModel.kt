@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.deleted
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.State
@@ -102,7 +104,7 @@ internal class DeletedRecordsViewModel @Inject constructor(
 
     fun deleteAllRecordsFromRecycle() {
         viewModelScope.launch(ioDispatcher) {
-            if (operations.clearRecycle()) {
+            if (operations.deleteRecycled().allSucceeded) {
                 withContext(mainDispatcher) {
                     _state.value = DeletedRecordsScreenState(
                         records = emptyList()
@@ -127,7 +129,7 @@ internal class DeletedRecordsViewModel @Inject constructor(
 
     fun restoreRecord(recordId: Long) {
         viewModelScope.launch(ioDispatcher) {
-            if (recordId != -1L && operations.restoreRecordFromRecycle(recordId)) {
+            if (recordId != -1L && operations.restore(recordId).isSuccess) {
                 withContext(mainDispatcher) {
                     _state.value = DeletedRecordsScreenState(
                         records = state.value.records.filter { it.recordId != recordId }
@@ -144,7 +146,7 @@ internal class DeletedRecordsViewModel @Inject constructor(
 
     fun deleteForeverRecord(recordId: Long) {
         viewModelScope.launch(ioDispatcher) {
-            if (recordId != -1L && operations.deleteRecordAndFileForever(recordId)) {
+            if (recordId != -1L && operations.delete(recordId).isSuccess) {
                 withContext(mainDispatcher) {
                     _state.value = DeletedRecordsScreenState(
                         records = state.value.records.filter { it.recordId != recordId }

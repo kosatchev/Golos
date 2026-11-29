@@ -58,7 +58,6 @@ class LibraryViewModel @Inject constructor(
             } catch (cancel: CancellationException) { throw cancel
             } catch (failure: Exception) {
                 error = getApplication<Application>().getString(when (failure) {
-                    is LibraryMigrationPending -> R.string.library_migration_pending
                     is LibraryFolderNotEmpty -> R.string.library_folder_not_empty
                     is LibraryFolderInUse -> R.string.library_folder_in_use
                     else -> R.string.library_error
@@ -156,12 +155,9 @@ fun LibraryControls(settings: Boolean = false, onChanged: () -> Unit = {}) {
 }
 
 @Composable
-fun LibraryRecordStatus(recordId: Long) {
-    if (LocalInspectionMode.current) return
-    val vm: LibraryViewModel = hiltViewModel()
-    val snapshot by vm.library.snapshot.collectAsStateWithLifecycle()
+fun LibraryRecordStatus(recordId: Long, snapshot: LibrarySnapshot, onRefresh: () -> Unit = {}) {
     val entry = snapshot.entries[recordId]
-    var showDetails by remember { mutableStateOf(false) }
+    var showDetails by remember(recordId) { mutableStateOf(false) }
     val pending = entry != null && (entry.state != LibraryEntry.READY || entry.sourcePath.isNotEmpty())
     val unavailable = entry != null && !entry.available
     val warning = pending || unavailable || entry?.error?.isNotEmpty() == true
@@ -188,7 +184,7 @@ fun LibraryRecordStatus(recordId: Long) {
             if (entry.error.isNotEmpty()) Text(entry.error)
             if (unavailable) Text(stringResource(R.string.library_unavailable))
         } },
-        confirmButton = { TextButton(onClick = { vm.refresh(); showDetails = false }) {
+        confirmButton = { TextButton(onClick = { onRefresh(); showDetails = false }) {
             Text(stringResource(if (pending) R.string.library_retry else R.string.library_refresh))
         } },
         dismissButton = { TextButton(onClick = { showDetails = false }) { Text(stringResource(R.string.library_cancel)) } },

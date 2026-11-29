@@ -9,7 +9,7 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.widget.RemoteViews
-import com.dimowner.audiorecorder.app.TransparentRecordingActivity
+import com.dimowner.audiorecorder.v2.app.RecordingShortcutActivity
 
 class RecordingWidget : AppWidgetProvider() {
 	override fun onUpdate(
@@ -45,7 +45,7 @@ internal fun updateAppWidget(
 }
 
 /**
- * The tap starts [TransparentRecordingActivity] directly, and must not be routed through a
+ * The tap starts [RecordingShortcutActivity] directly, and must not be routed through a
  * BroadcastReceiver that starts the activity itself. The permission to start an activity from the
  * background travels with this PendingIntent, granted because the launcher sending it is visible,
  * and it does not survive that extra hop: the receiver's own start carries no such grant and the
@@ -61,7 +61,7 @@ internal fun updateAppWidget(
  */
 @SuppressLint("WrongConstant")
 private fun getRecordingPendingIntent(context: Context): PendingIntent {
-	val intent = Intent(context, TransparentRecordingActivity::class.java)
+	val intent = Intent(context, RecordingShortcutActivity::class.java)
 	intent.flags = FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
 	return PendingIntent.getActivity(
 		context,

@@ -21,12 +21,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AudioEditViewModel @Inject constructor(application: Application, val status: AudioEditStatus,
-    private val database: AppDatabase, private val speech: TranscriptionRepository) : AndroidViewModel(application) {
+    private val database: AppDatabase, private val speech: TranscriptionRepository, saved: androidx.lifecycle.SavedStateHandle) : AndroidViewModel(application) {
+    private val completion = EditCompletion(saved)
+    fun takeCompletedResult() = completion.take(status.state.value)
     suspend fun hasOriginal(path: String): Boolean = withContext(Dispatchers.IO) {
         database.recordDao().getIdByPath(path)?.let { database.editDao().origin(it) != null } == true
     }
     fun start(path: String, at: Long, action: AudioEditAction, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, transcribe: Boolean = false, output: AudioEditOutput = AudioEditOutput.AUTO, prepare: suspend () -> Unit = {}) {
+        val revision = status.state.value.revision
         val operation = status.begin() ?: return
+        completion.started(revision)
         viewModelScope.launch {
             try {
                 prepare()
@@ -36,15 +40,21 @@ class AudioEditViewModel @Inject constructor(application: Application, val statu
                 }
                 operation.check()
                 AudioEditService.request(getApplication(), id, at, action, end, splitNames, sourceStart, segments, transcribe, output)
-            } catch (_: CancellationException) {
+            } catch (cancel: CancellationException) {
+                completion.failed()
                 status.state.update { it.copy(busy = false) }
+                throw cancel
             } catch (failure: Exception) {
+                completion.failed()
                 status.state.update { it.copy(busy = false, error = getApplication<Application>().getString(R.string.edit_failed)) }
             }
         }
     }
     fun dismissError() { status.state.update { it.copy(error = "") } }
-    fun cancel() { status.cancel() }
+    fun cancel() {
+        status.cancel()
+        if (status.state.value.phase == AudioEditPhase.CANCELLING) completion.failed()
+    }
 }
 
 @Composable

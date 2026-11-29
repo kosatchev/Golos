@@ -270,6 +270,6 @@ class AudioManagerHelperTest {
 
 class TestARApplication : Application() {
     override fun onTerminate() {
-        // Do nothing - avoid calling Injector.closeTasks() in tests
+        // Do nothing - avoid application shutdown hooks in unit tests
     }
 }

@@ -38,9 +38,9 @@ class LibraryMetadataTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         val prefs = mockk<PrefsV2>(relaxed = true)
         every { prefs.recordedRecordId } returns -1
-        val migration = mockk<LibraryMigrationStatus>()
-        every { migration.complete() } returns true
-        library = LibraryRepository(context, db, prefs, migration)
+
+
+        library = LibraryRepository(context, db, prefs)
         audio = temp.newFile("meeting.wav")
         RandomAccessFile(audio, "rw").use { out ->
             WaveFile.header(out, WaveFile.pcmFormat(8000, 1), 48000)
@@ -57,6 +57,57 @@ class LibraryMetadataTest {
     private fun pcm(file: File): ByteArray {
         val wave = requireNotNull(WaveFile.inspect(file))
         return RandomAccessFile(file, "r").use { it.seek(wave.dataOffset); ByteArray(wave.dataBytes.toInt()).also(it::readFully) }
+    }
+
+    @Test fun recycleAndRestoreThroughTheCommonFacadePreserveAudioWaveformAndBookmarks() = runBlocking {
+        library.saveBookmark(id, bookmark)
+        val before = db.recordDao().getRecordById(id)!!
+        val beforeDocument = document()
+        val prefs = mockk<PrefsV2>(relaxed = true)
+        every { prefs.recordedRecordId } returns -1
+        val source = com.dimowner.audiorecorder.v2.data.RecordsDataSourceImpl(prefs, db.recordDao(),
+            mockk(relaxed = true), mockk(relaxed = true), library)
+        val operations = com.dimowner.audiorecorder.v2.data.RecordOperations(source, prefs)
+        assertTrue(operations.recycle(id).isSuccess)
+        assertTrue(db.recordDao().getRecordById(id)!!.isMovedToRecycle)
+        assertTrue(audio.exists())
+        assertEquals(beforeDocument, document())
+        assertTrue(operations.restore(id).isSuccess)
+        assertEquals(before, db.recordDao().getRecordById(id))
+        assertEquals(listOf(bookmark), db.bookmarkDao().get(id).map { it.bookmark() })
+    }
+
+    @Test fun exportResolvesTheCurrentNameAndKeepsAudioAndTextTogether() = runBlocking {
+        library.saveBookmark(id, bookmark)
+        val first = document().copy(text = "Speech", engineId = "test", completedSamples = 48000)
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(state = Transcript.DONE,
+            text = first.text, sourceHash = first.sourceHash, alignmentJson = first.metadataJson()))
+        TranscriptFiles(context, db).ensure(id)
+        assertTrue(library.renameRecord(id, "Renamed"))
+        val target = File(temp.root, "export-snapshot")
+        val snapshot = library.prepareExport(id, target)
+        assertEquals("Renamed.wav", snapshot.audio.name)
+        assertArrayEquals(pcm(File(db.recordDao().getRecordById(id)!!.path)), pcm(snapshot.audio))
+        assertEquals("Speech", snapshot.text!!.readText())
+    }
+
+    @Test fun exportRejectsAnExternalChangeDuringPreparation() = runBlocking {
+        val target = File(temp.root, "changed-snapshot")
+        var changed = false
+        try {
+            library.prepareExport(id, target) {
+                if (!changed && File(target, audio.name).length() > 0) {
+                    changed = true
+                    audio.appendText("Changed externally")
+                }
+            }
+            fail("Expected source change rejection")
+        } catch (rejected: com.dimowner.audiorecorder.v2.data.RecordOperationRejected) {
+            assertEquals(com.dimowner.audiorecorder.v2.data.RecordFailure.SOURCE_CHANGED, rejected.reason)
+        }
+        assertTrue(changed)
+        assertTrue(audio.exists())
+        assertNotNull(db.recordDao().getRecordById(id))
     }
 
     @Test fun embeddingAndRemovingACommentRetainsTokensBookmarksAndPcm() = runBlocking {
@@ -111,7 +162,7 @@ class LibraryMetadataTest {
         library.saveBookmark(id, bookmark)
         audio.appendText("External modification")
         val bytes = audio.readBytes()
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(com.dimowner.audiorecorder.v2.data.RecordOperationRejected::class.java) {
             runBlocking { library.saveDescription(id, "Rejected", true) }
         }
         assertArrayEquals(bytes, audio.readBytes())
@@ -173,15 +224,15 @@ class LibraryMetadataTest {
         mockkConstructor(SafStorage::class)
         every { anyConstructed<SafStorage>().digest(original.path, any()) } throws IOException("Temporarily unavailable")
         val prefs = mockk<PrefsV2>(relaxed = true)
-        val migration = mockk<LibraryMigrationStatus> { every { complete() } returns true }
-        library = LibraryRepository(context, db, prefs, migration)
+
+        library = LibraryRepository(context, db, prefs)
         assertTrue(library.deleteRecord(id))
         assertNull(db.recordDao().getRecordById(id))
         assertTrue(original.exists())
         assertEquals(1, db.editDao().jobs().size)
         unmockkConstructor(SafStorage::class)
         // Recreate the repository too: recovery must depend on the persisted journal alone.
-        LibraryRepository(context, db, prefs, migration).recoverEdits()
+        LibraryRepository(context, db, prefs).recoverEdits()
         assertFalse(original.exists())
         assertTrue(db.editDao().jobs().isEmpty())
     }

@@ -75,6 +75,12 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 
 Device checks require a device or emulator. Use owned test data and preserve user recordings. A debug build does not verify the full release matrix. [GitHub Actions](RELEASING.md) runs unit tests and lint before using the key; device checks remain separate.
 
+For a memory-constrained host:
+
+```sh
+./gradlew --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
+```
+
 ## Native host checks
 
 Requires CMake, Ninja and GCC/Clang on `PATH`, plus the prepared Parakeet model:

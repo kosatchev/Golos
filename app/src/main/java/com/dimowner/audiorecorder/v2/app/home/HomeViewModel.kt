@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -30,8 +32,8 @@ import com.dimowner.audiorecorder.AppConstantsV2
 import com.dimowner.audiorecorder.AppConstantsV2.RECORDING_GRID_STEP
 import com.dimowner.audiorecorder.v2.audio.PlaybackInterval
 import com.dimowner.audiorecorder.R
-import com.dimowner.audiorecorder.app.DecodeService
-import com.dimowner.audiorecorder.app.DownloadService
+import com.dimowner.audiorecorder.v2.audio.WaveformDecodeService
+import com.dimowner.audiorecorder.v2.audio.AudioExportService
 import com.dimowner.audiorecorder.audio.player.AudioPlaybackService
 import com.dimowner.audiorecorder.audio.player.PlayerState
 import com.dimowner.audiorecorder.v2.audio.PlaybackController
@@ -100,6 +102,7 @@ class HomeViewModel @Inject constructor(
     private val importStatus: AudioImportStatus = AudioImportStatus(),
 ) : AndroidViewModel(context as Application), HomePresentation {
 
+    @Inject lateinit var sharing: com.dimowner.audiorecorder.v2.data.export.RecordSharing
     @Inject lateinit var transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
 
     private val externalWaveforms = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
@@ -698,7 +701,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun decodeRecord(recordId: Long, path: String, durationMills: Long) {
-        DecodeService.startNotificationV2(
+        WaveformDecodeService.request(
             getApplication<Application>().applicationContext,
             recordId,
             path,
@@ -708,17 +711,8 @@ class HomeViewModel @Inject constructor(
 
     fun shareActiveRecord() {
         viewModelScope.launch(ioDispatcher) {
-            val activeRecord = recordsDataSource.getActiveRecord()
-            if (activeRecord != null) {
-                withContext(mainDispatcher) {
-                    AndroidUtils.shareAudioFile(
-                        getApplication<Application>().applicationContext,
-                        activeRecord.path,
-                        activeRecord.name,
-                        activeRecord.format
-                    )
-                }
-            }
+            val result = sharing.share(listOf(prefs.activeRecordId))
+            if (!result.isSuccess) handleError(result.errorMessage(getApplication()))
         }
     }
 
@@ -767,7 +761,7 @@ class HomeViewModel @Inject constructor(
                 val activeRecord = if (pendingId >= 0) recordsDataSource.getRecord(pendingId) else recordsDataSource.getActiveRecord()
                 if (activeRecord != null) {
                     if (!performRenameActiveRecord(newName, activeRecord)) return@launch
-                    if (!operations.updateRecordDescription(activeRecord.id, newDescription, writeToFile)) {
+                    if (!operations.description(activeRecord.id, newDescription, writeToFile).isSuccess) {
                         showLoadingProgress(false)
                         handleError(getApplication<Application>().getString(R.string.library_error))
                         return@launch
@@ -817,7 +811,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             val activeRecord = recordsDataSource.getActiveRecord()
             if (activeRecord != null) {
-                operations.updateRecordDescription(activeRecord.id, description, writeToFile)
+                val result = operations.description(activeRecord.id, description, writeToFile)
+                if (!result.isSuccess) { handleError(result.errorMessage(getApplication())); return@launch }
                 withContext(mainDispatcher) {
                     _state.value = _state.value.copy(
                         showDescriptionDialog = false,
@@ -834,16 +829,8 @@ class HomeViewModel @Inject constructor(
 
     fun openActiveRecordWithAnotherApp() {
         viewModelScope.launch(ioDispatcher) {
-            val activeRecord = recordsDataSource.getActiveRecord()
-            if (activeRecord != null) {
-                withContext(mainDispatcher) {
-                    AndroidUtils.openAudioFile(
-                        getApplication<Application>().applicationContext,
-                        activeRecord.path,
-                        activeRecord.name
-                    )
-                }
-            }
+            val result = sharing.open(prefs.activeRecordId)
+            if (!result.isSuccess) handleError(result.errorMessage(getApplication()))
         }
     }
 
@@ -851,9 +838,9 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             val activeRecord = recordsDataSource.getActiveRecord()
             if (activeRecord != null) {
-                DownloadService.startNotification(
+                AudioExportService.request(
                     getApplication<Application>().applicationContext,
-                    activeRecord.path
+                    activeRecord.id
                 )
             }
         }
@@ -870,7 +857,7 @@ class HomeViewModel @Inject constructor(
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
             val record = recordsDataSource.getRecord(recordId)
-            if (record != null && operations.moveRecordToRecycle(recordId)) {
+            if (record != null && operations.recycle(recordId).isSuccess) {
                 prefs.activeRecordId = -1
                 updateState()
                 emitEvent(
@@ -1098,7 +1085,7 @@ class HomeViewModel @Inject constructor(
     fun handleRestoreRecordFromRecycle(recordId: Long) {
         showLoadingProgress(true)
         viewModelScope.launch(ioDispatcher) {
-            if (operations.restoreRecordFromRecycle(recordId)) {
+            if (operations.restore(recordId).isSuccess) {
                 prefs.activeRecordId = recordId
                 val record = recordsDataSource.getRecord(recordId)
                 showInfoMessage(R.string.msg_recording_restored, record?.name ?: "")

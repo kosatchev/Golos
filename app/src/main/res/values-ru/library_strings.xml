@@ -1,6 +1,5 @@
 <resources>
     <string name="library_title">Хранение записей</string>
-    <string name="library_migration_pending">Дождитесь завершения переноса старых записей в новую базу и повторите операцию.</string>
     <string name="library_private">Папка приложения</string>
     <string name="library_choose">Выбрать папку</string>
     <string name="library_all">Все записи</string>
@@ -31,7 +30,6 @@
     <string name="library_transfer_failed">Перенос не завершён. Исходник сохранён. Проверьте папку и свободное место, затем повторите перенос.</string>
     <string name="library_move">Переместить в папку</string>
     <string name="library_error">Не удалось выполнить операцию. Проверьте доступ к папке, название и свободное место.</string>
-    <string name="library_legacy_blocked">Работа с выбранной папкой требует нового интерфейса.</string>
     <string name="library_expand">Развернуть или свернуть папку</string>
     <string name="library_done">Готово</string>
     <string name="library_cancel">Отмена</string>

@@ -422,7 +422,7 @@ internal fun PlaybackSpeedMenu(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LegacySlider(
+fun PlaybackSlider(
     //Progress is value between 0 - 1f
     progress: Float = 0f,
     onProgressChange: (Float) -> Unit,
@@ -472,8 +472,8 @@ fun LegacySlider(
 
 @Preview(showBackground = true)
 @Composable
-fun LegacySliderPreview() {
-    LegacySlider(
+fun PlaybackSliderPreview() {
+    PlaybackSlider(
         progress = 0.5f,
         onProgressChange = {}
     )
@@ -834,7 +834,7 @@ fun TimePanel(
                 fontWeight = FontWeight.Normal
             )
         }
-        LegacySlider(
+        PlaybackSlider(
             progress = progress,
             onProgressChange = onProgressChange,
             enabled = isSliderEnabled

@@ -1,7 +1,6 @@
 <!-- Library controls currently support English and Russian; other locales use English. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="library_title">Recording storage</string>
-    <string name="library_migration_pending">Wait for existing recordings to finish migrating to the current database, then retry.</string>
     <string name="library_private">App folder</string>
     <string name="library_choose">Choose folder</string>
     <string name="library_all">All recordings</string>
@@ -32,7 +31,6 @@
     <string name="library_transfer_failed">Transfer did not finish. The source has been retained. Check the folder and available space, then retry.</string>
     <string name="library_move">Move to folder</string>
     <string name="library_error">Could not complete the operation. Check folder access, the name and available space.</string>
-    <string name="library_legacy_blocked">Folder storage requires the current interface.</string>
     <string name="library_expand">Expand or collapse folder</string>
     <string name="library_done">Done</string>
     <string name="library_cancel">Cancel</string>

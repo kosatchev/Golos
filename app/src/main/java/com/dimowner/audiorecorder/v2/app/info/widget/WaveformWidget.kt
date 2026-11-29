@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.info.widget
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth

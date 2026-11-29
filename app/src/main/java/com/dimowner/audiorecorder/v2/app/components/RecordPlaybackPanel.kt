@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.app.getTestWaveformData
 import com.dimowner.audiorecorder.v2.app.components.PlayerUiState
-import com.dimowner.audiorecorder.v2.app.home.LegacySlider
+import com.dimowner.audiorecorder.v2.app.home.PlaybackSlider
 import com.dimowner.audiorecorder.v2.app.home.PlayPanel
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
 
@@ -131,7 +131,7 @@ internal fun RecordPlaybackPanel(
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-        LegacySlider(
+        PlaybackSlider(
             progress = uiState.progress,
             onProgressChange = onProgressChange
         )

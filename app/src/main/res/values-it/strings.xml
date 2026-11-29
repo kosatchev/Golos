@@ -6,8 +6,6 @@
 	<string name="setup">Configurazione</string>
 	<string name="welcome_1">Benvenuto in un\'applicazione semplice e veloce</string>
     <string name="rate_app">Valuta l\'app</string>
-	<string name="store_records_public">Salva le registrazioni in una cartella pubblica</string>
-	<string name="record_in_stereo">Registra in Stereo</string>
 
 	<string name="dynamic_theme_colors">Colori del tema dinamici</string>
 	<string name="dark_theme">Tema scuro</string>
@@ -75,8 +73,6 @@
     <string name="delete_all2">Elimina tutto</string>
     <string name="delete_all3">Svuota il cestino</string>
 	<string name="records_were_removed">Alcuni file di registrazione non sono stati trovati nella cartella delle registrazioni. Probabilmente sono stati rimossi o spostati.</string>
-	<string name="title_file_is_not_available">Nessun accesso al file di registrazione!</string>
-	<string name="details_file_is_not_available">Purtroppo l\'app non ha più accesso all\'archivio pubblico di Android.\nPuoi trovare il file di registrazione sul tuo smartphone in questa posizione:\n%s</string>
 	<string name="warning">Attenzione!</string>
     <string name="move_record_to_trash">Sposta nel Cestino %s?</string>
     <string name="delete_record">Eliminare la registrazione %s?</string>
@@ -93,24 +89,17 @@
 	</plurals>
 	<string name="start_recording">Avvia registrazione</string>
 	<string name="recording_feature_disabled">Funzione di registrazione disabilitata</string>
-	<string name="restore_record">Ripristinare la registrazione %s?</string>
 	<string name="delete_all_records">Eliminare tutte le registrazioni?</string>
 	<string name="delete_all_records2">Svuotare il cestino? Tutte le registrazioni verranno eliminate definitivamente.</string>
-	<string name="all_records_deleted">Tutte le registrazioni eliminate con successo</string>
 	<string name="failed_to_delete_all_records">Impossibile eliminare tutte le registrazioni</string>
-	<string name="please_select_record_to_share">Seleziona una registrazione da condividere</string>
     <string name="update_record_name">Aggiorna nome</string>
     <string name="update_name_and_description">Aggiorna nome e descrizione</string>
-	<string name="recording">Registrazione: %s</string>
-	<string name="recording_is_on">Registrazione ATTIVA</string>
 	<string name="recording_progress">Registrazione&#8230;</string>
 	<string name="recording_paused">In pausa</string>
-	<string name="playback">Riproduzione: %s</string>
 	<string name="empty">Vuoto</string>
 	<string name="items_selected">Selezione: %d</string>
 	<string name="no_records">Nessuna registrazione</string>
 	<string name="no_bookmarks">Nessun segnalibro</string>
-	<string name="bookmarks">Segnalibri</string>
 	<string name="share_record">Condividi registrazione: %s</string>
 	<plurals name="share_records_count">
 		<item quantity="one">Condividi %d registrazione</item>
@@ -144,7 +133,6 @@
 			<item quantity="many">%d registrazioni spostate con successo</item>
 	</plurals>
 	<string name="downloading_success">%s copiato nella cartella \'Download\'</string>
-	<string name="move_record_success">%s spostato nella cartella privata dell\'app</string>
 	<plurals name="downloading_failed_count">
 		<item quantity="one">Impossibile copiare %d registrazione</item>
 		<item quantity="other">Impossibile copiare %d registrazioni</item>
@@ -155,21 +143,14 @@
 		<item quantity="other">Impossibile spostare %d registrazioni</item>
 			<item quantity="many">Impossibile spostare %d registrazioni</item>
 	</plurals>
-	<string name="record_will_be_copied_into_downloads">La registrazione verrà copiata nella cartella \'Download\'</string>
 	<string name="record_name_will_be_copied_into_downloads">La registrazione \'%s\' verrà copiata nella cartella \'Download\'</string>
-	<string name="move_record_failed">Impossibile spostare: %s</string>
 	<string name="downloading_failed">Impossibile copiare: %s</string>
 	<string name="downloading_failed_file_already_exists">Impossibile copiare. Esiste già un file con il nome %s</string>
 	<string name="downloading_cancel">Copia annullata</string>
 	<string name="share">Condividi</string>
 	<string name="ask_to_rename">Mostra la finestra di rinomina al termine della registrazione</string>
-	<string name="record_moved_into_trash">La registrazione è stata spostata nel Cestino</string>
-	<string name="selected_records_moved_into_trash">Le registrazioni selezionate sono state spostate nel Cestino</string>
-	<string name="all_records_deleted_successfully">Tutte le registrazioni eliminate con successo</string>
 	<string name="record_deleted_successfully">La registrazione è stata eliminata con successo</string>
 	<string name="record_restored_successfully">La registrazione è stata ripristinata con successo</string>
-	<string name="record_imported_successfully">La registrazione è stata importata con successo</string>
-	<string name="cant_import_files">Impossibile importare i file</string>
 	<string name="by_date">Per data (più recente)</string>
 	<string name="by_date_desc">Per data (più vecchia)</string>
 	<string name="by_name">Per nome (A-Z)</string>
@@ -185,7 +166,6 @@
 	<string name="search_close">Chiudi la ricerca</string>
 	<string name="search_clear">Cancella la ricerca</string>
 	<string name="no_search_results">Nessuna registrazione trovata per “%1$s”</string>
-	<string name="need_write_permission">L\'app richiede il permesso di accesso all\'archivio pubblico. Se non concesso, le registrazioni verranno salvate nella cartella privata dell\'app</string>
 	<string name="rec_name">Nome:</string>
 	<string name="rec_format">Formato:</string>
 	<string name="rec_duration">Durata:</string>
@@ -197,18 +177,9 @@
 	<string name="edit_description">Modifica descrizione</string>
 	<string name="write_description_into_file">Scrivi la descrizione nel file audio</string>
 	<string name="msg_saved_successfully">Salvato con successo</string>
-	<string name="naming">Denominazione:</string>
-	<string name="private_dir_warning">Le registrazioni verranno salvate nella cartella privata dell\'app, non visibile alle altre app</string>
-	<string name="public_dir_warning">Le registrazioni verranno salvate in una cartella comune sul dispositivo, visibile alle altre app</string>
 	<string name="lost_records">Registrazioni perse</string>
 	<string name="trash">Cestino</string>
 	<string name="trash_info">Le registrazioni nel Cestino vengono eliminate definitivamente dopo 60 giorni.</string>
-	<string name="file_browser">Gestione file</string>
-	<string name="private_dir">Cartella privata</string>
-	<string name="public_dir">Cartella pubblica</string>
-	<string name="found_in_the_app">Trovata nell\'app</string>
-	<string name="not_found_in_the_app">Non trovata nell\'app</string>
-	<string name="in_trash">Nel Cestino</string>
 
     <string name="today">Oggi</string>
 	<string name="yesterday">Ieri</string>
@@ -222,33 +193,14 @@
 	<string name="btn_play">Riproduci</string>
 	<string name="btn_previous">Precedente</string>
 	<string name="btn_next">Successivo</string>
-	<string name="btn_deny">Nega</string>
     <string name="btn_details">Dettagli</string>
 	<string name="btn_get_started">Inizia</string>
 	<string name="btn_apply">Applica</string>
-	<string name="btn_reset">Reimposta</string>
     <string name="btn_dismiss">Chiudi</string>
-    <string name="view">Visualizza</string>
-	<string name="view_records">Visualizza registrazioni</string>
-	<string name="move_records_needed">Spostamento registrazioni necessario</string>
-	<string name="moving_record">Spostamento registrazione: %s</string>
-	<string name="moving_record_cancel">Spostamento annullato</string>
-	<string name="move_records_info">Alcune registrazioni sono ancora nell\'archivio pubblico. A breve l\'archivio pubblico non sarà più disponibile per l\'app. È necessario spostare queste registrazioni nella cartella privata dell\'app.</string>
-	<string name="info_format"><b>M4a</b> è codificato con il codec audio AAC, ha buona qualità e dimensioni ridotte. <b>(consigliato)</b>
-		\n<b>Wav</b> è un formato audio non compresso. Occupa molto più spazio degli altri formati. È utile in casi specifici.
-		\n<b>3gp</b> è un formato contenitore multimediale sviluppato per i servizi di telecomunicazione mobile. Usalo per risparmiare spazio.
-		</string>
 
 	<string name="info_format_m4a_html"><![CDATA[<b>M4a</b> è codificato con il codec audio AAC, ha buona qualità e dimensioni ridotte. <b>(consigliato)</b>]]></string>
 	<string name="info_format_wav_html"><![CDATA[<b>Wav</b> è un formato audio non compresso. Occupa molto più spazio degli altri formati. È utile in casi specifici.]]></string>
 	<string name="info_format_3gp_html"><![CDATA[<b>3gp</b> è un formato contenitore multimediale sviluppato per i servizi di telecomunicazione mobile. Usalo per risparmiare spazio.]]></string>
-
-	<string name="info_frequency"><b>Frequenza di campionamento</b> è il numero di campioni audio trasmessi al secondo.
-		\n<b>48kHz</b> è la frequenza di campionamento utilizzata per i DVD.
-		\n<b>44,1kHz</b> è la frequenza di campionamento dei CD audio. <b>(consigliato)</b>
-		\n<b>22kHz</b> frequenza di campionamento comune per bitrate ridotti come 64 kbps.
-		\n <b>8kHz</b> ha una larghezza di banda inferiore ai moderni sistemi telefonici. Non adatta a compiti di registrazione seri.
-		</string>
 
 	<string name="info_frequency_header_html"><![CDATA[<b>Frequenza di campionamento</b> è il numero di campioni audio trasmessi al secondo.]]></string>
 	<string name="info_frequency_48khz_html"><![CDATA[<b>48kHz</b> è la frequenza di campionamento utilizzata per i DVD.]]></string>
@@ -256,25 +208,12 @@
 	<string name="info_frequency_22khz_html"><![CDATA[<b>22kHz</b> frequenza di campionamento comune per bitrate ridotti come 64 kbps.]]></string>
 	<string name="info_frequency_8khz_html"><![CDATA[<b>8kHz</b> ha una larghezza di banda inferiore ai moderni sistemi telefonici. Non adatta a compiti di registrazione seri.]]></string>
 
-	<string name="info_bitrate"><b>Bitrate</b> è la quantità di dati per secondo di audio. Influisce direttamente sulla qualità e sulla dimensione della registrazione.
-		\n<b>256 kbps</b> bitrate di buona qualità.
-		\n<b>192 kbps</b> bitrate di qualità media.
-		\n<b>128 kbps</b> bitrate di qualità medio-alta. Bitrate comune per i podcast. <b>(consigliato)</b>
-		\n<b>96 kbps</b> generalmente usato per parlato o streaming di bassa qualità.
-		\n<b>48 kbps</b> generalmente accettabile solo per il parlato.
-		</string>
-
     <string name="info_bitrate_header_html"><![CDATA[<b>Bitrate</b> è la quantità di dati per secondo di audio. Influisce direttamente sulla qualità e sulla dimensione della registrazione.]]></string>
     <string name="info_bitrate_256kbps_html"><![CDATA[<b>256 kbps</b> bitrate di buona qualità.]]></string>
     <string name="info_bitrate_192kbps_html"><![CDATA[<b>192 kbps</b> bitrate di qualità media.]]></string>
     <string name="info_bitrate_128kbps_html"><![CDATA[<b>128 kbps</b> bitrate di qualità medio-alta. Bitrate comune per i podcast. <b>(consigliato)</b>]]></string>
     <string name="info_bitrate_96kbps_html"><![CDATA[<b>96 kbps</b> generalmente usato per parlato o streaming di bassa qualità.]]></string>
     <string name="info_bitrate_48kbps_html"><![CDATA[<b>48 kbps</b> generalmente accettabile solo per il parlato.]]></string>
-
-	<string name="info_channels">
-		<b>Stereo</b> vengono registrati due canali separati. Ogni altoparlante stereo riproduce un segnale audio diverso. <b>(consigliato)</b>
-		\n<b>Mono</b> viene registrato un solo canale. Può essere riprodotto attraverso più altoparlanti, ma tutti riproducono la stessa copia del segnale.
-		</string>
 
     <string name="info_channels_html"><![CDATA[
 <b>Stereo (Doppio canale):</b> Registra due canali audio indipendenti per creare un senso di spazio e direzionalità. <b>(Consigliato)</b>
@@ -291,49 +230,24 @@
 	<string name="info_3gp"><b>3gp</b> è un formato contenitore multimediale sviluppato per i servizi di telecomunicazione mobile. Usalo per risparmiare spazio.</string>
 	<string name="info_m4a"><b>M4a</b> è codificato con il codec audio AAC, ha buona qualità e dimensioni ridotte. <b>(consigliato)</b></string>
 	<string name="info_wav"><b>Wav</b> è un formato audio non compresso. Occupa molto più spazio degli altri formati. È utile in casi specifici.</string>
-	<string name="info_stereo"><b>Stereo</b> vengono registrati due canali separati. Ogni altoparlante stereo riproduce un segnale audio diverso. <b>(consigliato)</b></string>
-	<string name="info_mono"><b>Mono</b> viene registrato un solo canale. Può essere riprodotto attraverso più altoparlanti, ma tutti riproducono la stessa copia del segnale.</string>
-	<string name="info_bitrate_48"><b>48 kbps</b> generalmente accettabile solo per il parlato.</string>
-	<string name="info_bitrate_96"><b>96 kbps</b> generalmente usato per parlato o streaming di bassa qualità.</string>
-	<string name="info_bitrate_128"><b>128 kbps</b> bitrate di qualità medio-alta. Bitrate comune per i podcast. <b>(consigliato)</b></string>
-	<string name="info_bitrate_192"><b>192 kbps</b> bitrate di qualità media.</string>
-	<string name="info_bitrate_256"><b>256 kbps</b> bitrate di buona qualità.</string>
-	<string name="info_bitrate_288"><b>288 kbps</b> bitrate di ottima qualità.</string>
-	<string name="info_sample_rate_8k"><b>8kHz</b> ha una larghezza di banda inferiore ai moderni sistemi telefonici. Non adatta a compiti di registrazione seri.</string>
-	<string name="info_sample_rate_16k"><b>16kHz</b> è migliore di 8kHz.</string>
-	<string name="info_sample_rate_22k"><b>22kHz</b> frequenza di campionamento comune per bitrate ridotti come 64 kbps.</string>
-	<string name="info_sample_rate_32k"><b>32kHz</b> è leggermente migliore di 22kHz.</string>
-	<string name="info_sample_rate_44k"><b>44,1kHz</b> è la frequenza di campionamento dei CD audio. <b>(consigliato)</b></string>
-	<string name="info_sample_rate_48k"><b>48kHz</b> è la frequenza di campionamento utilizzata per i DVD.</string>
 	<string name="recording_format">Formato di registrazione:</string>
 	<string name="bitrate">Bitrate:</string>
 	<string name="channels">Numero di canali:</string>
 	<string name="sample_rate">Frequenza di campionamento:</string>
 	<string name="size_per_min">%s Mb/min dimensione prevista</string>
 	<string name="value_khz">%d kHz</string>
-	<string name="value_hz">%d Hz</string>
 	<string name="value_kbps">%d kbps</string>
 	<string name="stereo">Stereo</string>
 	<string name="mono">Mono</string>
-	<string name="records_location">Posizione registrazioni:\n%s</string>
-	<string name="feature_not_available_in_android_10">Questa funzione non è più disponibile su Android 10 o versioni successive.</string>
-	<string name="size">%s Mb</string>
-	<plurals name="move_records">
-        <item quantity="one">Sposta %d registrazione</item>
-        <item quantity="other">Sposta %d registrazioni</item>
-        <item quantity="many">Sposta %d registrazioni</item>
-    </plurals>
 
 	<string name="error_unknown">Errore imprevisto</string>
 	<string name="error_cant_create_file">Impossibile creare il file</string>
 	<string name="error_failed_to_start_recording">Impossibile avviare la registrazione</string>
 	<string name="error_invalid_output_file">File di output non valido</string>
 	<string name="error_file_exists">Esiste già un file con questo nome!</string>
-	<string name="error_failed_to_rename">Impossibile rinominare la registrazione!</string>
 	<string name="error_failed_to_init_recorder">Impossibile inizializzare il registratore</string>
 	<string name="error_failed_to_init_player">Impossibile inizializzare il lettore</string>
 	<string name="error_player_data_source">Il lettore non riesce a leggere il file</string>
-	<string name="error_unable_to_read_sound_file">Impossibile leggere il file audio</string>
 	<string name="error_permission_denied">Permesso negato</string>
 	<string name="error_process_waveform">Impossibile disegnare la forma d\'onda</string>
 	<string name="error_lost_records">Alcune registrazioni sono state eliminate o spostate</string>
@@ -343,48 +257,19 @@
 	<string name="msg_broken_record_restored">Registrazione \'%s\' ripristinata con successo</string>
 	<string name="error_broken_record_restore_failed">Impossibile ripristinare la registrazione. Il file potrebbe essere irrecuperabile.</string>
 	<string name="error_no_available_space">Spazio disponibile insufficiente!</string>
-	<string name="error_failed_access_to_storage">Accesso all\'archivio file non riuscito</string>
 	<string name="error_on_recording">Errore di registrazione!</string>
 	<string name="error_failed_to_restore">Impossibile ripristinare la registrazione!</string>
 	<string name="error_failed_to_delete">Impossibile eliminare la registrazione!</string>
 	<string name="error_recording_already_started">Registrazione già avviata!</string>
 
-	<string name="move_public_storage_records_message">Spostamento delle registrazioni dall\'archivio pubblico necessario</string>
-	<string name="later">Più tardi</string>
-	<string name="move">Sposta</string>
-	<string name="move_all">Sposta tutto</string>
-
 	<string name="button_record">Registra</string>
 	<string name="button_stop">Ferma</string>
 	<string name="button_pause">Pausa</string>
 	<string name="button_resume">Riprendi</string>
-	<string name="button_finish">Fine</string>
 	<string name="playback_speed_value">%1$sx</string>
 	<string name="playback_speed_value_description">Velocità di riproduzione %1$s</string>
-	<string name="legacy_app">App precedente</string>
-	<string name="legacy_app_subtitle">Passa alla vecchia interfaccia dell\'app</string>
-	<string name="switch_to_legacy">Passa all\'app precedente</string>
-	<string name="new_audio_recorder_available">Nuovo Registratore Audio disponibile</string>
-	<string name="try_new_app_subtitle">Mantiene tutte le registrazioni — consente di tornare indietro in qualsiasi momento</string>
-	<string name="try_new_app">Prova la nuova app</string>
 
 	<!-- Shown in the 'About' window of the app. -->
-	<string name="about_body"><![CDATA[
-    	<b>Registratore Audio 2026</b><br>
-		Versione %s
-	]]></string>
-
-	<string-array name="theme_colors2">
-		<item>Tema Grigio Blu</item>
-		<item>Tema Nero</item>
-		<item>Tema Verde Acqua</item>
-		<item>Tema Blu</item>
-		<item>Tema Viola</item>
-		<item>Tema Rosa</item>
-		<item>Tema Arancione</item>
-		<item>Tema Rosso</item>
-		<item>Tema Marrone</item>
-	</string-array>
 
 	<string-array name="formats2" translatable="false">
 		<item>M4a</item>
@@ -434,7 +319,6 @@
     <string name="audio_source_system">Audio di sistema</string>
 
     <!-- Database migration -->
-    <string name="database_update_in_progress">Aggiornamento database in corso</string>
 
     <!-- Audio Playback Notification channel name -->
     <string name="notification_channel_playback_name">Riproduzione audio</string>
@@ -484,4 +368,7 @@
     <string name="name_format_preset_date_iso8601">Data ISO 8601</string>
     <string name="name_format_preset_date_long">Data estesa</string>
     <string name="name_format_preset_custom">Personalizzato</string>
+    <string name="operation_source_changed">Il file audio o il relativo documento è cambiato. Aggiorna la registrazione e riprova.</string>
+    <string name="operation_busy">La registrazione è occupata. Attendi il termine della procedura in corso.</string>
+    <string name="operation_not_found">La registrazione non è più disponibile.</string>
 </resources>

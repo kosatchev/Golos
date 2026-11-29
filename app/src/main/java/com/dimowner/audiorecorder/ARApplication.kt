@@ -67,12 +67,6 @@ class ARApplication : Application() {
                 applicationContext
             )
         )
-        val prefs = injector.providePrefs(applicationContext)
-        if (!prefs.isMigratedSettings) {
-            prefs.migrateSettings()
-        }
-
-
         registerAudioOutputChangeReceiver()
         registerRebootReceiver()
 
@@ -93,16 +87,12 @@ class ARApplication : Application() {
     override fun onTerminate() {
         super.onTerminate()
         //This method is never called on real Android devices
-        injector.releaseMainPresenter()
-        injector.closeTasks()
         unregisterReceiver(audioOutputChangeReceiver)
         unregisterReceiver(rebootReceiver)
     }
 
     fun pausePlayback() {
         //Pause playback when incoming call or on hold
-        val player = injector.provideAudioPlayer()
-        player.pause()
         audioPlayerV2.pause()
     }
 
@@ -149,8 +139,6 @@ class ARApplication : Application() {
         override fun onReceive(context: Context, intent: Intent) {
             val actionOfIntent = intent.action
             if (actionOfIntent != null && actionOfIntent == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                val player = injector.provideAudioPlayer()
-                player.pause()
 
                 val app = context.applicationContext as? ARApplication
                 app?.audioPlayerV2?.pause()
@@ -161,11 +149,6 @@ class ARApplication : Application() {
     private class RebootReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_REBOOT || intent?.action == Intent.ACTION_SHUTDOWN) {
-                val appRecorder = injector.provideAppRecorder(context)
-                val audioPlayer = injector.provideAudioPlayer()
-                appRecorder.stopRecording()
-                audioPlayer.stop()
-
                 val app = context?.applicationContext as? ARApplication
                 app?.audioPlayerV2?.stop()
                 app?.audioRecorderDelegate?.provideAudioRecorder()?.stopRecording()
@@ -197,8 +180,6 @@ class ARApplication : Application() {
 
         /** Screen width in dp  */
         private var screenWidthDp = 0f
-        @JvmStatic
-		var injector = Injector()
         @JvmStatic
 		fun appPackage(): String? {
             return PACKAGE_NAME

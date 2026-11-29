@@ -83,16 +83,10 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
+        viewBinding = false
     }
 
     signingConfigs {
-        create("dev") {
-            storeFile = file("key/debug/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
         create("production") {
             storeFile = releaseStore
             storePassword = releaseStorePassword
@@ -133,10 +127,12 @@ android {
         create("debugConfig") {
             dimension = "default"
             applicationId = "com.dimowner.audiorecorder.debug"
+            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder.debug")
         }
         create("releaseConfig") {
             dimension = "default"
             applicationId = "com.dimowner.audiorecorder"
+            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder")
         }
     }
     compileOptions {
@@ -145,7 +141,7 @@ android {
     }
     sourceSets.getByName("main").assets.srcDir("src/$selectedSpeechModel/assets")
     buildFeatures {
-        viewBinding = true
+        viewBinding = false
         buildConfig = true
         compose = true
     }
@@ -207,7 +203,6 @@ val jacocoExcludes = listOf(
     "**/*_HiltModules*.class",
     "**/*Directions*.class",
     "**/*Args*.class",
-    "**/databinding/**",
     "**/di/**",
 
     // ── UI: Activities, Fragments, Adapters ──
@@ -217,22 +212,6 @@ val jacocoExcludes = listOf(
     "**/*Fragment$*.class",
     "**/*Adapter.class",
     "**/*Adapter$*.class",
-
-    // ── UI: custom Views & widgets (legacy) ──
-    "**/app/widget/**",
-
-    // ── UI: legacy v1 app screens (Activities, Presenters, Contracts, Views) ──
-    "**/app/main/**",
-    "**/app/browser/**",
-    "**/app/info/**",
-    "**/app/lostrecords/**",
-    "**/app/records/**",
-    "**/app/settings/**",
-    "**/app/setup/**",
-    "**/app/trash/**",
-    "**/app/welcome/**",
-    "**/app/moverecords/**",
-    "**/app/UiExtensions*",
 
     // ── UI: Compose screens, components, theme, navigation ──
     "**/v2/app/*Screen*.class",
@@ -246,7 +225,6 @@ val jacocoExcludes = listOf(
     "**/v2/app/**/*Dialog*.class",
     "**/v2/app/**/*Dialog*$*.class",
     "**/v2/app/components/**",
-    "**/v2/app/ComposePlaygroundScreen*",
     "**/v2/app/ComposePreviewData*",
     "**/v2/app/AppComponents*",
     "**/v2/app/AppExtensions*",
@@ -364,7 +342,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.timber)
-    implementation(libs.androidx.viewpager2)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.documentfile)
@@ -387,9 +364,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.adaptive)
-    implementation(libs.androidx.compose.ui.viewbinding)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.runtime.livedata)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.ui.tooling)
@@ -404,7 +379,7 @@ dependencies {
     testImplementation(libs.robolectric)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     androidTestImplementation(libs.mockk)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

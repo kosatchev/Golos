@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
-import com.dimowner.audiorecorder.v2.library.LibraryMigrationStatus
 import com.dimowner.audiorecorder.v2.library.LibraryRepository
 import com.dimowner.audiorecorder.v2.library.SafStorage
 import io.mockk.every
@@ -61,17 +60,17 @@ class TranscriptionQueueTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         val prefs = mockk<PrefsV2>(relaxed = true)
         every { prefs.recordedRecordId } returns -1
-        val migration = mockk<LibraryMigrationStatus>()
-        every { migration.complete() } returns true
+
+
         val decoder = mockk<PcmAudioDecoder>()
         every { decoder.decode(any(), any(), any()) } answers {
             secondArg<() -> Unit>().invoke()
             thirdArg<(FloatArray, Long) -> Unit>().invoke(pcm, 0)
         }
         engine = FakeEngine()
-        library = LibraryRepository(context, db, prefs, migration)
+        library = LibraryRepository(context, db, prefs)
         repository = TranscriptionRepository(context, db, library, engine,
-            prefs, migration, ProcessingWakeLock(context), SpeechDiagnostics(context), decoder)
+            prefs, ProcessingWakeLock(context), SpeechDiagnostics(context), decoder)
     }
     @After fun cleanup() { db.close() }
     private fun recording(name: String): Long {

@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.records
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,6 +113,7 @@ internal fun RecordsScreen(
     pendingOnly: Boolean = false,
     onDeleteFolder: (String) -> Unit = {},
     onRecordInto: (String) -> Unit = {},
+    onLibraryRefresh: () -> Unit = {},
     libraryControls: @Composable () -> Unit = {},
     moveDialog: @Composable (List<Long>, () -> Unit, () -> Unit) -> Unit = { _, _, _ -> },
     showAudioEditorScreen: (Long, String, Long, Long) -> Unit = { _, _, _, _ -> },
@@ -441,7 +444,7 @@ internal fun RecordsScreen(
                                     RecordTranscript(record.recordId, transcriptionVm) { transcript ->
                                     Column(Modifier.animateItem().padding(start = (node.depth.coerceAtMost(4) * 12).dp)) {
                                         if (record.recordId != uiState.recordedRecordId) {
-                                            com.dimowner.audiorecorder.v2.library.LibraryRecordStatus(record.recordId)
+                                            com.dimowner.audiorecorder.v2.library.LibraryRecordStatus(record.recordId, librarySnapshot, onLibraryRefresh)
                                         }
                                         RecordListItemView(
                                             name = record.name,

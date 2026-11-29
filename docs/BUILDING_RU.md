@@ -75,6 +75,12 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 
 Проверки на устройстве требуют устройства или эмулятора. Используйте только свои тестовые данные, не удаляйте пользовательские записи. Локальная debug-сборка не проверяет всю release-матрицу. [GitHub Actions](RELEASING_RU.md) запускает unit-тесты и Lint перед использованием ключа; проверки на устройствах выполняются отдельно.
 
+Для хоста с ограниченной памятью:
+
+```sh
+./gradlew --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
+```
+
 ## Нативные проверки на хосте
 
 Нужны CMake, Ninja и GCC/Clang в `PATH`, а также подготовленная модель Parakeet:

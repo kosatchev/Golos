@@ -35,16 +35,14 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
     val editState by edits.status.state.collectAsStateWithLifecycle()
     var transcribeAfterSave by rememberSaveable { mutableStateOf(false) }
     var output by rememberSaveable { mutableStateOf(AudioEditOutput.AUTO) }
-    var savedResult by rememberSaveable { mutableStateOf(false) }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     var hasOriginal by remember(vm.state.record?.path) { mutableStateOf(false) }
     LaunchedEffect(vm.state.record?.path, editState.revision) {
         vm.state.record?.path?.let { hasOriginal = edits.hasOriginal(it) }
     }
-    AudioEditFeedback { vm.stopPreview(); savedResult = true }
-    LaunchedEffect(savedResult, lifecycleState) {
-        if (savedResult && lifecycleState == Lifecycle.State.RESUMED) {
-            savedResult = false
+    AudioEditFeedback { vm.stopPreview() }
+    LaunchedEffect(editState.revision, editState.busy, editState.error, lifecycleState) {
+        if (lifecycleState == Lifecycle.State.RESUMED && edits.takeCompletedResult()) {
             onSaved()
         }
     }

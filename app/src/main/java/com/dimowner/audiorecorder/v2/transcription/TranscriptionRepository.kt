@@ -4,8 +4,6 @@ import android.content.Context
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
-import com.dimowner.audiorecorder.v2.library.LibraryMigrationPending
-import com.dimowner.audiorecorder.v2.library.LibraryMigrationStatus
 import com.dimowner.audiorecorder.v2.library.LibraryRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
@@ -24,7 +22,6 @@ class TranscriptionRepository @Inject constructor(
     private val library: LibraryRepository,
     private val engine: SpeechEngine,
     private val prefs: PrefsV2,
-    private val migration: LibraryMigrationStatus,
     private val wakeLock: ProcessingWakeLock,
     val diagnostics: SpeechDiagnostics,
     private val decoder: PcmAudioDecoder,
@@ -53,7 +50,6 @@ class TranscriptionRepository @Inject constructor(
     }
 
     suspend fun enqueue(id: Long, force: Boolean = false): Boolean = enqueueLock.withLock {
-        if (!migration.complete()) throw LibraryMigrationPending()
         val record = requireNotNull(database.recordDao().getRecordById(id))
         require(record.duration > 0 && !record.isMovedToRecycle && id != prefs.recordedRecordId)
         if (dao.get(id) == null) library.discoverTranscriptFile(id)

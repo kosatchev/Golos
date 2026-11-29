@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import android.content.res.Resources
 import android.text.format.Formatter

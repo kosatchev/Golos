@@ -70,7 +70,7 @@ class RecorderNavigationTest {
     }
     private fun content(): @Composable () -> Unit = {
         AppTheme(darkTheme = false) {
-            RecorderNavigationGraph(rememberCoroutineScope(), home, false, {}, screens = screens)
+            RecorderNavigationGraph(rememberCoroutineScope(), home, false, screens = screens)
         }
     }
     @Test fun homeEditorRestorationPreservesSessionAndBackIsConsumedOnce() {

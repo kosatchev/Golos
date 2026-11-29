@@ -6,8 +6,6 @@
 	<string name="setup">Установки</string>
 	<string name="welcome_1">Вітаємо в простому та швидкому додатку</string>
     <string name="rate_app">Оцінити додаток</string>
-	<string name="store_records_public">Зберігати записи в публічному каталозі</string>
-	<string name="record_in_stereo">Записувати в Стерео</string>
 
 	<string name="dynamic_theme_colors">Динамічні кольори теми</string>
 	<string name="dark_theme">Темна тема</string>
@@ -38,8 +36,6 @@
     <string name="delete_all2">Видалити все</string>
     <string name="delete_all3">Очистити кошик</string>
 	<string name="records_were_removed">Деякі записи не були знайдені в папці з записами. Можливо вони були видалені або переміщені.</string>
-	<string name="title_file_is_not_available">Немає доступу до файлу запису!</string>
-	<string name="details_file_is_not_available">На жаль, додаток більше не має доступу до загальнодоступного сховища Android.\nВи можете знайти файл запису на вашому смартфоні за такою адресою:\n%s</string>
 	<string name="warning">Увага!</string>
 	<!-- Confirmation for successful deletion. -->
 	<string name="msg_recording_moved_to_trash">Запис \'%1$s\' переміщено до кошика</string>
@@ -78,24 +74,17 @@
 	</plurals>
 	<string name="start_recording">Почати запис</string>
 	<string name="recording_feature_disabled">Функцію запису вимкнено</string>
-	<string name="restore_record">Відновити запис %s?</string>
 	<string name="delete_all_records">Видалити всі записи?</string>
 	<string name="delete_all_records2">Очистити кошик? Усі записи буде назавжди видалено.</string>
-	<string name="all_records_deleted">Всі записи видалено успішно</string>
 	<string name="failed_to_delete_all_records">Помилка під час видалення всіх записів</string>
-	<string name="please_select_record_to_share">Будь-ласка, виберіть або запишіть аудіо файл для поширення</string>
     <string name="update_record_name">Оновити назву</string>
     <string name="update_name_and_description">Оновити ім\'я та опис</string>
-	<string name="recording">Запис: %s</string>
-	<string name="recording_is_on">Запис увімкнено</string>
 	<string name="recording_progress">Запис&#8230;</string>
 	<string name="recording_paused">Пауза</string>
-	<string name="playback">Відтворення: %s</string>
 	<string name="empty">Пусто</string>
 	<string name="items_selected">Вибрано: %d</string>
 	<string name="no_records">Нема записів</string>
 	<string name="no_bookmarks">Закладки порожні</string>
-	<string name="bookmarks">Закладки</string>
 	<string name="share_record">Поділитися записом: %s</string>
 	<plurals name="share_records_count">
 		<item quantity="one">Поділитися %d записом</item>
@@ -132,7 +121,6 @@
 		<item quantity="many">%d записів успішно переміщено</item>
 	</plurals>
 	<string name="downloading_success">%s скопійовано в папку \'Downloads\'</string>
-	<string name="move_record_success">%s переміщено в приватну папку додатка</string>
 	<plurals name="downloading_failed_count">
 		<item quantity="one">Не вдалося скопіювати %d запис</item>
 		<item quantity="other">Не вдалося скопіювати %d записів</item>
@@ -145,21 +133,14 @@
 		<item quantity="few">Не вдалося перемістити %d записи</item>
 		<item quantity="many">Не вдалося перемістити %d записів</item>
 	</plurals>
-	<string name="record_will_be_copied_into_downloads">Запис буде скопійовано в папку \'Downloads\'</string>
 	<string name="record_name_will_be_copied_into_downloads">Запис \'%s\' буде скопійовано в папку \'Downloads\'</string>
-	<string name="move_record_failed">Помилка при переміщенні: %s</string>
 	<string name="downloading_failed">Помилка при копіюванні: %s</string>
 	<string name="downloading_failed_file_already_exists">Не вдалося скопіювати. Файл з ім\'ям %s уже існує</string>
 	<string name="downloading_cancel">Копіювання відмінено</string>
 	<string name="share">Поділитися</string>
 	<string name="ask_to_rename">Показувати діалог перейменування після завершення звукозапису</string>
-	<string name="record_moved_into_trash">Запис переміщено в кошик</string>
-	<string name="selected_records_moved_into_trash">Вибрані записи переміщені в кошик</string>
-	<string name="all_records_deleted_successfully">Всі записи видалені успішно</string>
 	<string name="record_deleted_successfully">Запис видалено успішно</string>
 	<string name="record_restored_successfully">Запис відновлено успішно</string>
-	<string name="record_imported_successfully">Запис успішно імпортовано</string>
-	<string name="cant_import_files">Не вдається імпортувати файли</string>
 	<string name="by_date">По даті (найновіші)</string>
 	<string name="by_date_desc">По даті (найстаріші)</string>
 	<string name="by_name">По назві (А-Я)</string>
@@ -175,7 +156,6 @@
 	<string name="search_close">Закрити пошук</string>
 	<string name="search_clear">Очистити пошук</string>
 	<string name="no_search_results">Немає записів за запитом «%1$s»</string>
-	<string name="need_write_permission">Додатку потрібно дозвіл на запис в публічне сховище. Якщо не дозволити, записи будуть зберігатися в приватному каталозі додатка</string>
 	<string name="rec_name">Назва:</string>
 	<string name="rec_format">Формат:</string>
 	<string name="rec_duration">Тривалість:</string>
@@ -187,18 +167,9 @@
 	<string name="edit_description">Редагувати опис</string>
 	<string name="write_description_into_file">Записати опис в аудіофайл</string>
 	<string name="msg_saved_successfully">Успішно збережено</string>
-	<string name="naming">Іменування:</string>
-	<string name="private_dir_warning">Записи будуть зберігатись в приватній директорії додатка, невидимій для інших додатків.</string>
-	<string name="public_dir_warning">Записи будуть зберігатись в звичайній директорії пристрою, видимій іншим додаткам.</string>
 	<string name="lost_records">Втрачені записи</string>
 	<string name="trash">Кошик</string>
 	<string name="trash_info">Записи в кошику будуть остаточно видалені через 60 днів.</string>
-	<string name="file_browser">Файловий менеджер</string>
-	<string name="private_dir">Приватний каталог</string>
-	<string name="public_dir">Публічний каталог</string>
-	<string name="found_in_the_app">Є в додатку</string>
-	<string name="not_found_in_the_app">Не знайдено в додатку</string>
-	<string name="in_trash">В кошику</string>
 
     <string name="today">Сьогодні</string>
 	<string name="yesterday">Вчора</string>
@@ -212,32 +183,13 @@
 	<string name="btn_play">Грати</string>
 	<string name="btn_previous">Попередній</string>
 	<string name="btn_next">Наступний</string>
-	<string name="btn_deny">Заборонити</string>
     <string name="btn_details">Деталі</string>
 	<string name="btn_get_started">Почати</string>
 	<string name="btn_apply">Застосувати</string>
-	<string name="btn_reset">Скинути</string>
 	<string name="btn_dismiss">Закрити</string>
-    <string name="view">Переглянути</string>
-	<string name="view_records">Переглянути записи</string>
-	<string name="move_records_needed">Потрібно перемістити записи</string>
-	<string name="moving_record">Переміщення записів: %s</string>
-	<string name="moving_record_cancel">Переміщення відмінено</string>
-	<string name="move_records_info">Деякі з ваших записів все ще зберігаються в публічній папці. Скоро публічні папки перестануть бути доступні для додатка. Потрібно перемістити ці записи в приватну папку додатка.</string>
-	<string name="info_format"><b>M4a</b> - формат кодується аудіо кодеком AAC, має хорошу якість і невеликий розмір. <b>(рекомендовано)</b>
-		\n<b>Wav</b> - формат нестиснених аудіо даних. Займає набагато більше місця, ніж інші формати. Використовується для конкретних цілей.
-		\n<b>3gp</b> - мультимедійний контейнер, розроблений для послуг мобільного зв\'язку. Використовуйте його, якщо вам потрібно заощадити місце.
-		</string>
 	<string name="info_format_m4a_html"><![CDATA[<b>M4a</b> - формат кодується аудіо кодеком AAC, має хорошу якість і невеликий розмір. <b>(рекомендовано)</b>]]></string>
 	<string name="info_format_wav_html"><![CDATA[<b>Wav</b> - формат нестиснених аудіо даних. Займає набагато більше місця, ніж інші формати. Використовується для конкретних цілей.]]></string>
 	<string name="info_format_3gp_html"><![CDATA[<b>3gp</b> - мультимедійний контейнер, розроблений для послуг мобільного зв\'язку. Використовуйте його, якщо вам потрібно заощадити місце.]]></string>
-
-	<string name="info_frequency"><b>Частота дискретизації</b> - це кількість вибірок даних в одиницю часу, взятих з безперервного сигналу.
-		\n<b>48кГц</b> частота, використовується в DVD.
-		\n<b>44,1кГц</b> частота, використовується в Аудіо CD. <b>(рекомендовано)</b>
-		\n<b>22кГц</b> популярна частота для низьких бітрейтів, наприклад в 64 кбіт/с.
-		\n<b>8кГц</b> ця частота має меншу пропускну здатність, ніж сучасні телефонні системи. Не підходить для серйозних завдань запису.
-		</string>
 
 	<string name="info_frequency_header_html"><![CDATA[<b>Частота дискретизації</b> - це кількість вибірок даних в одиницю часу, взятих з безперервного сигналу.]]></string>
 	<string name="info_frequency_48khz_html"><![CDATA[<b>48кГц</b> частота, використовується в DVD.]]></string>
@@ -245,25 +197,12 @@
 	<string name="info_frequency_22khz_html"><![CDATA[<b>22кГц</b> популярна частота для низьких бітрейтів, наприклад в 64 кбіт/с.]]></string>
 	<string name="info_frequency_8khz_html"><![CDATA[<b>8кГц</b> ця частота має меншу пропускну здатність, ніж сучасні телефонні системи. Не підходить для серйозних завдань запису.]]></string>
 
-	<string name="info_bitrate"><b>Бітрейт</b> - це кількість даних на секунду звуку. Безпосередньо впливає на якість і розмір запису.
-		\n<b>256 кбіт/с</b> бітрейт звуку високої якості.
-		\n<b>192 кбіт/с</b> бітрейт звуку хорошої якості.
-		\n<b>128 кбіт/с</b> бітрейт звуку середньої якості. Популярний бітрейт для подкастів. <b>(рекомендовано)</b>
-		\n<b>96 кбіт/с</b> зазвичай використовується для запису голосу або стрімінгу в низькій якості.
-		\n<b>48 кбіт/с</b> як правило, прийнятний тільки для запису голосу.
-		</string>
-
 	<string name="info_bitrate_header_html"><![CDATA[<b>Бітрейт</b> - це кількість даних на секунду звуку. Безпосередньо впливає на якість і розмір запису.]]></string>
 	<string name="info_bitrate_256kbps_html"><![CDATA[<b>256 кбіт/с</b> бітрейт звуку високої якості.]]></string>
 	<string name="info_bitrate_192kbps_html"><![CDATA[<b>192 кбіт/с</b> бітрейт звуку хорошої якості.]]></string>
 	<string name="info_bitrate_128kbps_html"><![CDATA[<b>128 кбіт/с</b> бітрейт звуку середньої якості. Популярний бітрейт для подкастів. <b>(рекомендовано)</b>]]></string>
 	<string name="info_bitrate_96kbps_html"><![CDATA[<b>96 кбіт/с</b> зазвичай використовується для запису голосу або стрімінгу в низькій якості.]]></string>
 	<string name="info_bitrate_48kbps_html"><![CDATA[<b>48 кбіт/с</b> як правило, прийнятний тільки для запису голосу.]]></string>
-
-	<string name="info_channels">
-		<b>Стерео</b> звук записується на два окремих канали. Це означає, що кожен стереодинамік має свій окремий звуковий сигнал. <b>(рекомендовано)</b>
-		\n<b>Моно</b> звук записується на один канал. Його можна відтворити через стерео систему, але всі стереодинаміки відтворюють одну і ту ж копію сигналу.
-		</string>
 	<string name="info_channels_html"><![CDATA[
 <b>Стерео (Два канали):</b> Записує два незалежних аудіоканали, створюючи відчуття простору і напрямку. <b>(Рекомендовано)</b>
 <br/><br/><b>Моно (Один канал):</b> Записує один аудіоканал. Однаковий сигнал відтворюється через всі динаміки.
@@ -279,55 +218,28 @@
 	<string name="info_3gp"><b>3gp</b> - мультимедійний контейнер, розроблений для послуг мобільного зв\'язку. Використовуйте його, якщо вам потрібно заощадити місце.</string>
 	<string name="info_m4a"><b>M4a</b> - формат кодується аудіо кодеком AAC, має хорошу якість і невеликий розмір. <b>(рекомендовано)</b></string>
 	<string name="info_wav"><b>Wav</b> - формат нестиснених аудіо даних. Займає набагато більше місця, ніж інші формати. Використовується для конкретних цілей.</string>
-	<string name="info_stereo"><b>Стерео</b> звук записується на два окремих канали. Це означає, що кожен стереодинамік має свій окремий звуковий сигнал. <b>(рекомендовано)</b></string>
-	<string name="info_mono"><b>Моно</b> звук записується на один канал. Його можна відтворити через стерео систему, але всі стереодинаміки відтворюють одну і ту ж копію сигналу.</string>
-	<string name="info_bitrate_48"><b>48 кбіт/с</b> як правило, прийнятний тільки для запису голосу.</string>
-	<string name="info_bitrate_96"><b>96 кбіт/с</b> зазвичай використовується для запису голосу або стрімінгу в низькій якості.</string>
-	<string name="info_bitrate_128"><b>128 кбіт/с</b> бітрейт звуку середньої якості. Популярний бітрейт для подкастів. <b>(рекомендовано)</b></string>
-	<string name="info_bitrate_192"><b>192 кбіт/с</b> бітрейт звуку хорошої якості.</string>
-	<string name="info_bitrate_256"><b>256 кбіт/с</b> широко використовуваний бітрейт звуку високої якості.</string>
-	<string name="info_bitrate_288"><b>288 кбіт/с</b> бітрейт звуку високої якості.</string>
-	<string name="info_sample_rate_8k"><b>8кГц</b> ця частота має меншу пропускну здатність, ніж сучасні телефонні системи. Не підходить для серйозних завдань запису.</string>
-	<string name="info_sample_rate_16k"><b>16кГц</b> краще за 8кГц.</string>
-	<string name="info_sample_rate_22k"><b>22кГц</b> популярна частота для низьких бітрейтів, наприклад в 64 кбіт/с.</string>
-	<string name="info_sample_rate_32k"><b>32кГц</b> трохи краще за 22кГц.</string>
-	<string name="info_sample_rate_44k"><b>44,1кГц</b> частота, використовується в Аудіо CD. <b>(рекомендовано)</b></string>
-	<string name="info_sample_rate_48k"><b>48кГц</b> частота, використовується в DVD.</string>
 	<string name="recording_format">Формат запису:</string>
 	<string name="bitrate">Бітрейт:</string>
 	<string name="channels">Кількість каналів:</string>
 	<string name="sample_rate">Частота дискретизації:</string>
 	<string name="size_per_min">%s Мб/хв очікуваний розмір</string>
-	<string name="value_hz">%d Гц</string>
 	<string name="value_khz">%d кГц</string>
 	<string name="value_kbps">%d кбіт/с</string>
 	<string name="stereo">Стерео</string>
 	<string name="mono">Моно</string>
-	<string name="records_location">Розташування записів:\n%s</string>
-	<string name="feature_not_available_in_android_10">Ця функція більше недоступна в Android 10 або вище. </string>
-	<string name="size">%s Мб</string>
-	<plurals name="move_records">
-        <item quantity="one">Перемістити %d запис</item>
-        <item quantity="other">Перемістити %d записів</item>
-        <item quantity="few">Перемістити %d записи</item>
-        <item quantity="many">Перемістити %d записів</item>
-    </plurals>
 
 	<string name="error_unknown">Неочікувана помилка</string>
 	<string name="error_cant_create_file">Не вдалося створити файл</string>
 	<string name="error_failed_to_start_recording">Не вдалося почати запис</string>
 	<string name="error_invalid_output_file">Неправильний вихідний файл</string>
 	<string name="error_file_exists">Файл з таким ім\'ям вже існує!</string>
-	<string name="error_failed_to_rename">Не вдалося перейменувати запис!</string>
 	<string name="error_failed_to_init_recorder">Помилка під час ініціалізації Записувача!</string>
 	<string name="error_failed_to_init_player">Помилка під час ініціалізації Програвача</string>
 	<string name="error_player_data_source">Програвач не може зчитати запис</string>
-	<string name="error_unable_to_read_sound_file">Не вдалося зчитати аудіо файл</string>
 	<string name="error_permission_denied">Доступ заборонено</string>
 	<string name="error_process_waveform">Не вдалося відобразити аудіофайл</string>
 	<string name="error_lost_records">Деякі ваші записи були видалені або переміщені</string>
 	<string name="error_no_available_space">Немає доступної пам\'яті</string>
-	<string name="error_failed_access_to_storage">Не вдалося отримати доступ до сховища файлів</string>
 	<string name="error_on_recording">Помилка при запису</string>
 	<string name="error_failed_to_restore">Не вдалося відновити запис!</string>
 	<string name="error_failed_to_delete">Не вдалося видалити запис!</string>
@@ -339,44 +251,15 @@
 	<string name="msg_broken_record_restored">Запис \'%s\' успішно відновлено</string>
 	<string name="error_broken_record_restore_failed">Не вдалося відновити запис. Файл може бути безповоротно пошкоджений.</string>
 
-	<string name="move_public_storage_records_message">Потрібно перемістити записи з публічної папки</string>
-	<string name="later">Пізніше</string>
-	<string name="move">Перенести</string>
-	<string name="move_all">Перенести всі</string>
-
 	<string name="button_record">Запис</string>
 	<string name="button_stop">Стоп</string>
 	<string name="button_resume">Відновити</string>
 	<string name="button_pause">Пауза</string>
-	<string name="button_finish">Фініш</string>
 	<string name="playback_speed_value">%1$sx</string>
 	<string name="playback_speed_value_description">Швидкість відтворення %1$s</string>
 
-	<string name="legacy_app">Застарілий додаток</string>
-	<string name="legacy_app_subtitle">Перейти до старого інтерфейсу додатка</string>
-	<string name="switch_to_legacy">Перейти до застарілого додатка</string>
-	<string name="new_audio_recorder_available">Доступний новий Аудіо Рекордер</string>
-	<string name="try_new_app_subtitle">Зберігає всі ваші записи — можна повернутись будь-коли</string>
-	<string name="try_new_app">Спробувати новий додаток</string>
-
 	<!-- Shown in the 'About' window of the app. -->
-	<string name="about_body"><![CDATA[
-    	<b>Аудіо Рекордер 2026</b><br>
-		Версія %s
-	]]></string>
 	<!--<a href="http://#/">Application site</a>-->
-
-	<string-array name="theme_colors2">
-		<item>Тема Синьо-сіра</item>
-		<item>Тема Чорна</item>
-		<item>Тема Бірюзова</item>
-		<item>Тема Синя</item>
-		<item>Тема Фіолетова</item>
-		<item>Тема Рожева</item>
-		<item>Тема Помаранчева</item>
-		<item>Тема Червона</item>
-		<item>Тема Коричнева</item>
-	</string-array>
 
 	<string-array name="bit_rates2">
 <!--		<item>24 кбіт/с</item>-->
@@ -414,7 +297,6 @@
     <string name="audio_source_system">Системний звук</string>
 
     <!-- Database migration -->
-    <string name="database_update_in_progress">Виконується оновлення бази даних</string>
 
     <!-- Audio Playback Notification channel name -->
     <string name="notification_channel_playback_name">Відтворення звуку</string>
@@ -468,4 +350,7 @@
     <string name="name_format_preset_date_iso8601">Дата ISO 8601</string>
     <string name="name_format_preset_date_long">Дата повністю</string>
     <string name="name_format_preset_custom">Власний</string>
+    <string name="operation_source_changed">Аудіо або пов’язаний документ змінено. Оновіть запис і спробуйте ще раз.</string>
+    <string name="operation_busy">Запис зайнятий. Дочекайтеся завершення поточної операції.</string>
+    <string name="operation_not_found">Запис більше недоступний.</string>
 </resources>

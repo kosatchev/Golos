@@ -35,7 +35,7 @@ class RecordsPlaybackTest {
         every { prefs.activeRecordId } answers { activeId }
         every { prefs.activeRecordId = any() } answers { activeId = firstArg() }
         vm = RecordsViewModel(mockk(relaxed = true), prefs, player, mockk(relaxed = true),
-            mockk(relaxed = true), dispatcher, dispatcher, ApplicationProvider.getApplicationContext<Application>())
+            mockk(relaxed = true), dispatcher, dispatcher, ApplicationProvider.getApplicationContext<Application>(), savedStateHandle = androidx.lifecycle.SavedStateHandle())
         collector.launch { vm.event.collect { events += it } }
     }
 

@@ -9,26 +9,6 @@ import javax.inject.Inject
  */
 class NoOpAnalyticsTracker @Inject constructor() : AnalyticsTracker {
 
-    override fun trackDbMigrationStarted() {
-        Timber.v("NoOpAnalyticsTracker: trackDbMigrationStarted")
-    }
-
-    override fun trackDbMigrationSuccess(migratedRecordCount: Int, durationMs: Long) {
-        Timber.v("NoOpAnalyticsTracker: trackDbMigrationSuccess: migratedRecordCount=$migratedRecordCount, durationMs=$durationMs")
-    }
-
-    override fun trackDbMigrationFailed(error: Throwable) {
-        Timber.v(error, "NoOpAnalyticsTracker: trackDbMigrationFailed")
-    }
-
-    override fun trackSwitchToAppV2() {
-        Timber.v("NoOpAnalyticsTracker: trackSwitchToAppV2")
-    }
-
-    override fun trackSwitchToLegacyApp() {
-        Timber.v("NoOpAnalyticsTracker: trackSwitchToLegacyApp")
-    }
-
     override fun trackBrokenRecordDetected(format: String, count: Int) {
         Timber.v("NoOpAnalyticsTracker: trackBrokenRecordDetected: format=$format, count=$count")
     }

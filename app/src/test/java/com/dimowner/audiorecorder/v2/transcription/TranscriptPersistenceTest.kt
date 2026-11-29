@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
-import com.dimowner.audiorecorder.v2.library.LibraryMigrationStatus
 import com.dimowner.audiorecorder.v2.library.LibraryRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -42,9 +41,9 @@ class TranscriptPersistenceTest {
         files = TranscriptFiles(context, db)
         val prefs = mockk<PrefsV2>(relaxed = true)
         every { prefs.recordedRecordId } returns -1
-        val migration = mockk<LibraryMigrationStatus>()
-        every { migration.complete() } returns true
-        library = LibraryRepository(context, db, prefs, migration)
+
+
+        library = LibraryRepository(context, db, prefs)
     }
     @After fun close() { db.close() }
     private fun completed() { db.transcriptDao().save(Transcript(id, state = Transcript.DONE, text = "Привет, world!", progress = 100)) }
@@ -175,7 +174,10 @@ class TranscriptPersistenceTest {
     @Test fun audioRenameCollisionRollsBackTxtName() = runBlocking {
         completed(); files.ensure(id)
         temporary.newFile("occupied.wav").writeText("Unrelated")
-        try { library.renameRecord(id, "occupied"); fail("Must reject collision") } catch (_: IllegalArgumentException) {}
+        try { library.renameRecord(id, "occupied"); fail("Must reject collision") }
+        catch (failure: com.dimowner.audiorecorder.v2.data.RecordOperationRejected) {
+            assertEquals(com.dimowner.audiorecorder.v2.data.RecordFailure.NAME_CONFLICT, failure.reason)
+        }
         assertTrue(audio.exists())
         assertTrue(File(temporary.root, "meeting.txt").exists())
         assertFalse(File(temporary.root, "occupied.txt").exists())

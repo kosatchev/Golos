@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,7 +153,6 @@ fun SettingsScreenPreview() {
     SettingsScreen({}, {}, {}, uiState = SettingsState(
         isDynamicColors = true,
         isDarkTheme = false,
-        isAppV2 = false,
         isKeepScreenOn = false,
         isShowRenameDialog = true,
         isRecordingSettingEditable = true,
@@ -188,6 +189,5 @@ fun SettingsScreenPreview() {
         appVersion = "1.0.0",
         maxRecordingDurationMinutes = 120,
         recordAuthorName = "Author name",
-        isLegacyAppUser = true,
     ), {})
 }

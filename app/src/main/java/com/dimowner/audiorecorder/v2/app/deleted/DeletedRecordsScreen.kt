@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.deleted
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

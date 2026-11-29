@@ -37,6 +37,18 @@ class RecordOperationsTest {
         coVerify(exactly = 1) { data.moveRecordToRecycle(1) }
         coVerify(exactly = 0) { data.moveRecordToRecycle(3) }
     }
+    @Test fun cancellingABatchPreservesCompletedResultsAndIdentifiesUnfinishedIds() = runTest {
+        coEvery { data.moveRecordToRecycle(1) } returns true
+        coEvery { data.moveRecordToRecycle(2) } throws CancellationException("cancel")
+        try {
+            RecordOperations(data, prefs).recycleMany(listOf(1, 2, 3, 1))
+            fail("Expected cancellation")
+        } catch (cancel: BatchRecordCancelled) {
+            assertTrue(cancel.completed.results.getValue(1).isSuccess)
+            assertEquals(listOf(2L, 3L), cancel.unfinishedIds)
+        }
+        coVerify(exactly = 0) { data.moveRecordToRecycle(3) }
+    }
     @Test fun cancellationIsNotConvertedToAUserFacingFailure() = runTest {
         coEvery { data.moveRecordToRecycle(1) } throws CancellationException("cancel")
         try {

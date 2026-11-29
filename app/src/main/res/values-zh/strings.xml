@@ -6,8 +6,6 @@
     <string name="setup">设置</string>
     <string name="welcome_1">简单快速的录音应用</string>
     <string name="rate_app">评价应用</string>
-    <string name="store_records_public">保存录音到公共目录</string>
-    <string name="record_in_stereo">以双声道录制</string>
 
     <string name="dynamic_theme_colors">动态主题颜色</string>
     <string name="dark_theme">深色主题</string>
@@ -51,8 +49,6 @@
     <string name="delete_all2">删除所有</string>
     <string name="delete_all3">清空回收站</string>
     <string name="records_were_removed">在录音目录中找不到某些录音文件。可能已被移走或删除。</string>
-    <string name="title_file_is_not_available">无法访问录音文件！</string>
-    <string name="details_file_is_not_available">很遗憾，应用程序不再能够访问 Android 公共存储。\n您可以在以下位置找到录音文件：\n%s</string>
     <string name="warning">警告！</string>
     <string name="move_record_to_trash">将录音 %s 移到回收站?</string>
     <string name="delete_record">删除录音 %s?</string>
@@ -65,24 +61,17 @@
     </plurals>
     <string name="start_recording">开始录制</string>
     <string name="recording_feature_disabled">录制功能已禁用</string>
-    <string name="restore_record">恢复录音 %s?</string>
     <string name="delete_all_records">删除所有录音?</string>
     <string name="delete_all_records2">清空回收站？所有录音将被永久删除。</string>
-    <string name="all_records_deleted">所有录音已成功删除</string>
     <string name="failed_to_delete_all_records">未能删除所有录音</string>
-    <string name="please_select_record_to_share">请选择一个要分享的录音</string>
     <string name="update_record_name">更新名称</string>
     <string name="update_name_and_description">更新名称和描述</string>
-    <string name="recording">录音：%s</string>
-    <string name="recording_is_on">录音中</string>
     <string name="recording_progress">录制中&#8230;</string>
     <string name="recording_paused">已暂停</string>
-    <string name="playback">播放：%s</string>
     <string name="empty">空</string>
     <string name="items_selected">已选择：%d</string>
     <string name="no_records">没有录音</string>
     <string name="no_bookmarks">没有书签</string>
-    <string name="bookmarks">书签</string>
     <string name="share_record">分享录音：%s</string>
     <plurals name="share_records_count">
         <item quantity="other">分享 %d 个录音</item>
@@ -110,28 +99,20 @@
         <item quantity="other">%d 个录音移动成功</item>
     </plurals>
     <string name="downloading_success">%s 已保存到"下载"目录</string>
-    <string name="move_record_success">%s 已移动到应用的私有目录</string>
     <plurals name="downloading_failed_count">
         <item quantity="other">%d 个录音复制失败</item>
     </plurals>
     <plurals name="move_records_failed_count">
         <item quantity="other">%d 个录音移动失败</item>
     </plurals>
-    <string name="record_will_be_copied_into_downloads">录音将被复制到"下载"目录</string>
     <string name="record_name_will_be_copied_into_downloads">录音 \'%s\' 将被复制到"下载"目录</string>
-    <string name="move_record_failed">无法移动：%s</string>
     <string name="downloading_failed">无法复制：%s</string>
     <string name="downloading_failed_file_already_exists">复制失败。名为 %s 的文件已存在</string>
     <string name="downloading_cancel">复制已取消</string>
     <string name="share">分享</string>
     <string name="ask_to_rename">录制完成后显示重命名对话框</string>
-    <string name="record_moved_into_trash">录音已移到回收站</string>
-    <string name="selected_records_moved_into_trash">所选录音已移到回收站</string>
-    <string name="all_records_deleted_successfully">所有录音已成功删除</string>
     <string name="record_deleted_successfully">录音已成功删除</string>
     <string name="record_restored_successfully">录音已成功恢复</string>
-    <string name="record_imported_successfully">录音已成功导入</string>
-    <string name="cant_import_files">无法导入文件</string>
     <string name="by_date">按日期（最新）</string>
     <string name="by_date_desc">按日期（最早）</string>
     <string name="by_name">按名称（A-Z）</string>
@@ -147,7 +128,6 @@
     <string name="search_close">关闭搜索</string>
     <string name="search_clear">清除搜索</string>
     <string name="no_search_results">未找到与“%1$s”匹配的录音</string>
-    <string name="need_write_permission">该应用需要访问公共存储的权限。如果不允许，录音将存储在应用的私有目录中</string>
     <string name="rec_name">名称：</string>
     <string name="rec_format">格式：</string>
     <string name="rec_duration">时长：</string>
@@ -159,18 +139,9 @@
     <string name="edit_description">编辑描述</string>
     <string name="write_description_into_file">将描述写入音频文件</string>
     <string name="msg_saved_successfully">保存成功</string>
-    <string name="naming">命名方式：</string>
-    <string name="private_dir_warning">录音将存储在应用的私有目录中，其他应用无法访问</string>
-    <string name="public_dir_warning">录音将存储在设备的公共目录中，其他应用可以访问</string>
     <string name="lost_records">丢失的录音</string>
     <string name="trash">回收站</string>
     <string name="trash_info">回收站中的录音将在 60 天后永久删除。</string>
-    <string name="file_browser">文件浏览器</string>
-    <string name="private_dir">私有目录</string>
-    <string name="public_dir">公共目录</string>
-    <string name="found_in_the_app">在应用中找到</string>
-    <string name="not_found_in_the_app">未在应用中找到</string>
-    <string name="in_trash">在回收站中</string>
 
     <string name="today">今天</string>
     <string name="yesterday">昨天</string>
@@ -184,53 +155,24 @@
     <string name="btn_play">播放</string>
     <string name="btn_previous">上一个</string>
     <string name="btn_next">下一个</string>
-    <string name="btn_deny">拒绝</string>
     <string name="btn_details">详情</string>
     <string name="btn_get_started">开始</string>
     <string name="btn_apply">应用</string>
-    <string name="btn_reset">重置</string>
     <string name="btn_dismiss">关闭</string>
-    <string name="view">查看</string>
-    <string name="view_records">查看录音</string>
-    <string name="move_records_needed">需要移动录音</string>
-    <string name="moving_record">正在移动录音：%s</string>
-    <string name="moving_record_cancel">移动已取消</string>
-    <string name="move_records_info">您的一些录音仍存储在公共存储中。公共存储即将对该应用不可用。我们需要将这些录音移动到应用的私有目录。</string>
-    <string name="info_format"><b>M4a</b> 格式采用 AAC 音频编解码器编码，质量好，体积小。<b>（推荐）</b>
-		\n<b>Wav</b> 是未压缩的音频数据格式，比其他格式占用更多空间，仅在特定情况下使用。
-		\n<b>3gp</b> 是为移动通信服务开发的多媒体格式，如需节省空间请使用此格式。
-		</string>
     <string name="info_format_m4a_html"><![CDATA[<b>M4a</b> 格式采用 AAC 音频编解码器编码，质量好，体积小。<b>（推荐）</b>]]></string>
     <string name="info_format_wav_html"><![CDATA[<b>Wav</b> 是未压缩的音频数据格式，比其他格式占用更多空间，仅在特定情况下使用。]]></string>
     <string name="info_format_3gp_html"><![CDATA[<b>3gp</b> 是为移动通信服务开发的多媒体格式，如需节省空间请使用此格式。]]></string>
-    <string name="info_frequency"><b>采样率</b>是每秒采集的音频样本数。
-		\n<b>48kHz</b> 是 DVD 使用的采样率。
-		\n<b>44.1kHz</b> 是音频 CD 的采样率。<b>（推荐）</b>
-		\n<b>22kHz</b> 低比特率（如 64 kbps）的常用采样率。
-		\n<b>8kHz</b> 采样率比现代电话系统的带宽还低，不适合任何严肃的录音任务。
-		</string>
     <string name="info_frequency_header_html"><![CDATA[<b>采样率</b>是每秒采集的音频样本数。]]></string>
     <string name="info_frequency_48khz_html"><![CDATA[<b>48kHz</b> 是 DVD 使用的采样率。]]></string>
     <string name="info_frequency_44_1khz_html"><![CDATA[<b>44.1kHz</b> 是音频 CD 的采样率。<b>（推荐）</b>]]></string>
     <string name="info_frequency_22khz_html"><![CDATA[<b>22kHz</b> 低比特率（如 64 kbps）的常用采样率。]]></string>
     <string name="info_frequency_8khz_html"><![CDATA[<b>8kHz</b> 采样率比现代电话系统的带宽还低，不适合任何严肃的录音任务。]]></string>
-    <string name="info_bitrate"><b>比特率</b>是每秒声音数据的大小，直接影响录音质量和文件大小。
-		\n<b>256 kbps</b> 高质量比特率。
-		\n<b>192 kbps</b> 中等质量比特率。
-		\n<b>128 kbps</b> 中档比特率质量，播客常用比特率。<b>（推荐）</b>
-		\n<b>96 kbps</b> 通常用于语音或低质量流媒体。
-		\n<b>48 kbps</b> 通常仅适用于语音。
-		</string>
     <string name="info_bitrate_header_html"><![CDATA[<b>比特率</b>是每秒声音数据的大小，直接影响录音质量和文件大小。]]></string>
     <string name="info_bitrate_256kbps_html"><![CDATA[<b>256 kbps</b> 高质量比特率。]]></string>
     <string name="info_bitrate_192kbps_html"><![CDATA[<b>192 kbps</b> 中等质量比特率。]]></string>
     <string name="info_bitrate_128kbps_html"><![CDATA[<b>128 kbps</b> 中档比特率质量，播客常用比特率。<b>（推荐）</b>]]></string>
     <string name="info_bitrate_96kbps_html"><![CDATA[<b>96 kbps</b> 通常用于语音或低质量流媒体。]]></string>
     <string name="info_bitrate_48kbps_html"><![CDATA[<b>48 kbps</b> 通常仅适用于语音。]]></string>
-    <string name="info_channels">
-		<b>双声道</b>录制两个独立的音频通道，使每个立体声扬声器具有不同的声音信号。<b>（推荐）</b>
-		\n<b>单声道</b>录制一个信号通道，可通过多个扬声器播放，但所有扬声器播放相同的信号。
-		</string>
     <string name="info_channels_html"><![CDATA[
 <b>双声道：</b>录制两个独立的音频通道，营造空间感和方向感。<b>（推荐）</b>
 <br/><br/><b>单声道：</b>录制一个音频通道，所有扬声器播放相同的信号。
@@ -245,47 +187,24 @@
     <string name="info_3gp"><b>3gp</b> 是为移动通信服务开发的多媒体格式，如需节省空间请使用此格式。</string>
     <string name="info_m4a"><b>M4a</b> 格式采用 AAC 音频编解码器编码，质量好，体积小。<b>（推荐）</b></string>
     <string name="info_wav"><b>Wav</b> 是未压缩的音频数据格式，比其他格式占用更多空间，仅在特定情况下使用。</string>
-    <string name="info_stereo"><b>双声道</b>录制两个独立的通道，使每个立体声扬声器具有不同的声音信号。<b>（推荐）</b></string>
-    <string name="info_mono"><b>单声道</b>录制一个信号通道，可通过多个扬声器播放，但所有扬声器播放相同的信号副本。</string>
-    <string name="info_bitrate_48"><b>48 kbps</b> 通常仅适用于语音。</string>
-    <string name="info_bitrate_96"><b>96 kbps</b> 通常用于语音或低质量流媒体。</string>
-    <string name="info_bitrate_128"><b>128 kbps</b> 中档比特率质量，播客常用比特率。<b>（推荐）</b></string>
-    <string name="info_bitrate_192"><b>192 kbps</b> 中等质量比特率。</string>
-    <string name="info_bitrate_256"><b>256 kbps</b> 高质量比特率。</string>
-    <string name="info_bitrate_288"><b>288 kbps</b> 非常高质量比特率。</string>
-    <string name="info_sample_rate_8k"><b>8kHz</b> 采样率比现代电话系统的带宽还低，不适合任何严肃的录音任务。</string>
-    <string name="info_sample_rate_16k"><b>16kHz</b> 优于 8kHz。</string>
-    <string name="info_sample_rate_22k"><b>22kHz</b> 低比特率（如 64 kbps）的常用采样率。</string>
-    <string name="info_sample_rate_32k"><b>32kHz</b> 比 22kHz 稍好一些。</string>
-    <string name="info_sample_rate_44k"><b>44.1kHz</b> 是音频 CD 的采样率。<b>（推荐）</b></string>
-    <string name="info_sample_rate_48k"><b>48kHz</b> 是 DVD 使用的采样率。</string>
     <string name="recording_format">录制格式：</string>
     <string name="bitrate">比特率：</string>
     <string name="channels">声道数量：</string>
     <string name="sample_rate">采样率：</string>
     <string name="size_per_min">预计大小 %s Mb/分钟</string>
     <string name="value_khz">%d kHz</string>
-    <string name="value_hz">%d Hz</string>
     <string name="value_kbps">%d kbps</string>
     <string name="stereo">双声道</string>
     <string name="mono">单声道</string>
-    <string name="records_location">录音位置：\n%s</string>
-    <string name="feature_not_available_in_android_10">此功能在 Android 10 或更高版本中不再可用。</string>
-    <string name="size">%s Mb</string>
-    <plurals name="move_records">
-        <item quantity="other">移动%d条录音</item>
-    </plurals>
 
     <string name="error_unknown">意外错误</string>
     <string name="error_cant_create_file">无法创建文件</string>
     <string name="error_failed_to_start_recording">开始录音失败</string>
     <string name="error_invalid_output_file">无效的输出文件</string>
     <string name="error_file_exists">具有此名称的文件已存在！</string>
-    <string name="error_failed_to_rename">无法重命名录音！</string>
     <string name="error_failed_to_init_recorder">无法初始化录制器</string>
     <string name="error_failed_to_init_player">无法初始化播放器</string>
     <string name="error_player_data_source">播放器无法读取该文件</string>
-    <string name="error_unable_to_read_sound_file">无法读取音频文件</string>
     <string name="error_permission_denied">权限被拒绝</string>
     <string name="error_process_waveform">无法绘制波形</string>
     <string name="error_lost_records">您的某些录音已被删除或移动</string>
@@ -295,49 +214,20 @@
     <string name="msg_broken_record_restored">录音 \'%s\' 已成功恢复</string>
     <string name="error_broken_record_restore_failed">恢复录音失败。该文件可能无法恢复。</string>
     <string name="error_no_available_space">没有可用空间！</string>
-    <string name="error_failed_access_to_storage">无法访问文件存储</string>
     <string name="error_on_recording">录制错误！</string>
     <string name="error_failed_to_restore">无法恢复录音！</string>
     <string name="error_failed_to_delete">无法删除录音！</string>
     <string name="error_recording_already_started">录音已开始！</string>
 
-    <string name="move_public_storage_records_message">需要移动公共存储中的录音</string>
-    <string name="later">稍后</string>
-    <string name="move">移动</string>
-    <string name="move_all">移动全部</string>
-
     <string name="button_record">录音</string>
     <string name="button_stop">停止</string>
     <string name="button_pause">暂停</string>
     <string name="button_resume">继续</string>
-    <string name="button_finish">完成</string>
     <string name="playback_speed_value">%1$sx</string>
     <string name="playback_speed_value_description">播放速度 %1$s</string>
-    <string name="legacy_app">旧版应用</string>
-    <string name="legacy_app_subtitle">切换到旧版应用界面</string>
-    <string name="switch_to_legacy">切换到旧版应用</string>
-    <string name="new_audio_recorder_available">新版录音机可用</string>
-    <string name="try_new_app_subtitle">保留您所有的录音——随时可以切换回来</string>
-    <string name="try_new_app">尝试新版应用</string>
 
     <!-- Shown in the 'About' window of the app. -->
-    <string name="about_body"><![CDATA[
-        <b>Golos</b><br>
-		版本 %s
-	]]></string>
     <!--<a href="http://#/">Application site</a>-->
-
-    <string-array name="theme_colors2">
-        <item>蓝灰色主题</item>
-        <item>黑色主题</item>
-        <item>蓝绿色主题</item>
-        <item>蓝色主题</item>
-        <item>紫色主题</item>
-        <item>粉色主题</item>
-        <item>橙色主题</item>
-        <item>红色主题</item>
-        <item>棕色主题</item>
-    </string-array>
 
     <string-array name="bit_rates2">
         <!--		<item>24 kbps</item>-->
@@ -379,7 +269,6 @@
     <string name="audio_source_system">系统音频</string>
 
     <!-- Database migration -->
-    <string name="database_update_in_progress">数据库更新中</string>
 
     <!-- Audio Playback Notification channel name -->
     <string name="notification_channel_playback_name">音频播放</string>
@@ -429,4 +318,7 @@
     <string name="name_format_preset_date_iso8601">日期 ISO 8601</string>
     <string name="name_format_preset_date_long">日期 (长)</string>
     <string name="name_format_preset_custom">自定义</string>
+    <string name="operation_source_changed">音频或其文档已更改。请刷新录音后重试。</string>
+    <string name="operation_busy">录音正在使用中。请等待当前操作完成。</string>
+    <string name="operation_not_found">录音已不可用。</string>
 </resources>

@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,7 +48,6 @@ fun RecordingFormat.toFormatInfo(): String {
 fun WelcomeSetupSettingsScreenPreview() {
     WelcomeSetupSettingsScreen({}, {}, {}, uiState = SettingsState(
         isDynamicColors = true,
-        isAppV2 = false,
         isDarkTheme = false,
         isKeepScreenOn = false,
         isShowRenameDialog = true,

@@ -25,7 +25,7 @@ import android.media.MediaFormat;
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.AppConstants;
 import com.dimowner.audiorecorder.IntArrayList;
-import com.dimowner.audiorecorder.app.info.RecordInfo;
+import com.dimowner.audiorecorder.v2.audio.AudioFileMetadata;
 import com.dimowner.audiorecorder.util.FileUtil;
 
 import java.io.File;
@@ -58,7 +58,6 @@ public class AudioDecoder {
 	private Uri documentUri;
 	private long documentSize;
 	private long duration;
-	private static final String TRASH_EXT = "del";
 
 	private IntArrayList gains;
 
@@ -334,10 +333,9 @@ public class AudioDecoder {
 		decoder.start();
 	}
 
-	public static RecordInfo readRecordInfo(@NonNull final File inputFile)
+	public static AudioFileMetadata readRecordInfo(@NonNull final File inputFile)
 			throws OutOfMemoryError, IllegalStateException {
 
-		boolean isInTrash = false;
 		try {
 			if (!inputFile.exists()) {
 				throw new java.io.FileNotFoundException(inputFile.getAbsolutePath());
@@ -347,8 +345,7 @@ public class AudioDecoder {
 			if (components.length < 2) {
 				throw new IOException();
 			}
-			isInTrash = TRASH_EXT.equalsIgnoreCase(components[components.length - 1]);
-			if (!isInTrash && !FileUtil.isSupportedExtension(components[components.length - 1])) {
+			if (!FileUtil.isSupportedExtension(components[components.length - 1])) {
 				throw new IOException();
 			}
 
@@ -432,7 +429,7 @@ public class AudioDecoder {
 				mimeType = "";
 			}
 
-			return new RecordInfo(
+			return new AudioFileMetadata(
 					FileUtil.removeFileExtension(inputFile.getName()),
 					readFileFormat(inputFile, mimeType),
 					duration,
@@ -441,14 +438,13 @@ public class AudioDecoder {
 					inputFile.lastModified(),
 					sampleRate,
 					channelCount,
-					bitrate,
-					isInTrash
+					bitrate
 			);
 		} catch (Exception e) {
 			Timber.e(e);
-			return new RecordInfo(
+			return new AudioFileMetadata(
 					FileUtil.removeFileExtension(inputFile.getName()), "", 0, inputFile.length(),
-					inputFile.getAbsolutePath(), inputFile.lastModified(), 0, 0, 0, isInTrash
+					inputFile.getAbsolutePath(), inputFile.lastModified(), 0, 0, 0
 			);
 		}
 	}

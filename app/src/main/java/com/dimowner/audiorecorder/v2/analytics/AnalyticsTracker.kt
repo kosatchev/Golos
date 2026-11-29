@@ -20,7 +20,7 @@ package com.dimowner.audiorecorder.v2.analytics
  * Analytics abstraction for tracking key product events.
  *
  * Implementations should be thread-safe; call sites may invoke these methods
- * from background threads (e.g. [DatabaseMigrationService]).
+ * from background threads.
  *
  * The default wiring provides a [NoOpAnalyticsTracker] so nothing is sent until
  * a real SDK is plugged in. To integrate an analytics provider:
@@ -28,48 +28,6 @@ package com.dimowner.audiorecorder.v2.analytics
  *  2. Replace the [NoOpAnalyticsTracker] binding in [AnalyticsModule] with the new class.
  */
 interface AnalyticsTracker {
-
-    // ── Database migration ───────────────────────────────────────────────────
-
-    /**
-     * Fired when the background migration service kicks off the SQLite → Room
-     * data transfer. Useful for measuring how many users were in a "needs
-     * migration" state versus fresh installs.
-     */
-    fun trackDbMigrationStarted()
-
-    /**
-     * Fired after every record (regular + trash) has been written to Room and
-     * the migration-complete preference flag has been set.
-     *
-     * @param migratedRecordCount Total number of records (including trash items)
-     *                            that were written to Room in this run.
-     * @param durationMs          Wall-clock time the migration took, in milliseconds.
-     */
-    fun trackDbMigrationSuccess(migratedRecordCount: Int, durationMs: Long)
-
-    /**
-     * Fired when an unrecoverable exception interrupts the migration.
-     * The service retries at most once per week (controlled by
-     * [Prefs.getLastMigrationToRoomFailedTime]).
-     *
-     * @param error The exception that caused the failure.
-     */
-    fun trackDbMigrationFailed(error: Throwable)
-
-    // ── App version switching ────────────────────────────────────────────────
-
-    /**
-     * Fired when the user deliberately switches from the legacy V1 app to V2
-     * via the V1 settings screen ("Try New App" button).
-     */
-    fun trackSwitchToAppV2()
-
-    /**
-     * Fired when a V2 user switches back to the legacy V1 app via the V2
-     * settings screen ("Switch to Legacy App" toggle).
-     */
-    fun trackSwitchToLegacyApp()
 
     // ── Broken record recovery ───────────────────────────────────────────────
 

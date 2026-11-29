@@ -36,8 +36,8 @@ class BookmarkPersistenceTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         files = TranscriptFiles(context, db)
         val prefs = mockk<PrefsV2>(relaxed = true); every { prefs.recordedRecordId } returns -1
-        val migration = mockk<LibraryMigrationStatus>(); every { migration.complete() } returns true
-        library = LibraryRepository(context, db, prefs, migration)
+
+        library = LibraryRepository(context, db, prefs)
         audio = temp.newFile("meeting.wav")
         RandomAccessFile(audio, "rw").use { out ->
             WaveFile.header(out, WaveFile.pcmFormat(1000, 1), 6000)

@@ -76,7 +76,6 @@ fun RecorderNavigationGraph(
     coroutineScope: CoroutineScope,
     homeViewModel: HomePresentation,
     isFirstRun: Boolean,
-    onSwitchToLegacyApp: () -> Unit,
     onCheckNotificationPermission: () -> Unit = {},
     screens: RecorderScreens = androidx.compose.runtime.remember { RecorderScreens() },
 ) {
@@ -217,9 +216,6 @@ fun RecorderNavigationGraph(
         }
         composable(Routes.SETTINGS_SCREEN) { entry ->
             val settingsViewModel: SettingsViewModel = hiltViewModel()
-            val libraryViewModel: com.dimowner.audiorecorder.v2.library.LibraryViewModel = hiltViewModel()
-            val libraryState = libraryViewModel.library.snapshot.collectAsStateWithLifecycle().value
-            val settingsContext = LocalContext.current
             SettingsScreen(onPopBackStack = {
                     navController.popBackStackFrom(entry)
                 }, showDeletedRecordsScreen = {
@@ -229,13 +225,7 @@ fun RecorderNavigationGraph(
                 }, storageSettings = { com.dimowner.audiorecorder.v2.library.LibraryStorageSettings() },
                 uiState = settingsViewModel.state.value,
                 onAction = {
-                    if (it is SettingsScreenAction.SetAppV2 &&
-                        (libraryState.rootUri.isNotEmpty() || libraryState.entries.isNotEmpty())) {
-                        Toast.makeText(settingsContext, R.string.library_legacy_blocked, Toast.LENGTH_LONG).show()
-                    } else {
-                        settingsViewModel.onAction(it)
-                        if (it is SettingsScreenAction.SetAppV2) onSwitchToLegacyApp()
-                    }
+                    settingsViewModel.onAction(it)
                 }
             )
         }

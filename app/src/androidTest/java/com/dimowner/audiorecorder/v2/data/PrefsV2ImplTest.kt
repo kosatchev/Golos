@@ -67,7 +67,6 @@ class PrefsV2ImplTest {
         prefs.recordedRecordPartCounter = 10
         prefs.recordedRecordBaseName = "Record-1"
         prefs.isDarkTheme = true
-        prefs.isAppV2 = true
         prefs.settingSampleRate = SampleRate.SR16000
         prefs.settingNamingFormat = NameFormat.DateUs
 
@@ -78,7 +77,6 @@ class PrefsV2ImplTest {
         assertEquals(0, prefs.recordedRecordPartCounter)
         assertNull( prefs.recordedRecordBaseName)
         assertEquals(DefaultValues.IS_DARK_THEME, prefs.isDarkTheme)
-        assertEquals(DefaultValues.IS_APP_V2, prefs.isAppV2)
         assertEquals(DefaultValues.DefaultSampleRate, prefs.settingSampleRate)
         assertEquals(DefaultValues.DefaultNameFormat, prefs.settingNamingFormat)
     }
@@ -172,13 +170,7 @@ class PrefsV2ImplTest {
         assertEquals(!DefaultValues.IS_DARK_THEME, prefs.isDarkTheme)
     }
 
-    @Test
-    fun test_isAppV2() {
-        assertEquals(DefaultValues.IS_APP_V2, prefs.isAppV2)
 
-        prefs.isAppV2 = !DefaultValues.IS_APP_V2
-        assertEquals(!DefaultValues.IS_APP_V2, prefs.isAppV2)
-    }
 
     @Test
     fun test_settingNamingFormat() {
@@ -352,23 +344,7 @@ class PrefsV2ImplTest {
 
     // ── Legacy app user ────────────────────────────────────────────────────────
 
-    @Test
-    fun test_isLegacyAppUser_returnsFalseByDefault() {
-        assertFalse(prefs.isLegacyAppUser)
-    }
 
-    @Test
-    fun test_isLegacyAppUser_persistsTrue() {
-        prefs.isLegacyAppUser = true
-        assertTrue(prefs.isLegacyAppUser)
-    }
-
-    @Test
-    fun test_isLegacyAppUser_persistsFalse() {
-        prefs.isLegacyAppUser = true
-        prefs.isLegacyAppUser = false
-        assertFalse(prefs.isLegacyAppUser)
-    }
 
     // -------------------------------------------------------------------------
     // saveDescriptionToFile

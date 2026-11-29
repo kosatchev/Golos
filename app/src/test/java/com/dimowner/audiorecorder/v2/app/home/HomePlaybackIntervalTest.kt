@@ -51,6 +51,15 @@ class HomePlaybackIntervalTest {
         vm.onStart(); dispatcher.scheduler.runCurrent()
     }
     @After fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }
+    @Test fun failedDescriptionSaveLeavesTheDialogAndDisplayedDescriptionIntact() = runTest(dispatcher) {
+        coEvery { records.updateRecordDescription(current.id, "Changed", false) } returns false
+        val before = vm.state.value.recordDescription
+        vm.showDescriptionDialog()
+        vm.saveActiveRecordDescription("Changed", false)
+        runCurrent()
+        assertTrue(vm.state.value.showDescriptionDialog)
+        assertEquals(before, vm.state.value.recordDescription)
+    }
     @Test fun recreatedHomeImmediatelyRendersAlreadyPlayingController() = runTest(dispatcher) {
         controller.play(current.path)
         callback.captured.onStartPlay()

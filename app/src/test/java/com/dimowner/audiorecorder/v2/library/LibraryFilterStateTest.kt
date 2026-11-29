@@ -22,8 +22,8 @@ class LibraryFilterStateTest {
         preferences.edit().clear().commit()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         val prefs = mockk<PrefsV2>(relaxed = true)
-        val migration = mockk<LibraryMigrationStatus> { every { complete() } returns true }
-        fun repository() = LibraryRepository(context, db, prefs, migration)
+
+        fun repository() = LibraryRepository(context, db, prefs)
         try {
             repository().selectFolder("content://provider/document/folder")
             assertEquals("content://provider/document/folder", repository().selectedFolder.value)

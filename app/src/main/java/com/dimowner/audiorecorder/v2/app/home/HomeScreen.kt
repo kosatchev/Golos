@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -199,11 +201,12 @@ internal fun HomeScreen(
         if (uiState.isSystemAudioRecordingSelected) {
             val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE)
                 as? MediaProjectionManager
-            if (manager != null) {
+            try {
+                checkNotNull(manager) { "MediaProjectionManager is unavailable" }
                 mediaProjectionLauncher.launch(manager.createScreenCaptureIntent())
-            } else {
-                Timber.e("MediaProjectionManager is unavailable; recording the microphone")
-                onAction(HomeScreenAction.OnStartRecordingClick())
+            } catch (failure: RuntimeException) {
+                Timber.w(failure, "Cannot request system audio capture")
+                scope.launch { snackbarHostState.showSnackbar(msgSystemAudioDenied, duration = SnackbarDuration.Long) }
             }
         } else {
             onAction(HomeScreenAction.OnStartRecordingClick())

@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.info
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -158,7 +160,7 @@ class RecordInfoViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val success = withContext(ioDispatcher) {
-                operations.updateRecordDescription(recordId, description, writeToFile)
+                operations.description(recordId, description, writeToFile).isSuccess
             }
             if (success) {
                 _description.value = description

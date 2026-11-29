@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalWindowInfo

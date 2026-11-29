@@ -25,7 +25,7 @@ internal fun RecordsRoute(onPopBackStack: () -> Unit, showRecordInfoScreen: (Lon
     RecordsScreen(onPopBackStack, showRecordInfoScreen, showDeletedRecordsScreen, showLostRecordsScreen,
         uiState, event, onAction, playerState, onPlayerAction,
         transcriptionVm = transcripts, librarySnapshot = snapshot, libraryFolderFilter = folder, pendingOnly = pending,
-        onDeleteFolder = { library.deleteFolder(it) {} }, onRecordInto = library::recordInto,
+        onDeleteFolder = { library.deleteFolder(it) {} }, onRecordInto = library::recordInto, onLibraryRefresh = { library.refresh() },
         libraryControls = { LibraryControls(onChanged = { onAction(RecordsScreenAction.RefreshLibraryList) }) },
         moveDialog = { ids, dismiss, moved -> LibraryMoveRecordsDialog(ids, dismiss, moved) },
         showAudioEditorScreen = showAudioEditorScreen)

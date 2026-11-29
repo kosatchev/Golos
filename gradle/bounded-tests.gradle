@@ -1,0 +1,15 @@
+// Optional bounded verification profile for memory-constrained shared hosts.
+gradle.projectsEvaluated {
+    def runtimeTemp = new File(rootProject.rootDir, '.toolchains/robolectric-tmp')
+    runtimeTemp.mkdirs()
+    rootProject.allprojects { p ->
+        p.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+            maxHeapSize = '768m'
+            maxParallelForks = 1
+            forkEvery = 4
+            jvmArgs '-XX:MaxMetaspaceSize=256m', '-XX:ActiveProcessorCount=1', '-XX:+UseSerialGC'
+            systemProperty 'java.io.tmpdir', runtimeTemp.absolutePath
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        }
+    }
+}

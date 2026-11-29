@@ -16,6 +16,8 @@
 
 package com.dimowner.audiorecorder.v2.app.welcome
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
