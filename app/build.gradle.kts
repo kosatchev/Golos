@@ -74,8 +74,8 @@ android {
         applicationId = "com.dimowner.audiorecorder"
         minSdk = 26
         targetSdk = 37
-        versionCode = 955
-        versionName = "3.0.0-beta.1"
+        versionCode = 956
+        versionName = "3.0.0-beta.2"
         buildConfigField("String", "SPEECH_MODEL", "\"$selectedSpeechModel\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

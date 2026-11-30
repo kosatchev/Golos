@@ -4,7 +4,7 @@
 
 Record, edit and transcribe audio on Android.
 
-**3.0.0-beta.1** · Android 8.0 or later (API 26).
+**3.0.0-beta.2** · Android 8.0 or later (API 26).
 
 Golos is a fork of [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 by Dmytro Ponomarenko.
@@ -16,6 +16,7 @@ by Dmytro Ponomarenko.
 - Trim and split recordings, preview edits, and import audio.
 - Transcribe recordings on the device with GigaAM or Parakeet.
 - Read timed transcripts, search text and follow playback.
+- Add bookmarks and manage several recordings at once.
 
 ## Installation and upgrade
 
@@ -29,6 +30,8 @@ Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version
 Sizes above describe model weights, not total APK sizes. The model is selected at build time; there is no in-app selector. Both APKs install the same app and replace each other. Universal release APKs include `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`.
 
 Allow APK installation for the browser or file manager you use, then open the file. To update, install over your existing Golos installation: the application ID and signing lineage must match. This also applies when changing model APKs. Upstream Audio Recorder uses the same ID but may have a different signature. Export important recordings before switching builds; do not uninstall the app to bypass a signature error.
+
+Legacy V1 screens and their SQLite migration were removed. This version does not import the old V1 database.
 
 ## Getting started
 
@@ -61,4 +64,4 @@ Report bugs and suggestions in [Issues](https://github.com/kosatchev/Golos/issue
 
 Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app is licensed under [Apache 2.0](LICENCE). Native components and models retain their own licenses. See [third-party notices and attribution](THIRD_PARTY_NOTICES.md).
 
-[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0-beta.1.md)
+[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0-beta.2.md)

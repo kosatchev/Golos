@@ -4,6 +4,15 @@
 
 Dates below identify source snapshots, not publication dates.
 
+## 3.0.0-beta.2 — 2026-11-30
+
+- Recording and library service lifecycle improvements.
+- Recoverable file transfers and edits, with safer batch operations.
+- Updated pinned Android build tools and private release signing.
+- Removed legacy V1 screens, SQLite storage and manual injection.
+
+[Release notes](docs/releases/3.0.0-beta.2.md)
+
 ## 3.0.0-beta.1 — 2026-11-26
 
 - Audio editor with trim, split and preview.

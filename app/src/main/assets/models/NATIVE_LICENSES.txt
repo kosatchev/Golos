@@ -1,4 +1,4 @@
-Golos 3.0.0-beta.1 (versionCode 955)
+Golos 3.0.0-beta.2 (versionCode 956)
 Native dependency licenses and notices
 
 

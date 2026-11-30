@@ -1,25 +1,25 @@
-# Third-party notices for Golos 3.0.0-beta.1
+# Third-party notices for Golos 3.0.0-beta.2
 
-Android versionCode: 955. Upstream application: Dmytro Ponomarenko, Apache-2.0 (LICENCE).
+Android versionCode: 956. Upstream application: Dmytro Ponomarenko, Apache-2.0 (LICENCE).
 
 The runtime graph includes dependency metadata platforms; build and test scopes describe development tooling.
 License texts and available artifact/source notices are retained verbatim. Model licenses are separate from the application license.
 
 | Component | Scopes | License |
 | --- | --- | --- |
-| androidx.activity:activity-compose:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.activity:activity-ktx:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.activity:activity:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.annotation:annotation-experimental:1.5.1 | runtime, test | Apache-2.0 |
+| androidx.activity:activity-compose:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.activity:activity-ktx:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.activity:activity:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.annotation:annotation-experimental:1.5.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.annotation:annotation-jvm:1.10.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.annotation:annotation:1.10.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.appcompat:appcompat-resources:1.7.0 | runtime, test | Apache-2.0 |
-| androidx.arch.core:core-common:2.2.0 | runtime, test | Apache-2.0 |
-| androidx.arch.core:core-runtime:2.2.0 | runtime, test | Apache-2.0 |
-| androidx.autofill:autofill:1.0.0 | runtime, test | Apache-2.0 |
-| androidx.collection:collection-jvm:1.6.0 | runtime, test | Apache-2.0 |
-| androidx.collection:collection-ktx:1.6.0 | runtime, test | Apache-2.0 |
-| androidx.collection:collection:1.6.0 | runtime, test | Apache-2.0 |
+| androidx.arch.core:core-common:2.2.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.arch.core:core-runtime:2.2.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.autofill:autofill:1.0.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.collection:collection-jvm:1.6.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.collection:collection-ktx:1.6.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.collection:collection:1.6.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.compose.animation:animation-android:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.animation:animation-core-android:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.animation:animation-core:1.13.0 | runtime, test | Apache-2.0 |
@@ -40,82 +40,83 @@ License texts and available artifact/source notices are retained verbatim. Model
 | androidx.compose.material:material-icons-extended:1.7.8 | runtime, test | Apache-2.0 |
 | androidx.compose.material:material-ripple-android:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.material:material-ripple:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-annotation-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-annotation:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-livedata:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-retain-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-retain:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-saveable-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-saveable:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-geometry-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-geometry:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-graphics-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-graphics:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-text-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-text:1.13.0 | runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-annotation-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-annotation:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-retain-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-retain:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-saveable-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-saveable:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-geometry-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-geometry:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-graphics-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-graphics:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-test-android:1.13.0 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-test-junit4-android:1.13.0 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-test-junit4:1.13.0 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-test-manifest:1.13.0 | test | Apache-2.0 |
+| androidx.compose.ui:ui-test:1.13.0 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-text-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-text:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.compose.ui:ui-tooling-android:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.ui:ui-tooling-data-android:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.ui:ui-tooling-data:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.ui:ui-tooling-preview-android:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.ui:ui-tooling-preview:1.13.0 | runtime, test | Apache-2.0 |
 | androidx.compose.ui:ui-tooling:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-unit-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-unit:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-util-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-util:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-viewbinding:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose:compose-bom:2026.11.01 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-unit-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-unit:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-util-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-util:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose:compose-bom:2026.11.01 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.concurrent:concurrent-futures-ktx:1.2.0 | instrumented-test, test | Apache-2.0 |
 | androidx.concurrent:concurrent-futures:1.1.0 | instrumented-test, runtime | Apache-2.0 |
 | androidx.concurrent:concurrent-futures:1.2.0 | test | Apache-2.0 |
 | androidx.constraintlayout:constraintlayout-compose-android:1.1.2 | runtime, test | Apache-2.0 |
 | androidx.constraintlayout:constraintlayout-compose:1.1.2 | runtime, test | Apache-2.0 |
 | androidx.constraintlayout:constraintlayout-core:1.1.2 | runtime, test | Apache-2.0 |
-| androidx.core:core-ktx:1.19.0 | runtime, test | Apache-2.0 |
+| androidx.core:core-ktx:1.19.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.core:core-splashscreen:1.2.0 | runtime, test | Apache-2.0 |
-| androidx.core:core-viewtree:1.0.0 | runtime, test | Apache-2.0 |
-| androidx.core:core:1.19.0 | runtime, test | Apache-2.0 |
-| androidx.customview:customview-poolingcontainer:1.0.0 | runtime, test | Apache-2.0 |
+| androidx.core:core-viewtree:1.0.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.core:core:1.19.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.customview:customview-poolingcontainer:1.0.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.customview:customview:1.0.0 | runtime, test | Apache-2.0 |
-| androidx.databinding:databinding-common:9.4.0 | build | Apache-2.0 |
-| androidx.databinding:databinding-compiler-common:9.4.0 | build | Apache-2.0 |
-| androidx.databinding:viewbinding:9.4.0 | runtime, test | Apache-2.0 |
+| androidx.databinding:databinding-common:9.5.3 | build | Apache-2.0 |
+| androidx.databinding:databinding-compiler-common:9.5.3 | build | Apache-2.0 |
 | androidx.documentfile:documentfile:1.1.0 | runtime, test | Apache-2.0 |
-| androidx.emoji2:emoji2:1.7.0 | runtime, test | Apache-2.0 |
+| androidx.emoji2:emoji2:1.7.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.exifinterface:exifinterface:1.3.6 | runtime, test | Apache-2.0 |
-| androidx.fragment:fragment-ktx:1.3.2 | runtime, test | Apache-2.0 |
 | androidx.fragment:fragment:1.5.1 | runtime, test | Apache-2.0 |
-| androidx.graphics:graphics-path:1.1.0 | runtime, test | Apache-2.0 |
+| androidx.graphics:graphics-path:1.1.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.graphics:graphics-shapes-android:1.0.1 | runtime, test | Apache-2.0 |
 | androidx.graphics:graphics-shapes:1.0.1 | runtime, test | Apache-2.0 |
 | androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0 | runtime, test | Apache-2.0 |
 | androidx.hilt:hilt-lifecycle-viewmodel:1.4.0 | runtime, test | Apache-2.0 |
 | androidx.hilt:hilt-navigation-compose:1.4.0 | runtime, test | Apache-2.0 |
-| androidx.interpolator:interpolator:1.0.0 | runtime, test | Apache-2.0 |
+| androidx.interpolator:interpolator:1.0.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-common-java8:2.11.1 | runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-common-jvm:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-common:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-livedata-core-ktx:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-livedata-core:2.11.1 | runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-livedata-core:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-livedata:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-process:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-runtime-android:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-runtime-compose-android:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-runtime-compose:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-runtime-ktx-android:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-runtime-ktx:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-runtime:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-viewmodel-android:2.11.1 | runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-process:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-runtime-android:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-runtime-compose-android:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-runtime-compose:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-runtime-ktx-android:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-runtime-ktx:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-runtime:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-viewmodel-android:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-viewmodel-compose-android:2.11.1 | runtime, test | Apache-2.0 |
 | androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.1 | runtime, test | Apache-2.0 |
-| androidx.lifecycle:lifecycle-viewmodel:2.11.1 | runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.lifecycle:lifecycle-viewmodel:2.11.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.loader:loader:1.0.0 | runtime, test | Apache-2.0 |
 | androidx.media3:media3-common:1.11.1 | runtime, test | Apache-2.0 |
 | androidx.media3:media3-container:1.11.1 | runtime, test | Apache-2.0 |
@@ -131,27 +132,26 @@ License texts and available artifact/source notices are retained verbatim. Model
 | androidx.navigation:navigation-compose:2.10.2 | runtime, test | Apache-2.0 |
 | androidx.navigation:navigation-runtime-android:2.10.2 | runtime, test | Apache-2.0 |
 | androidx.navigation:navigation-runtime:2.10.2 | runtime, test | Apache-2.0 |
-| androidx.navigationevent:navigationevent-android:1.1.2 | runtime, test | Apache-2.0 |
-| androidx.navigationevent:navigationevent-compose-android:1.1.2 | runtime, test | Apache-2.0 |
-| androidx.navigationevent:navigationevent-compose:1.1.2 | runtime, test | Apache-2.0 |
-| androidx.navigationevent:navigationevent:1.1.2 | runtime, test | Apache-2.0 |
-| androidx.profileinstaller:profileinstaller:1.4.0 | runtime, test | Apache-2.0 |
-| androidx.recyclerview:recyclerview:1.3.1 | runtime, test | Apache-2.0 |
+| androidx.navigationevent:navigationevent-android:1.1.2 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.navigationevent:navigationevent-compose-android:1.1.2 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.navigationevent:navigationevent-compose:1.1.2 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.navigationevent:navigationevent:1.1.2 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.profileinstaller:profileinstaller:1.4.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.room:room-common-jvm:2.8.5 | runtime, test | Apache-2.0 |
 | androidx.room:room-common:2.8.5 | runtime, test | Apache-2.0 |
 | androidx.room:room-ktx:2.8.5 | runtime, test | Apache-2.0 |
 | androidx.room:room-runtime-android:2.8.5 | runtime, test | Apache-2.0 |
 | androidx.room:room-runtime:2.8.5 | runtime, test | Apache-2.0 |
-| androidx.savedstate:savedstate-android:1.5.0 | runtime, test | Apache-2.0 |
-| androidx.savedstate:savedstate-compose-android:1.5.0 | runtime, test | Apache-2.0 |
-| androidx.savedstate:savedstate-compose:1.5.0 | runtime, test | Apache-2.0 |
-| androidx.savedstate:savedstate-ktx:1.5.0 | runtime, test | Apache-2.0 |
-| androidx.savedstate:savedstate:1.5.0 | runtime, test | Apache-2.0 |
+| androidx.savedstate:savedstate-android:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.savedstate:savedstate-compose-android:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.savedstate:savedstate-compose:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.savedstate:savedstate-ktx:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.savedstate:savedstate:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.sqlite:sqlite-android:2.6.2 | runtime, test | Apache-2.0 |
 | androidx.sqlite:sqlite-framework-android:2.6.2 | runtime, test | Apache-2.0 |
 | androidx.sqlite:sqlite-framework:2.6.2 | runtime, test | Apache-2.0 |
 | androidx.sqlite:sqlite:2.6.2 | runtime, test | Apache-2.0 |
-| androidx.startup:startup-runtime:1.1.1 | runtime, test | Apache-2.0 |
+| androidx.startup:startup-runtime:1.1.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.test.espresso:espresso-core:3.7.0 | instrumented-test | Apache-2.0 |
 | androidx.test.espresso:espresso-idling-resource:3.7.0 | instrumented-test, test | Apache-2.0 |
 | androidx.test.ext:junit-ktx:1.3.0 | test | Apache-2.0 |
@@ -163,48 +163,47 @@ License texts and available artifact/source notices are retained verbatim. Model
 | androidx.tracing:tracing:1.2.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.vectordrawable:vectordrawable-animated:1.1.0 | runtime, test | Apache-2.0 |
 | androidx.vectordrawable:vectordrawable:1.1.0 | runtime, test | Apache-2.0 |
-| androidx.versionedparcelable:versionedparcelable:1.1.1 | runtime, test | Apache-2.0 |
-| androidx.viewpager2:viewpager2:1.1.0 | runtime, test | Apache-2.0 |
+| androidx.versionedparcelable:versionedparcelable:1.1.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.viewpager:viewpager:1.0.0 | runtime, test | Apache-2.0 |
-| androidx.window:window-core-android:1.5.0 | runtime, test | Apache-2.0 |
-| androidx.window:window-core:1.5.0 | runtime, test | Apache-2.0 |
-| androidx.window:window:1.5.0 | runtime, test | Apache-2.0 |
+| androidx.window:window-core-android:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.window:window-core:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.window:window:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
 | com.almworks.sqlite4java:sqlite4java:1.0.392 | test | Apache-2.0 |
-| com.android.application:com.android.application.gradle.plugin:9.4.0 | build | Apache-2.0 |
-| com.android.databinding:baseLibrary:9.4.0 | build | Apache-2.0 |
-| com.android.test:com.android.test.gradle.plugin:9.4.0 | build | Apache-2.0 |
-| com.android.tools.analytics-library:crash:32.4.0 | build | Apache-2.0 |
-| com.android.tools.analytics-library:protos:32.4.0 | build | Apache-2.0 |
-| com.android.tools.analytics-library:shared:32.4.0 | build | Apache-2.0 |
-| com.android.tools.analytics-library:tracker:32.4.0 | build | Apache-2.0 |
+| com.android.application:com.android.application.gradle.plugin:9.5.3 | build | Apache-2.0 |
+| com.android.databinding:baseLibrary:9.5.3 | build | Apache-2.0 |
+| com.android.test:com.android.test.gradle.plugin:9.5.3 | build | Apache-2.0 |
+| com.android.tools.analytics-library:crash:32.5.3 | build | Apache-2.0 |
+| com.android.tools.analytics-library:protos:32.5.3 | build | Apache-2.0 |
+| com.android.tools.analytics-library:shared:32.5.3 | build | Apache-2.0 |
+| com.android.tools.analytics-library:tracker:32.5.3 | build | Apache-2.0 |
 | com.android.tools.build.jetifier:jetifier-core:1.0.0-beta10 | build | Apache-2.0 |
 | com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10 | build | Apache-2.0 |
-| com.android.tools.build:aapt2-proto:9.4.0-15978811 | build | Apache-2.0 |
-| com.android.tools.build:aaptcompiler:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:apksig:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:apkzlib:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:builder-model:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:builder-test-api:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:builder:9.4.0 | build | Apache-2.0 |
+| com.android.tools.build:aapt2-proto:9.5.3-16666295 | build | Apache-2.0 |
+| com.android.tools.build:aaptcompiler:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:apksig:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:apkzlib:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:builder-model:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:builder-test-api:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:builder:9.5.3 | build | Apache-2.0 |
 | com.android.tools.build:bundletool:1.18.3 | build | Apache-2.0 |
-| com.android.tools.build:gradle-api:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:gradle-common-api:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:gradle-settings-api:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:gradle:9.4.0 | build | Apache-2.0 |
-| com.android.tools.build:manifest-merger:32.4.0 | build | Apache-2.0 |
-| com.android.tools.ddms:ddmlib:32.4.0 | build | Apache-2.0 |
-| com.android.tools.layoutlib:layoutlib-api:32.4.0 | build | Apache-2.0 |
-| com.android.tools.lint:lint-model:32.4.0 | build | Apache-2.0 |
-| com.android.tools.lint:lint-typedef-remover:32.4.0 | build | Apache-2.0 |
-| com.android.tools.utp:gradle-work-action-api:32.4.0 | build | Apache-2.0 |
-| com.android.tools:annotations:32.4.0 | build | Apache-2.0 |
-| com.android.tools:common:32.4.0 | build | Apache-2.0 |
-| com.android.tools:dvlib:32.4.0 | build | Apache-2.0 |
-| com.android.tools:repository:32.4.0 | build | Apache-2.0 |
-| com.android.tools:sdk-common:32.4.0 | build | Apache-2.0 |
-| com.android.tools:sdklib:32.4.0 | build | Apache-2.0 |
-| com.android:signflinger:9.4.0 | build | Apache-2.0 |
-| com.android:zipflinger:9.4.0 | build | Apache-2.0 |
+| com.android.tools.build:gradle-api:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:gradle-common-api:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:gradle-settings-api:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:gradle:9.5.3 | build | Apache-2.0 |
+| com.android.tools.build:manifest-merger:32.5.3 | build | Apache-2.0 |
+| com.android.tools.ddms:ddmlib:32.5.3 | build | Apache-2.0 |
+| com.android.tools.layoutlib:layoutlib-api:32.5.3 | build | Apache-2.0 |
+| com.android.tools.lint:lint-model:32.5.3 | build | Apache-2.0 |
+| com.android.tools.lint:lint-typedef-remover:32.5.3 | build | Apache-2.0 |
+| com.android.tools.utp:gradle-work-action-api:32.5.3 | build | Apache-2.0 |
+| com.android.tools:annotations:32.5.3 | build | Apache-2.0 |
+| com.android.tools:common:32.5.3 | build | Apache-2.0 |
+| com.android.tools:dvlib:32.5.3 | build | Apache-2.0 |
+| com.android.tools:repository:32.5.3 | build | Apache-2.0 |
+| com.android.tools:sdk-common:32.5.3 | build | Apache-2.0 |
+| com.android.tools:sdklib:32.5.3 | build | Apache-2.0 |
+| com.android:signflinger:9.5.3 | build | Apache-2.0 |
+| com.android:zipflinger:9.5.3 | build | Apache-2.0 |
 | com.google.auto.value:auto-value-annotations:1.11.1 | test | Apache-2.0 |
 | com.google.auto.value:auto-value-annotations:1.6.2 | build | Apache-2.0 |
 | com.google.code.findbugs:jsr305:3.0.2 | build, instrumented-test, runtime, test | Apache-2.0 |
@@ -311,28 +310,27 @@ License texts and available artifact/source notices are retained verbatim. Model
 | org.jetbrains.kotlin:kotlin-native-utils:2.4.21 | build | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-parcelize-runtime:2.4.21 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-reflect:2.2.21 | instrumented-test, test | Apache-2.0 |
-| org.jetbrains.kotlin:kotlin-reflect:2.4.0 | build | Apache-2.0 |
+| org.jetbrains.kotlin:kotlin-reflect:2.4.21 | build | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-stdlib-common:2.4.21 | runtime, test | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.10 | build | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.10 | build | Apache-2.0 |
-| org.jetbrains.kotlin:kotlin-stdlib:2.4.0 | build | Apache-2.0 |
-| org.jetbrains.kotlin:kotlin-stdlib:2.4.21 | instrumented-test, runtime, test | Apache-2.0 |
+| org.jetbrains.kotlin:kotlin-stdlib:2.4.21 | build, instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-tooling-core:2.4.21 | build | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-util-io:2.4.21 | build | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-util-klib-metadata:2.4.21 | build | Apache-2.0 |
 | org.jetbrains.kotlin:kotlin-util-klib:2.4.21 | build | Apache-2.0 |
-| org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0 | runtime, test | Apache-2.0 |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.9.0 | build | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0 | build | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 | build | Apache-2.0 |
-| org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm:1.11.0 | test | Apache-2.0 |
-| org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0 | test | Apache-2.0 |
-| org.jetbrains.kotlinx:kotlinx-serialization-bom:1.7.3 | runtime, test | Apache-2.0 |
-| org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3 | runtime, test | Apache-2.0 |
-| org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3 | runtime, test | Apache-2.0 |
+| org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm:1.11.0 | instrumented-test, test | Apache-2.0 |
+| org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0 | instrumented-test, test | Apache-2.0 |
+| org.jetbrains.kotlinx:kotlinx-serialization-bom:1.7.3 | instrumented-test, runtime, test | Apache-2.0 |
+| org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3 | instrumented-test, runtime, test | Apache-2.0 |
+| org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jetbrains:annotations:13.0 | build | Apache-2.0 |
 | org.jetbrains:annotations:23.0.0 | instrumented-test, runtime, test | Apache-2.0 |
 | org.jspecify:jspecify:1.0.0 | instrumented-test, runtime | Apache-2.0 |
