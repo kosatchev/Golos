@@ -253,4 +253,103 @@ class BookmarkPersistenceTest {
         assertTrue(audio.exists()); assertNull(db.editDao().origin(id))
     }
 
+    @Test fun batchChangesOnlySelectedIdsAndPreservesAConcurrentAddition() = runBlocking {
+        populate()
+        val patch = BookmarkBatch(marks.take(2), comments = mapOf("a" to "one", "b" to "two"))
+        val added = AudioBookmark("concurrent", 2800, "new")
+        library.saveBookmark(id, added)
+        val result = library.applyBookmarkBatch(id, patch)
+        assertEquals(2, result.changed); assertFalse(result.documentPending)
+        assertEquals(listOf(marks[0].copy(comment = "one"), marks[1].copy(comment = "two"), marks[2], added), document().bookmarks)
+        val deleted = library.applyBookmarkBatch(id, BookmarkBatch(document().bookmarks.take(2), deleteIds = setOf("a", "b")))
+        assertEquals(2, deleted.changed)
+        assertEquals(listOf(marks[2], added), document().bookmarks)
+        assertTrue(audio.exists())
+    }
+    @Test fun aStaleBatchNeverPartiallyChangesOtherSelectedBookmarks() = runBlocking {
+        populate()
+        val patch = BookmarkBatch(marks, comments = marks.associate { it.id to "replace" })
+        library.saveBookmark(id, marks[1].copy(comment = "external edit"))
+        val before = document()
+        try { library.applyBookmarkBatch(id, patch); fail() } catch (_: BookmarkChangedException) { }
+        assertEquals(before, document())
+        library.deleteBookmark(id, "b")
+        try { library.applyBookmarkBatch(id, patch); fail() } catch (_: BookmarkChangedException) { }
+        assertEquals(listOf("a", "c"), document().bookmarks.map { it.id })
+    }
+    private fun recognizedDocument(): TimedTranscript {
+        val hash = SafStorage(ApplicationProvider.getApplicationContext()).digest(audio.path)
+        val doc = TimedTranscript(text = "Первая мысль. Другая фраза.", sourceHash = hash, durationMs = 3000,
+            engineId = "test", completedSamples = 48000, tokens = listOf(
+                SpeechToken(1, "▁Первая", 100, 200), SpeechToken(2, "▁мысль.", 250, 500),
+                SpeechToken(3, "▁Другая", 2000, 2100), SpeechToken(4, "▁фраза.", 2200, 2400)))
+        db.transcriptDao().save(Transcript(id, state = Transcript.DONE, text = doc.text, progress = 100,
+            sourceHash = hash, alignmentJson = doc.metadataJson()))
+        db.transcriptDao().insertTokens(doc.tokens.rows(id)); files.ensure(id)
+        return doc
+    }
+    @Test fun automaticCreationAndBatchFillPreserveAudioTokensAndManualDescriptions() = runBlocking {
+        val recognized = recognizedDocument(); val bytes = audio.readBytes()
+        library.createBookmark(id, AudioBookmark("quick", 150), automatic = true)
+        library.createBookmark(id, AudioBookmark("blank", 2250))
+        library.createBookmark(id, AudioBookmark("manual", 2200, "ручной текст"))
+        assertEquals("Первая мысль.", document().bookmarks.first().comment)
+        val ids = document().bookmarks.map { it.id }.toSet()
+        val first = library.prepareBookmarkCaptions(id, ids)!!
+        assertEquals(setOf("blank"), first.comments.keys)
+        assertEquals(0, first.overwriteCount)
+        library.applyBookmarkBatch(id, first)
+        assertEquals("ручной текст", document().bookmarks.first { it.id == "manual" }.comment)
+        val second = library.prepareBookmarkCaptions(id, ids)!!
+        assertEquals(3, second.overwriteCount)
+        library.applyBookmarkBatch(id, second)
+        assertEquals("Другая фраза.", document().bookmarks.first { it.id == "manual" }.comment)
+        assertEquals(recognized.tokens, document().tokens); assertEquals(recognized.text, document().text)
+        assertArrayEquals(bytes, audio.readBytes())
+    }
+    @Test fun confirmedAutomaticPlanRejectsAnExternallyChangedTranscript() = runBlocking {
+        val recognized = recognizedDocument()
+        library.createBookmark(id, AudioBookmark("target", 200, "keep"))
+        val plan = library.prepareBookmarkCaptions(id, setOf("target"))!!
+        val updated = document().copy(text = "Другой текст", tokens = recognized.tokens.map { it.copy(startMs = it.startMs + 1) })
+        File(db.transcriptDao().get(id)!!.sidecarPath).writeText(updated.encode())
+        try { library.applyBookmarkBatch(id, plan); fail() } catch (_: BookmarkChangedException) { }
+        assertEquals("keep", db.bookmarkDao().get(id).single().comment)
+        assertEquals(updated, document())
+    }
+
+    @Test fun batchMergesFreshExternalBookmarksAndRejectsExternalEditsToItsTargets() = runBlocking {
+        populate()
+        val patch = BookmarkBatch(marks.take(1), comments = mapOf("a" to "updated"))
+        val external = AudioBookmark("external", 2700, "from another app")
+        val path = File(db.transcriptDao().get(id)!!.sidecarPath)
+        path.writeText(document().copy(bookmarks = marks + external).encode())
+        library.applyBookmarkBatch(id, patch)
+        assertEquals(external, document().bookmarks.last())
+        val current = document().bookmarks
+        val next = BookmarkBatch(current.take(1), comments = mapOf("a" to "stale update"))
+        val changed = current.map { if (it.id == "a") it.copy(comment = "external edit") else it }
+        path.writeText(document().copy(bookmarks = changed).encode())
+        try { library.applyBookmarkBatch(id, next); fail() } catch (_: BookmarkChangedException) { }
+        assertEquals(changed, document().bookmarks)
+    }
+    @Test fun creatingABookmarkDiscoversAnExternallyAddedDocumentWithoutDroppingItsMarks() = runBlocking {
+        val hash = SafStorage(ApplicationProvider.getApplicationContext()).digest(audio.path)
+        val external = TimedTranscript(text = "", sourceHash = hash, durationMs = 3000, engineId = "", completedSamples = 0,
+            tokens = emptyList(), bookmarks = marks)
+        File(temp.root, "meeting.wav.golos").writeText(external.encode())
+        val added = AudioBookmark("new", 2800, "inside app")
+        library.createBookmark(id, added)
+        assertEquals(marks + added, document().bookmarks)
+    }
+
+    @Test fun cancellationAtThePublicationBoundaryChangesNeitherTheCacheNorDocument() = runBlocking {
+        populate(); val before = document()
+        try {
+            files.updateBookmarks(id, marks.map { it.copy(comment = "cancelled") }, beforeCommit = { throw kotlinx.coroutines.CancellationException("stop") })
+            fail()
+        } catch (_: kotlinx.coroutines.CancellationException) { }
+        assertEquals(before, document()); assertEquals(marks, db.bookmarkDao().get(id).map { it.bookmark() })
+    }
+
 }

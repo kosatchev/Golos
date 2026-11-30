@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.dimowner.audiorecorder.v2.transcription.numberedOrder
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -58,7 +62,7 @@ internal data class TimelineWaveformState(
     val sourceDuration: Long, val duration: Long, val position: Long, val zoomLevel: Float,
     val start: Long?, val end: Long?, val waveform: CachedWaveform?, val segments: List<AudioSegment>,
     val splitPosition: Long? = null, val shadeSelection: Boolean = false,
-    val bookmarks: List<AudioBookmark> = emptyList(),
+    val bookmarks: List<AudioBookmark> = emptyList(), val recordKey: String = "",
 )
 
 @Composable
@@ -66,12 +70,22 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
     onSeek: (Long) -> Unit, onStart: (Long) -> Unit, onEnd: (Long) -> Unit,
     onViewport: (Long, Float) -> Unit,
     onSelectionGestureStart: () -> Unit = {}, onSelectionGestureEnd: () -> Unit = {}, onScrubStart: () -> Unit = {}, onScrubEnd: (Long) -> Unit = {}, onTap: (Long, Boolean) -> Unit = { time, _ -> onSeek(time) },
-    onBookmark: (AudioBookmark?, Boolean) -> Unit = { _, _ -> }) {
+    onBookmark: (AudioBookmark?, Boolean) -> Unit = { _, _ -> },
+    onBookmarkMove: (AudioBookmark, Long, () -> Unit) -> Unit = { _, _, finished -> finished() }, onBookmarkDragStart: () -> Unit = {},
+    onBookmarkGroup: (List<AudioBookmark>) -> Unit = {}, focusedBookmarkId: String? = null) {
     val duration = state.duration
     val selectionStart = state.start ?: 0L
     val selectionEnd = state.end ?: duration
     val latest by rememberUpdatedState(state)
     val bookmarkAction by rememberUpdatedState(onBookmark)
+    val moveBookmark by rememberUpdatedState(onBookmarkMove)
+    val bookmarkDragStart by rememberUpdatedState(onBookmarkDragStart)
+    val bookmarkGroup by rememberUpdatedState(onBookmarkGroup)
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var preview by remember(state.recordKey, duration, state.segments) { mutableStateOf<AudioBookmark?>(null) }
+    var awaitingWrite by remember(state.recordKey, duration, state.segments) { mutableStateOf(false) }
+    var snappedPreview by remember(state.recordKey, duration, state.segments) { mutableStateOf(false) }
+    val ordered = remember(state.bookmarks) { state.bookmarks.numberedOrder() }
     val span = waveformViewportDuration(duration, state.zoomLevel)
     val waveformColor = MaterialTheme.colorScheme.primary
     val startColor = MaterialTheme.colorScheme.primary
@@ -80,8 +94,8 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
     val endLabel = MaterialTheme.colorScheme.onTertiary
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val gridColor = MaterialTheme.colorScheme.secondary
-    val bookmarkColor = MaterialTheme.colorScheme.tertiaryContainer
-    val bookmarkLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
+    val bookmarkPalette = bookmarkColors()
+    val bookmarkLabelColor = if (bookmarkPalette.first().red < 0.6f) Color.White else Color(0xFF172023)
     val bookmarkDescription = stringResource(R.string.bookmarks_title)
     val bookmarkPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
     val cutColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -95,7 +109,32 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
     val zoomOut = stringResource(R.string.editor_zoom_out)
     val zoomText = stringResource(R.string.editor_zoom_value, "%.1f".format(2.0.pow(state.zoomLevel.toDouble())))
     val positionText = formatPlaybackPosition(state.position, duration >= 3_600_000)
-    Canvas(Modifier.fillMaxWidth().height(height).clipToBounds()
+    bookmarkPaint.textSize = with(density) { 12.sp.toPx() }
+    val handlePaint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+    handlePaint.textSize = with(density) { 12.sp.toPx() }
+    val handleWidth = with(density) { maxOf(24.dp.toPx(), handlePaint.measureText("A") + 8.dp.toPx()) }
+    val handleHeight = with(density) { maxOf(20.dp.toPx(), handlePaint.fontMetrics.descent - handlePaint.fontMetrics.ascent + 4.dp.toPx()) }
+    val focus = preview?.id ?: focusedBookmarkId
+    val baseMarkers = remember(ordered, state.position, span, canvasSize, density, focus) {
+        bookmarkMarkers(ordered, state.position.toDouble(), span, canvasSize.width.toFloat(), with(density) { 42.dp.toPx() },
+            sorted = true, focusedId = focus)
+    }
+    val handles = remember(baseMarkers, preview, state.position, span, canvasSize, density, state.start, state.end, handleWidth, handleHeight) {
+        val w = canvasSize.width.toFloat(); val h = canvasSize.height.toFloat()
+        val left = state.position - span / 2
+        val markers = baseMarkers.mapNotNull { marker ->
+            val pending = preview
+            if (pending == null || marker.bookmark?.id != pending.id) marker else {
+                val x = ((pending.timeMs - left) / span * w).toFloat()
+                if (x in 0f..w) BookmarkMarker(x, listOf(pending), marker.label) else null
+            }
+        }
+        markerHandles(markers, w, h, density.density,
+            state.start?.let { ((it - left) / span * w).toFloat() },
+            state.end?.let { ((it - left) / span * w).toFloat() }, handleWidth, handleHeight) { bookmarkPaint.measureText(it) }
+    }
+    val latestHandles by rememberUpdatedState(handles)
+    Canvas(Modifier.fillMaxWidth().height(height).clipToBounds().onSizeChanged { canvasSize = it }
         .semantics {
             contentDescription = description
             stateDescription = "$positionText, $zoomText"
@@ -115,91 +154,111 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
                     }) else emptyList()
             }
         }
-        .pointerInput(enabled, duration) {
-            if (!enabled || size.width <= 0) return@pointerInput
+        .pointerInput(enabled, duration, state.recordKey, state.segments, canvasSize, awaitingWrite) {
+            if (!enabled || awaitingWrite || size.width <= 0) return@pointerInput
             awaitEachGesture {
                 val down = awaitFirstDown()
                 val initial = latest
-                val rangeStart = initial.start ?: 0L
-                val rangeEnd = initial.end ?: duration
+                val handle = markerAt(latestHandles, down.position.x, down.position.y)
+                val originalBookmark = handle?.bookmark?.bookmark
                 var view = WaveformViewport(initial.position.toDouble(), initial.zoomLevel)
                 val initialSpan = waveformViewportDuration(duration, view.zoomLevel)
-                val left = view.position - initialSpan / 2
-                val marker = if (down.position.y in 26.dp.toPx()..56.dp.toPx())
-                    bookmarkMarkers(initial.bookmarks, initial.position.toDouble(), initialSpan, size.width.toFloat(), 42.dp.toPx())
-                        .minByOrNull { abs(it.x - down.position.x) }?.takeIf { abs(it.x - down.position.x) <= 24.dp.toPx() }
-                    else null
-                val startX = (rangeStart - left) / initialSpan * size.width
-                val endX = (rangeEnd - left) / initialSpan * size.width
-                val radius = 24.dp.toPx()
-                val target = when {
-                    marker != null -> 0
-                    initial.start != null && abs(down.position.x - startX) <= radius &&
-                        (initial.end == null || abs(down.position.x - startX) <= abs(down.position.x - endX)) -> 1
-                    initial.end != null && abs(down.position.x - endX) <= radius -> 2
-                    else -> 0
+                val target = when (handle?.kind) {
+                    MarkerKind.START -> 1; MarkerKind.END -> 2
+                    MarkerKind.BOOKMARK -> if (originalBookmark != null) 3 else 4
+                    null -> 0
                 }
-                var time = when (target) { 1 -> rangeStart.toDouble(); 2 -> rangeEnd.toDouble(); else -> view.position }
+                var time = when (target) { 1 -> initial.start!!.toDouble(); 2 -> initial.end!!.toDouble()
+                    3 -> originalBookmark!!.timeMs.toDouble(); else -> view.position }
+                val snap = BookmarkSnap(initial.position, initialSpan / size.width, density.density)
                 var total = Offset.Zero
-                var dragging = false
-                var multiple = false
-                var scrubbing = false
-                var cancelled = false
+                var dragging = false; var multiple = false; var scrubbing = false
+                var cancelled = false; var completed = false
+                var releasedAt = down.uptimeMillis
+                fun restoreBoundary() {
+                    if (latest.recordKey == initial.recordKey && latest.segments == initial.segments) {
+                        if (target == 1) onStart(initial.start!!)
+                        if (target == 2) onEnd(initial.end!!)
+                    }
+                }
                 try {
-                do {
-                    val event = awaitPointerEvent()
-                    if (event.changes.any { it.isConsumed }) { cancelled = true; break }
-                    if (event.changes.count { it.pressed } >= 2) {
-                        if (!multiple) { onScrubStart(); scrubbing = true }
-                        multiple = true
-                        val centroid = event.calculateCentroid(useCurrent = false)
-                        if (centroid != Offset.Unspecified) {
-                            view = transformWaveformViewport(duration, view.position, view.zoomLevel,
-                                event.calculateZoom(), centroid.x / size.width, event.calculatePan().x / size.width)
-                            onViewport(view.position.roundToLong(), view.zoomLevel)
-                        }
-                        event.changes.forEach { it.consume() }
-                    } else if (multiple) {
-                        // Do not turn the finger remaining after a pinch into a boundary drag or tap.
-                        event.changes.forEach { it.consume() }
-                    } else {
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        val delta = change.positionChange()
-                        total += delta
-                        var drag = delta.x
-                        if (!dragging) {
-                            val slop = viewConfiguration.touchSlop
-                            if (abs(total.x) > slop && abs(total.x) >= abs(total.y)) {
-                                dragging = true
-                                if (target != 0) onSelectionGestureStart() else { onScrubStart(); scrubbing = true }
-                                drag = total.x - sign(total.x) * slop
-                            } else if (abs(total.y) > slop) {
-                                cancelled = true
-                                break
+                    do {
+                        val event = awaitPointerEvent()
+                        releasedAt = event.changes.firstOrNull { it.id == down.id }?.uptimeMillis ?: releasedAt
+                        if (event.changes.any { it.isConsumed }) { cancelled = true; break }
+                        if (event.changes.count { it.pressed } >= 2) {
+                            if (!multiple) {
+                                if (dragging && target in 1..2) restoreBoundary()
+                                preview = null; cancelled = true
+                                if (!scrubbing) { onScrubStart(); scrubbing = true }
                             }
-                        }
-                        if (dragging) {
-                            change.consume()
-                            time += drag * initialSpan / size.width * if (target == 0) -1 else 1
-                            when (target) {
-                                1 -> { time = time.coerceIn(0.0, (latest.end ?: duration) - 1.0); onStart(time.toLong()) }
-                                2 -> { time = time.coerceIn((latest.start ?: 0L) + 1.0, duration.toDouble()); onEnd(time.toLong()) }
-                                else -> {
-                                    time = time.coerceIn(0.0, duration.toDouble())
-                                    view = view.copy(position = time)
-                                    onSeek(time.roundToLong())
+                            multiple = true
+                            val centroid = event.calculateCentroid(useCurrent = false)
+                            if (centroid != Offset.Unspecified) {
+                                view = transformWaveformViewport(duration, view.position, view.zoomLevel,
+                                    event.calculateZoom(), centroid.x / size.width, event.calculatePan().x / size.width)
+                                onViewport(view.position.roundToLong(), view.zoomLevel)
+                            }
+                            event.changes.forEach { it.consume() }
+                        } else if (multiple) event.changes.forEach { it.consume() }
+                        else {
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val delta = change.positionChange(); total += delta
+                            var drag = delta.x
+                            if (!dragging) {
+                                val slop = viewConfiguration.touchSlop
+                                if (abs(total.x) > slop && abs(total.x) >= abs(total.y)) {
+                                    dragging = true
+                                    when (target) {
+                                        1, 2 -> onSelectionGestureStart()
+                                        3 -> bookmarkDragStart()
+                                        0 -> { onScrubStart(); scrubbing = true }
+                                    }
+                                    drag = total.x - sign(total.x) * slop
+                                } else if (abs(total.y) > slop) { cancelled = true; break }
+                            }
+                            if (dragging) {
+                                change.consume()
+                                time += drag * initialSpan / size.width * if (target == 0) -1 else 1
+                                when (target) {
+                                    1 -> { time = time.coerceIn(0.0, (latest.end ?: duration) - 1.0); onStart(time.toLong()) }
+                                    2 -> { time = time.coerceIn((latest.start ?: 0L) + 1.0, duration.toDouble()); onEnd(time.toLong()) }
+                                    3 -> {
+                                        time = time.coerceIn(0.0, duration.toDouble())
+                                        preview = originalBookmark!!.copy(timeMs = snap.at(time).coerceIn(0, duration))
+                                        snappedPreview = snap.snapped
+                                    }
+                                    0 -> {
+                                        time = time.coerceIn(0.0, duration.toDouble()); view = view.copy(position = time)
+                                        onSeek(time.roundToLong())
+                                    }
                                 }
                             }
                         }
+                    } while (event.changes.any { it.pressed })
+                    if (!cancelled && !multiple) {
+                        if (dragging && target == 3) preview?.let {
+                            completed = true; awaitingWrite = true
+                            moveBookmark(originalBookmark!!, it.timeMs) { preview = null; awaitingWrite = false; snappedPreview = false }
+                        }
+                        else if (target == 4) {
+                            if (dragging || releasedAt - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis)
+                                bookmarkGroup(handle!!.bookmark!!.bookmarks)
+                        }
+                        else if (!dragging) {
+                            if (originalBookmark != null) {
+                                if (releasedAt - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis)
+                                    bookmarkAction(originalBookmark, false)
+                            } else if (handle == null) onTap((initial.position - initialSpan / 2 + down.position.x / size.width * initialSpan).roundToLong(), down.position.x < size.width / 2)
+                        }
+                        completed = true
                     }
-                } while (event.changes.any { it.pressed })
-                if (!cancelled && !dragging && !multiple) {
-                    if (marker != null) bookmarkAction(marker.bookmark,
-                        android.os.SystemClock.uptimeMillis() - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis)
-                    else onTap((initial.position - initialSpan / 2 + down.position.x / size.width * initialSpan).roundToLong(), down.position.x < size.width / 2)
-                }
                 } finally {
-                    if (dragging && target != 0) onSelectionGestureEnd()
+                    if (!completed || target != 3) { preview = null; snappedPreview = false }
+                    if (dragging && target in 1..2) {
+                        if (!completed && !multiple) restoreBoundary()
+                        onSelectionGestureEnd()
+                    }
                     if (scrubbing) onScrubEnd(view.position.roundToLong())
                 }
             }
@@ -272,21 +331,31 @@ internal fun TimelineWaveform(state: TimelineWaveformState, enabled: Boolean, he
         drawLine(cursorColor, Offset(size.width / 2, 26.dp.toPx()), Offset(size.width / 2, size.height - 8.dp.toPx()), 2.dp.toPx())
         bookmarkPaint.textSize = 12.sp.toPx()
         bookmarkPaint.textAlign = Paint.Align.CENTER
-        for (marker in bookmarkMarkers(state.bookmarks, state.position.toDouble(), span, size.width, 42.dp.toPx())) {
-            val width = maxOf(24.dp.toPx(), bookmarkPaint.measureText(marker.label) + 12.dp.toPx()).coerceAtMost(size.width)
-            val tagLeft = (marker.x - width / 2).coerceIn(0f, (size.width - width).coerceAtLeast(0f))
-            drawLine(bookmarkColor, Offset(marker.x, 52.dp.toPx()), Offset(marker.x, size.height - 32.dp.toPx()), 1.dp.toPx())
+        for (handle in handles.filter { it.kind == MarkerKind.BOOKMARK }) {
+            val marker = handle.bookmark!!
+            val rect = handle.rect
+            val color = bookmarkPalette[bookmarkColorKey(marker.bookmarks.first().id)]
+            // Only tags are grouped. Each member keeps its own time and color on the waveform.
+            for (bookmark in marker.bookmarks) {
+                val at = x(bookmark.timeMs.toDouble())
+                val lineColor = bookmarkPalette[bookmarkColorKey(bookmark.id)]
+                drawLine(lineColor.copy(alpha = 0.65f), Offset(at, rect.bottom),
+                    Offset(at, size.height - 32.dp.toPx()), 1.dp.toPx())
+            }
+            drawBookmarkFlag(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, color)
+            if (snappedPreview && preview?.id == marker.bookmark?.id)
+                drawRoundRect(color.copy(alpha = 0.25f), Offset(rect.left - 2.dp.toPx(), rect.top - 2.dp.toPx()),
+                    Size(rect.right - rect.left + 4.dp.toPx(), rect.bottom - rect.top + 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
             drawIntoCanvas {
-                bookmarkPaint.color = bookmarkColor.toArgb()
-                it.nativeCanvas.drawRoundRect(tagLeft, 28.dp.toPx(), tagLeft + width, 52.dp.toPx(), 4.dp.toPx(), 4.dp.toPx(), bookmarkPaint)
                 bookmarkPaint.color = bookmarkLabelColor.toArgb()
                 val metrics = bookmarkPaint.fontMetrics
-                it.nativeCanvas.drawText(marker.label, tagLeft + width / 2,
-                    40.dp.toPx() - (metrics.ascent + metrics.descent) / 2, bookmarkPaint)
+                it.nativeCanvas.drawText(marker.label, (rect.left + rect.right) / 2,
+                    (rect.top + rect.bottom) / 2 - (metrics.ascent + metrics.descent) / 2, bookmarkPaint)
             }
         }
-        if (state.start != null) drawTimelineBoundary(startX, startColor, startLabel, "A")
-        if (state.end != null) drawTimelineBoundary(endX, endColor, endLabel, "B")
+
+        handles.firstOrNull { it.kind == MarkerKind.START }?.let { drawTimelineBoundary(startX, startColor, startLabel, "A", it.rect) }
+        handles.firstOrNull { it.kind == MarkerKind.END }?.let { drawTimelineBoundary(endX, endColor, endLabel, "B", it.rect) }
         drawCircle(cursorColor, 5.dp.toPx(), Offset(size.width / 2, 31.dp.toPx()))
     }
 }

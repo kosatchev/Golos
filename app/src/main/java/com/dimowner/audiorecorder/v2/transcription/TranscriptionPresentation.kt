@@ -14,7 +14,7 @@ interface TranscriptionPresentation {
     fun observeTranscript(id: Long): Flow<Transcript?>
     suspend fun read(id: Long): String
     suspend fun readTimed(id: Long): TimedTranscript?
-    fun start(id: Long)
+    fun start(id: Long, force: Boolean = false)
     fun deleteText(id: Long)
     fun cancel(id: Long)
     fun cancelAll()

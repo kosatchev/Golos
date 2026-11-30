@@ -212,7 +212,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         }
     }
 
-    fun updateBookmarks(id: Long, bookmarks: List<AudioBookmark>, clearText: Boolean = false) {
+    fun updateBookmarks(id: Long, bookmarks: List<AudioBookmark>, clearText: Boolean = false, beforeCommit: () -> Unit = {}) {
         val record = requireNotNull(database.recordDao().getRecordById(id))
         require(!record.isMovedToRecycle && record.duration > 0)
         val external = isDocumentPath(record.path)
@@ -249,7 +249,13 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         val previousHashes = listOfNotNull(initial?.sidecarPath, initial?.previousSidecarPath).filter(String::isNotEmpty).associateWith { path ->
             try { if (isTimedPath(path)) storage.digest(path) else null } catch (_: IOException) { null }
         }
+        beforeCommit()
         val target = existing ?: if (external) storage.create(directory, TimedTranscript.MIME_TYPE, name) else File(directory, name).path
+        try { beforeCommit() }
+        catch (cancel: kotlinx.coroutines.CancellationException) {
+            if (external && existing == null) try { deletePath(target) } catch (cleanup: Exception) { timber.log.Timber.w(cleanup) }
+            throw cancel
+        }
         val previous = initial?.sidecarPath.orEmpty().takeIf { it.isNotEmpty() && !sameFile(it, target) }
             ?: initial?.previousSidecarPath.orEmpty()
         val previousHash = previousHashes[previous]

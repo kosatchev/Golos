@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -74,6 +75,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
@@ -911,7 +914,8 @@ fun DropDownMenuItemPreview() {
 fun <T> RecordsDropDownMenu(
     items: List<DropDownMenuItem<T>>,
     onItemClick: (T) -> Unit,
-    expanded: MutableState<Boolean>
+    expanded: MutableState<Boolean>,
+    selectedItem: T? = null,
 ) {
     DropdownMenu(
         modifier = Modifier.wrapContentSize(),
@@ -920,10 +924,15 @@ fun <T> RecordsDropDownMenu(
     ) {
         items.forEach { item ->
             DropdownMenuItem(
+                modifier = Modifier.semantics { if (selectedItem != null) selected = item.id == selectedItem },
                 onClick = { expanded.value = false; onItemClick(item.id) },
+                enabled = item.enabled,
                 text = { Text(stringResource(item.textResId)) },
                 leadingIcon = { Icon(painterResource(item.imageResId), null,
                     tint = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) },
+                trailingIcon = if (selectedItem != null && item.id == selectedItem) {
+                    { Icon(Icons.Default.Check, null) }
+                } else null,
             )
         }
     }
@@ -983,5 +992,6 @@ data class DropDownMenuItem<T>(
     val textResId: Int,
     val imageResId: Int,
     val destructive: Boolean = false,
+    val enabled: Boolean = true,
 )
 

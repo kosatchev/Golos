@@ -23,6 +23,7 @@ fun getHomeDroDownMenuItems(flagged: Boolean = false): List<DropDownMenuItem<Hom
     return HomeDropDownMenuItemId.entries.filterNot { it == HomeDropDownMenuItemId.RESET_AB || it == HomeDropDownMenuItemId.EDIT_AUDIO }.map {
         when (it) {
             HomeDropDownMenuItemId.IMPORT -> DropDownMenuItem(it, R.string.btn_import, R.drawable.ic_import)
+            HomeDropDownMenuItemId.RECOGNIZE -> DropDownMenuItem(it, R.string.transcription_recognize, R.drawable.ic_transcribe)
             HomeDropDownMenuItemId.EDIT_AUDIO -> DropDownMenuItem(it, R.string.edit_title, R.drawable.ic_pencil)
             HomeDropDownMenuItemId.RESET_AB -> DropDownMenuItem(it, R.string.player_reset_ab, R.drawable.ic_reset_ab)
             HomeDropDownMenuItemId.FLAG_FILE -> DropDownMenuItem(it,

@@ -79,17 +79,28 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     onSelectionGestureStart: () -> Unit = {}, onSelectionGestureEnd: () -> Unit = {}, onCancelRestore: () -> Unit = {}, onSpeed: (PlaybackSpeed) -> Unit = {}, onTranscribe: (Boolean) -> Unit = {},
     transcription: TranscriptionPresentation? = null, onPause: () -> Unit = onStopPreview,
     onSelectRange: (Long, Long) -> Unit = { _, _ -> }, onResetRange: () -> Unit = {},
-    bookmarkState: BookmarksState = BookmarksState(), onBookmarkSave: (AudioBookmark, () -> Unit) -> Unit = { _, _ -> },
-    onBookmarkDelete: (AudioBookmark, () -> Unit) -> Unit = { _, _ -> }, onBookmarkRetry: () -> Unit = {},
+    bookmarkState: BookmarksState = BookmarksState(),
+    onBookmarkCreate: (AudioBookmark, () -> Unit) -> Unit = { _, _ -> },
+    onBookmarkBatch: (BookmarkBatch, () -> Unit) -> Unit = { _, _ -> },
+    onBookmarkMove: (AudioBookmark, Long, () -> Unit) -> Unit = { _, _, finished -> finished() },
+    onBookmarkAutomatic: (Set<String>) -> Unit = {}, onBookmarkConfirmAutomatic: () -> Unit = {}, onBookmarkDismissAutomatic: () -> Unit = {},
+    onBookmarkRetry: () -> Unit = {},
     onOutput: (AudioEditOutput) -> Unit = {}) {
     val draft = state.draft
     val record = state.record
     val duration = state.duration
+    val recognitionStatus = rememberRecordTranscriptionStatus(record?.id ?: -1L, transcription)
+    var confirmRecognition by rememberSaveable(record?.id) { mutableStateOf(false) }
+    if (confirmRecognition) RecognizeAgainDialog(onDismiss = { confirmRecognition = false }, onConfirm = {
+        confirmRecognition = false; onPause(); record?.let { transcription?.start(it.id, force = true) }
+    })
     val context = LocalContext.current
     val bookmarkUi = rememberBookmarkUiState(record?.id ?: -1L)
     val transcriptInteraction = com.dimowner.audiorecorder.v2.transcription.rememberTranscriptInteractionState(record?.id ?: -1L, state.initialTranscriptInteraction)
     if (record != null && duration > 0) BookmarkDialogs(bookmarkUi, bookmarkState.copy(busy = bookmarkState.busy || busy),
-        duration, state.position, onSeek, onPause, onBookmarkSave, onBookmarkDelete, onBookmarkRetry)
+        duration, state.position, onSeek, onPause, onBookmarkRetry,
+        onCreate = onBookmarkCreate, onBatch = onBookmarkBatch, onAutomatic = onBookmarkAutomatic,
+        onConfirmAutomatic = onBookmarkConfirmAutomatic, onDismissAutomatic = onBookmarkDismissAutomatic)
     val openBookmark: (AudioBookmark?, Boolean) -> Unit = { bookmark, edit ->
         onPause()
         if (bookmark == null) bookmarkUi.listOpen = true
@@ -124,8 +135,17 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     }
     BackHandler(enabled = !busy, onBack = leave)
     BackHandler(enabled = busy) { }
+    val bookmarkFeedback = remember { SnackbarHostState() }
+    LaunchedEffect(bookmarkState.error) {
+        if (bookmarkState.error.isNotEmpty()) bookmarkFeedback.showSnackbar(bookmarkState.error)
+    }
+    LaunchedEffect(transcription?.error) {
+        val error = transcription?.error.orEmpty()
+        if (error.isNotEmpty()) { bookmarkFeedback.showSnackbar(error); transcription?.dismissError() }
+    }
     val compact = rememberWindowLayout().isCompactHeight
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, topBar = {
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, snackbarHost = { SnackbarHost(bookmarkFeedback) }, topBar = {
+        Column {
         TopAppBar(title = { Text(stringResource(R.string.edit_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             navigationIcon = { IconButton(onClick = leave, enabled = !busy) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.editor_cancel))
@@ -142,9 +162,18 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                         Icon(Icons.Default.MoreVert, stringResource(R.string.editor_tools))
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(if (recognitionStatus?.state == Transcript.DONE)
+                            R.string.transcription_recognize_again else R.string.transcription_recognize)) },
+                            enabled = !busy && record != null && record.duration > 0 && transcription != null && recognitionStatus?.active != true,
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_transcribe), null) },
+                            onClick = {
+                                showMenu = false; onPause()
+                                if (recognitionStatus?.state == Transcript.DONE) confirmRecognition = true
+                                else record?.let { transcription?.start(it.id) }
+                            })
                         DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks_add)) }, enabled = !busy && bookmarkState.ready,
                             leadingIcon = { Icon(painterResource(R.drawable.ic_bookmark_add), null) },
-                            onClick = { showMenu = false; val at = state.position; onPause(); bookmarkUi.add(at) })
+                            onClick = { showMenu = false; val at = state.position; onPause(); bookmarkUi.add(at, bookmarkState.captions?.caption(at).orEmpty()) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks_title)) }, enabled = !busy,
                             leadingIcon = { Icon(painterResource(R.drawable.ic_bookmark_list), null) },
                             onClick = { showMenu = false; onPause(); bookmarkUi.listOpen = true })
@@ -159,6 +188,8 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                     }
                 }
             })
+        CurrentRecordTranscriptionProgress(record?.id ?: -1L, recognitionStatus)
+        }
     }) { padding ->
         if (state.loading) Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else if (record != null && draft != null) Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
@@ -168,13 +199,15 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                 if (busy || state.waveformLoading || state.previewPreparing) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val waveformState = if (splitPosition >= 0) state.copy(draft = draft.copy(selection = EditorSelection(duration), action = AudioEditAction.KEEP_RANGE)) else state
                 EditorWaveform(waveformState, !busy, if (compact) 160.dp else 200.dp, onSeek, onStart, onEnd, onViewport, onSelectionGestureStart, onSelectionGestureEnd, onTap,
-                    if (bookmarkState.ready) bookmarkState.bookmarks else emptyList(), openBookmark)
+                    if (bookmarkState.ready) bookmarkState.bookmarks else emptyList(), openBookmark,
+                    onBookmarkMove = onBookmarkMove, onBookmarkDragStart = onPause,
+                    onBookmarkGroup = { onPause(); bookmarkUi.group(it) }, focusedBookmarkId = bookmarkUi.focusedId)
                 PlaybackTranscriptTrack(record.id, record.path, transcription, state.position,
                     state.isPlaying, state.playbackSpeed.value,
                     PlaybackInterval(record.path, duration, draft.selection.a, draft.selection.b, state.loop),
                     onSeek = onSeek, onSeekStart = onPause, onSeekProgress = onSeek, onSeekEnd = onSeek,
                     onPause = onPause, onSelectRange = onSelectRange, timelineSegments = draft.segments,
-                    enabled = !busy, selectionResetKey = state.wordSelectionRevision, interactionState = transcriptInteraction)
+                    enabled = !busy, selectionResetKey = state.wordSelectionRevision, interactionState = transcriptInteraction, bookmarks = bookmarkState.bookmarks)
                 EditorControlGrid(state, !busy, onPreview, onStop, onLoop, onSpeed,
                     { action -> if (action == AudioEditAction.KEEP_RANGE) { onStopPreview(); cutDialog = 1 } else onAction(action) },
                     { onStopPreview(); cutDialog = 2 }, { onStopPreview(); showGain = true }) { splitPosition = onSplitPoint() }
@@ -296,6 +329,7 @@ private fun EditorControlGrid(state: AudioEditorState, enabled: Boolean, onPrevi
     onLoop: () -> Unit, onSpeed: (PlaybackSpeed) -> Unit, onAction: (AudioEditAction) -> Unit, onDelete: () -> Unit, onGain: () -> Unit, onSplit: () -> Unit) {
     val at = state.position
     val duration = state.duration
+
     Column {
         com.dimowner.audiorecorder.v2.app.components.PlaybackControls(
             modifier = Modifier.fillMaxWidth(), isPlaying = state.isPlaying || state.previewPreparing,

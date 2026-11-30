@@ -53,7 +53,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
     speed: Float, interval: PlaybackInterval?, onSeek: (Long) -> Unit,
     onSeekStart: () -> Unit, onSeekProgress: (Long) -> Unit, onSeekEnd: (Long) -> Unit,
     onPause: () -> Unit, onSelectRange: (Long, Long) -> Unit,
-    enabled: Boolean = true, selectionResetKey: Int = 0, interaction: TranscriptInteractionState) {
+    enabled: Boolean = true, selectionResetKey: Int = 0, interaction: TranscriptInteractionState, bookmarks: List<AudioBookmark> = emptyList()) {
     var open by interaction::open
     var query by interaction::query
     var withinSelection by interaction::withinSelection
@@ -197,6 +197,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
                         val match = currentMatch?.takeIf { word in it.words } ?: matches.firstOrNull { word in it.words }
                         if (match != null && match.firstWord < match.lastWord) { menuWord = word; menuMatch = match }
                     },
+                    bookmarks = bookmarks,
                     wordMenu = { word ->
                         if (menuWord == word) DropdownMenu(expanded = true, onDismissRequest = { menuWord = -1 }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.transcript_search_select_match)) },

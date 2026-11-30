@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
+import com.dimowner.audiorecorder.v2.app.components.BookmarkTextDividers
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.*
@@ -52,15 +53,15 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionPrese
     onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
     onSeekEnd: (Long) -> Unit = onSeek, onPause: () -> Unit = {},
     onSelectRange: (Long, Long) -> Unit = { _, _ -> },
-    timelineSegments: List<AudioSegment>? = null, enabled: Boolean = true, selectionResetKey: Int = 0, interactionState: TranscriptInteractionState? = null) {
+    timelineSegments: List<AudioSegment>? = null, enabled: Boolean = true, selectionResetKey: Int = 0, interactionState: TranscriptInteractionState? = null, bookmarks: List<AudioBookmark> = emptyList()) {
     val interaction = interactionState ?: rememberTranscriptInteractionState(recordId)
     if (recordId < 0 || vm == null) return
     val flow = remember(recordId, vm) { vm.observeTranscript(recordId) }
     val transcript by flow.collectAsStateWithLifecycle(initialValue = null)
     val source = transcript
-    val content by produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson,
+    val content by key(recordId, path, source?.sourceHash) { produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson,
         source?.state, source?.sidecarPath, source?.fileError, source?.text) {
-        value = null
+        if (source?.state != Transcript.DONE) value = null
         if (source?.state == Transcript.DONE) try {
             value = withContext(Dispatchers.IO) {
                 val timed = try { vm.readTimed(recordId) }
@@ -70,6 +71,7 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionPrese
             }
         } catch (cancel: CancellationException) { throw cancel
         } catch (failure: Exception) { timber.log.Timber.w(failure, "Transcript unavailable") }
+    }
     }
     val original = content ?: return
     val data = if (timelineSegments == null) original else {
@@ -85,7 +87,7 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionPrese
     if (data.labels.isEmpty()) return
     key(recordId, path) {
         TranscriptSearchPlayer(data, positionMs, playing, speed, interval, onSeek,
-            onSeekStart, onSeekProgress, onSeekEnd, onPause, onSelectRange, enabled, selectionResetKey, interaction)
+            onSeekStart, onSeekProgress, onSeekEnd, onPause, onSelectRange, enabled, selectionResetKey, interaction, bookmarks)
     }
 }
 
@@ -100,7 +102,8 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
     onSeekStart: () -> Unit = {}, onSeekProgress: (Long) -> Unit = onSeek,
     onSeekEnd: (Long) -> Unit = onSeek,
     matchedWords: BooleanArray? = null, onWordTap: ((Int, Long) -> Unit)? = null,
-    onWordLongPress: ((Int) -> Unit)? = null, wordMenu: @Composable (Int) -> Unit = {}, enabled: Boolean = true) {
+    onWordLongPress: ((Int) -> Unit)? = null, wordMenu: @Composable (Int) -> Unit = {}, enabled: Boolean = true, bookmarks: List<AudioBookmark> = emptyList()) {
+    val dividers = remember(words, bookmarks) { bookmarkDividers(words, bookmarks) }
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val style = MaterialTheme.typography.bodyLarge
     val density = LocalDensity.current
@@ -260,6 +263,9 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
                                 onLongClick = onWordLongPress?.let { handler -> { handler(index) } },
                                 onLongClickLabel = stringResource(R.string.transcript_select_word))
                             .padding(horizontal = 6.dp, vertical = 8.dp))
+                    val leading = dividers[index].orEmpty()
+                    val trailing = if (index == words.lastIndex) dividers[words.size].orEmpty() else emptyList()
+                    if (leading.isNotEmpty() || trailing.isNotEmpty()) BookmarkTextDividers(leading, trailing, Modifier.matchParentSize())
                     wordMenu(index)
                 }
             }

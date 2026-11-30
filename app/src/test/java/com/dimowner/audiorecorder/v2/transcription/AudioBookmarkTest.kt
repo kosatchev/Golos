@@ -36,11 +36,12 @@ class AudioBookmarkTest {
         assertEquals(listOf(AudioBookmark("a", 950), AudioBookmark("b", 950)), source.onTimeline(joined))
         assertEquals(listOf(AudioBookmark("a", 950)), source.onTimeline(listOf(AudioSegment(0, 950), AudioSegment(950, 1000, gainDb = 6f))))
     }
-    @Test fun visibleMarkersRetainGlobalNumbersAndNearbyMarkersFormOneCluster() {
+    @Test fun visibleMarkersExposeIdsAndNearbyMarkersFormOneCluster() {
         val source = listOf(AudioBookmark("a", 0), AudioBookmark("b", 1000), AudioBookmark("c", 1010), AudioBookmark("d", 2000))
         val markers = bookmarkMarkers(source, 1500.0, 1200.0, 360f, 42f)
         assertEquals(2, markers.size)
         assertEquals("2–3", markers[0].label); assertNull(markers[0].bookmark)
+        assertEquals(listOf("b", "c"), markers[0].bookmarks.map { it.id })
         assertEquals("4", markers[1].label); assertEquals("d", markers[1].bookmark!!.id)
         assertTrue(bookmarkMarkers(source, 0.0, 100.0, 0f, 42f).isEmpty())
     }
@@ -52,6 +53,24 @@ class AudioBookmarkTest {
                 assertEquals(at, listOf(source).onTimeline(segments).single().timeMs)
             }
         }
+    }
+
+    @Test fun workingBatchMapsOnlyTheChosenIdsAndRejectsAmbiguousNewPositions() {
+        val source = listOf(AudioBookmark("a", 2200, "comment"), AudioBookmark("b", 2600, "other"))
+        val segments = listOf(AudioSegment(2000, 3000))
+        val working = source.onTimeline(segments)
+        val batch = BookmarkBatch(working.take(1), times = mapOf("a" to 400L), comments = mapOf("a" to "new"))
+        val result = batch.toSourceBookmarks(source, segments).applyTo(source)
+        assertEquals(listOf(source[0].copy(timeMs = 2400, comment = "new"), source[1]), result)
+        val overlap = joinSegments(listOf(AudioSegment(0, 1000)), listOf(AudioSegment(2000, 3000)), JoinTransition(true, 100))
+        assertThrows(BookmarkAmbiguousException::class.java) { uniqueBookmarkSourceTime(overlap, 950) }
+        assertEquals(2200L, uniqueBookmarkSourceTime(segments, 200))
+    }
+
+    @Test fun aRepeatedSourcePointCannotSilentlyJumpToItsEarlierWorkingOccurrence() {
+        val repeated = listOf(AudioSegment(0, 1000), AudioSegment(0, 1000))
+        assertEquals(500L, uniqueBookmarkSourceTime(repeated, 500))
+        assertThrows(BookmarkAmbiguousException::class.java) { uniqueBookmarkSourceTime(repeated, 1500) }
     }
 
 }

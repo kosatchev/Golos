@@ -51,8 +51,8 @@ class TranscriptionViewModel @Inject constructor(application: Application, priva
             } catch (failure: Exception) { timber.log.Timber.w(failure); error = getApplication<Application>().getString(R.string.transcription_failed) }
         }
     }
-    override fun start(id: Long) = action {
-        if (!repository.enqueue(id)) return@action
+    override fun start(id: Long, force: Boolean) = action {
+        if (!repository.enqueue(id, force)) return@action
         repository.diagnostics.event("record=$id: service requested")
         repository.watchServiceStart()
         val requested = withContext(Dispatchers.Main) { TranscriptionService.request(getApplication()) }

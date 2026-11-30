@@ -26,6 +26,8 @@ import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.security.MessageDigest
+import com.dimowner.audiorecorder.v2.transcription.onTimeline
+import com.dimowner.audiorecorder.v2.transcription.numberedOrder
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFiles
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFileConflict
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFileSaveResult
@@ -51,13 +53,14 @@ internal class LibraryDocuments(private val context: Context, private val databa
 
     fun readTranscript(id: Long): String = transcriptFiles.read(id)
     fun readTimedTranscript(id: Long): com.dimowner.audiorecorder.v2.transcription.TimedTranscript? = transcriptFiles.readTimed(id)
-    suspend fun discoverTranscriptFile(id: Long): Boolean = mutex.withLock {
-        if (database.transcriptDao().get(id) != null) return@withLock false
-        val record = records.getRecordById(id) ?: return@withLock false
-        try {
+    suspend fun discoverTranscriptFile(id: Long): Boolean = mutex.withLock { discoverTranscriptFileLocked(id) }
+    private fun discoverTranscriptFileLocked(id: Long): Boolean {
+        if (database.transcriptDao().get(id) != null) return false
+        val record = records.getRecordById(id) ?: return false
+        return try {
             if (isDocumentPath(record.path)) {
-                val entry = dao.get(id) ?: return@withLock false
-                if (entry.state != LibraryEntry.READY) return@withLock false
+                val entry = dao.get(id) ?: return false
+                if (entry.state != LibraryEntry.READY) return false
                 transcriptFiles.discover(id, storage.stat(record.path).name, storage.children(entry.folderUri))
             } else {
                 val audio = File(record.path)
@@ -118,6 +121,75 @@ internal class LibraryDocuments(private val context: Context, private val databa
     suspend fun deleteBookmark(id: Long, bookmarkId: String) = mutex.withLock {
         require(id != recorderPrefs.recordedRecordId)
         transcriptFiles.updateBookmarks(id, database.bookmarkDao().get(id).map { it.bookmark() }.filterNot { it.id == bookmarkId })
+    }
+
+    /** Read external document changes under the same lock before merging a patch. */
+    private fun freshBookmarks(id: Long): List<com.dimowner.audiorecorder.v2.transcription.AudioBookmark> {
+        discoverTranscriptFileLocked(id)
+        transcriptFiles.reloadBookmarks(id)
+        return database.bookmarkDao().get(id).map { it.bookmark() }
+    }
+
+    suspend fun readBookmarkCaptions(id: Long): com.dimowner.audiorecorder.v2.transcription.BookmarkCaptionIndex? {
+        val document = mutex.withLock { transcriptFiles.readTimed(id) } ?: return null
+        return document.words().takeIf { it.isNotEmpty() }?.let { com.dimowner.audiorecorder.v2.transcription.BookmarkCaptionIndex(it) }
+    }
+
+    suspend fun createBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark,
+        automatic: Boolean): com.dimowner.audiorecorder.v2.transcription.BookmarkWriteResult = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        val current = freshBookmarks(id)
+        if (current.any { it.id == bookmark.id }) throw com.dimowner.audiorecorder.v2.transcription.BookmarkChangedException()
+        val comment = if (automatic && bookmark.comment.isBlank()) transcriptFiles.readTimed(id)?.words()?.let {
+            com.dimowner.audiorecorder.v2.transcription.BookmarkCaptionIndex(it).caption(bookmark.timeMs)
+        }.orEmpty() else bookmark.comment
+        commitBookmarks(id, current, current + bookmark.copy(comment = comment), 0)
+    }
+
+    suspend fun prepareBookmarkCaptions(id: Long, ids: Set<String>, segments: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>?):
+        com.dimowner.audiorecorder.v2.transcription.BookmarkBatch? = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        val current = freshBookmarks(id)
+        val document = transcriptFiles.readTimed(id) ?: return@withLock null
+        val words = document.words()
+        if (words.isEmpty()) return@withLock null
+        val working = segments?.let { current.onTimeline(it) } ?: current
+        val text = if (segments == null) words else
+            com.dimowner.audiorecorder.v2.transcription.SearchableTranscript(document.text, words).onTimeline(segments).timedWords
+        com.dimowner.audiorecorder.v2.transcription.automaticBookmarkBatch(current,
+            com.dimowner.audiorecorder.v2.transcription.BookmarkCaptionIndex(text),
+            com.dimowner.audiorecorder.v2.transcription.bookmarkTextRevision(document),
+            ids.intersect(working.map { it.id }.toSet()), working.associate { it.id to it.timeMs })
+    }
+
+    suspend fun applyBookmarkBatch(id: Long, batch: com.dimowner.audiorecorder.v2.transcription.BookmarkBatch):
+        com.dimowner.audiorecorder.v2.transcription.BookmarkWriteResult = mutex.withLock {
+        require(id != recorderPrefs.recordedRecordId)
+        val current = freshBookmarks(id)
+        if (batch.textRevision != null) {
+            val timed = transcriptFiles.readTimed(id)
+            if (timed == null || com.dimowner.audiorecorder.v2.transcription.bookmarkTextRevision(timed) != batch.textRevision)
+                throw com.dimowner.audiorecorder.v2.transcription.BookmarkChangedException()
+        }
+        commitBookmarks(id, current, batch.applyTo(current), batch.skipped)
+    }
+
+    private suspend fun commitBookmarks(id: Long, current: List<com.dimowner.audiorecorder.v2.transcription.AudioBookmark>,
+        next: List<com.dimowner.audiorecorder.v2.transcription.AudioBookmark>, skipped: Int): com.dimowner.audiorecorder.v2.transcription.BookmarkWriteResult {
+        val before = current.associateBy { it.id }; val after = next.associateBy { it.id }
+        val changed = (before.keys + after.keys).count { before[it] != after[it] }
+        if (changed == 0) return com.dimowner.audiorecorder.v2.transcription.BookmarkWriteResult(0, skipped)
+        val task = currentCoroutineContext()
+        try { transcriptFiles.updateBookmarks(id, next, beforeCommit = { task.ensureActive() }) }
+        catch (cancel: CancellationException) { throw cancel }
+        catch (failure: Exception) {
+            // Room commits before SAF publication. Preserve this applied result and its retry state.
+            if (database.bookmarkDao().get(id).map { it.bookmark() } != next.numberedOrder() ||
+                database.transcriptDao().get(id)?.fileError.isNullOrEmpty()) throw failure
+            transcriptFiles.failed(id, failure)
+            return com.dimowner.audiorecorder.v2.transcription.BookmarkWriteResult(changed, skipped, documentPending = true)
+        }
+        return com.dimowner.audiorecorder.v2.transcription.BookmarkWriteResult(changed, skipped)
     }
 
     suspend fun keepExistingTranscriptFile(id: Long, path: String): TranscriptFileSaveResult = mutex.withLock {

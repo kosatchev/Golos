@@ -17,6 +17,7 @@
 package com.dimowner.audiorecorder.v2.app.records
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderSpecial
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +49,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -69,6 +68,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,7 +82,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.LayoutDirection
 import com.dimowner.audiorecorder.R
+import com.dimowner.audiorecorder.v2.data.model.SortOrder
 import com.dimowner.audiorecorder.v2.app.RecordsDropDownMenu
 import com.dimowner.audiorecorder.v2.app.records.models.RecordDropDownMenuItemId
 import com.dimowner.audiorecorder.v2.app.records.models.SortDropDownMenuItemId
@@ -89,7 +92,7 @@ import com.dimowner.audiorecorder.v2.app.records.models.SortDropDownMenuItemId
 @Composable
 fun RecordsTopBar(
     title: String,
-    subTitle: String,
+    sortOrder: SortOrder,
     bookmarksSelected: Boolean,
     onBackPressed: () -> Unit,
     onSortItemClick: (SortDropDownMenuItemId) -> Unit,
@@ -130,20 +133,6 @@ fun RecordsTopBar(
                     )
                 ),
             )
-            Text(
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .wrapContentHeight(),
-                text = subTitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 16.sp,
-                fontFamily = FontFamily(
-                    Font(
-                        DeviceFontFamilyName("sans-serif"),
-                        weight = FontWeight.Light
-                    )
-                ),
-            )
         }
         Spacer(modifier = Modifier.weight(1f))
         Box {
@@ -152,7 +141,8 @@ fun RecordsTopBar(
                 onItemClick = { itemId ->
                     onSortItemClick(itemId)
                 },
-                expanded = expanded
+                expanded = expanded,
+                selectedItem = SortDropDownMenuItemId.entries.first { it.toSortOrder() == sortOrder },
             )
             IconButton(
                 onClick = {
@@ -191,17 +181,17 @@ fun RecordsTopBar(
 @Preview(showBackground = true)
 @Composable
 fun RecordsTopBarPreview() {
-    RecordsTopBar("Title bar", "By date", false, {}, {}, {})
+    RecordsTopBar("Title bar", SortOrder.DateDesc, false, {}, {}, {})
 }
 
 /**
- * The default records list top bar: title, sort subtitle and the Filter, Sort and Search actions.
+ * The default records list top bar: title and the Filter, Sort and Search actions; active sorting is checked in its menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScrollableRecordsTopBar(
     title: String,
-    subTitle: String,
+    sortOrder: SortOrder,
     filterActiveCount: Int,
     onBackPressed: () -> Unit,
     onFilterClick: () -> Unit,
@@ -226,21 +216,6 @@ fun ScrollableRecordsTopBar(
                     text = title,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 22.sp,
-                    fontFamily = FontFamily(
-                        Font(
-                            DeviceFontFamilyName("sans-serif"),
-                            weight = FontWeight.Light
-                        )
-                    ),
-                    fontWeight = FontWeight.Light,
-                )
-                Text(
-                    modifier = Modifier
-                        .wrapContentWidth()
-                        .wrapContentHeight(),
-                    text = subTitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 16.sp,
                     fontFamily = FontFamily(
                         Font(
                             DeviceFontFamilyName("sans-serif"),
@@ -288,7 +263,8 @@ fun ScrollableRecordsTopBar(
                     onItemClick = { itemId ->
                         onSortItemClick(itemId)
                     },
-                    expanded = expanded
+                    expanded = expanded,
+                    selectedItem = SortDropDownMenuItemId.entries.first { it.toSortOrder() == sortOrder },
                 )
                 IconButton(
                     onClick = {
@@ -332,7 +308,7 @@ fun ScrollableRecordsTopBar(
 fun ScrollableRecordsTopBarPreview() {
     ScrollableRecordsTopBar(
         "Title bar",
-        "By date",
+        SortOrder.DateDesc,
         filterActiveCount = 2,
         onBackPressed = {},
         onFilterClick = {},
@@ -354,17 +330,19 @@ fun RecordsSearchTopBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onCloseSearch: () -> Unit,
+    active: Boolean = true,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+    LaunchedEffect(active) {
+        if (active) focusRequester.requestFocus()
     }
 
     TopAppBar(
         title = {
             TextField(
+                enabled = active,
                 value = query,
                 onValueChange = onQueryChange,
                 modifier = Modifier
@@ -535,6 +513,7 @@ fun MultiSelectTopBarPreview() {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordingCategoryView(
     name: String, depth: Int, expanded: Boolean, onClick: () -> Unit,
@@ -542,13 +521,16 @@ fun RecordingCategoryView(
     isRecordingFolder: Boolean = false,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val collapsedRotation = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
+    val rotation by animateFloatAsState(if (expanded) 0f else collapsedRotation,
+        MaterialTheme.motionScheme.defaultSpatialSpec(), label = "folderExpansion")
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.fillMaxWidth().combinedClickable(onClick = onClick,
             onLongClick = { menuExpanded = onDelete != null || onRecordHere != null })
             .padding(start = (12 + depth.coerceAtMost(8) * 12).dp, end = 8.dp)
             .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.ArrowRight,
+            Icon(Icons.Default.ExpandMore, modifier = Modifier.graphicsLayer { rotationZ = rotation },
                 contentDescription = stringResource(R.string.library_expand))
             Icon(if (isRecordingFolder) Icons.Default.FolderSpecial else Icons.Default.Folder,
                 contentDescription = if (isRecordingFolder) stringResource(R.string.library_recording_folder) else null,
@@ -748,10 +730,7 @@ fun RecordListItemView(
                 Spacer(modifier = Modifier.width(40.dp))
             }
         }
-        if (transcriptionProgress != null) {
-            if (transcriptionPreparing) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-            else LinearProgressIndicator(progress = { transcriptionProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(2.dp))
-        }
+        com.dimowner.audiorecorder.v2.transcription.RecordTranscriptionProgress(transcriptionProgress, transcriptionPreparing)
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
         )

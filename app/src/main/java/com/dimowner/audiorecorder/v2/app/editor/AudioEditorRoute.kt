@@ -32,6 +32,18 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
     val workingBookmarks = remember(sourceBookmarks.bookmarks, vm.state.draft?.segments) {
         vm.state.draft?.segments?.let { sourceBookmarks.bookmarks.onTimeline(it) }.orEmpty()
     }
+    val workingCaptions = remember(sourceBookmarks.captions, vm.state.draft?.segments) {
+        val index = sourceBookmarks.captions
+        val segments = vm.state.draft?.segments
+        if (index == null || segments == null) null else BookmarkCaptionIndex(
+            SearchableTranscript(index.words.joinToString(" ") { it.text }, index.words).onTimeline(segments).timedWords)
+    }
+    fun applyBookmarkBatch(batch: BookmarkBatch, done: () -> Unit) {
+        val segments = vm.state.draft?.segments ?: return
+        try { bookmarks.apply(batch.toSourceBookmarks(sourceBookmarks.bookmarks, segments), done) }
+        catch (_: BookmarkAmbiguousException) { bookmarks.reportAmbiguous() }
+        catch (_: BookmarkChangedException) { bookmarks.reportConflict() }
+    }
     val editState by edits.status.state.collectAsStateWithLifecycle()
     var transcribeAfterSave by rememberSaveable { mutableStateOf(false) }
     var output by rememberSaveable { mutableStateOf(AudioEditOutput.AUTO) }
@@ -66,12 +78,24 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
         onSelectionGestureEnd = vm::finishSelectionGesture, onCancelRestore = vm::cancelRestore,
         onOutput = { output = it }, onTranscribe = { transcribeAfterSave = it }, transcription = transcription,
         onPause = vm::pause, onSelectRange = vm::setSelection, onResetRange = vm::resetSelection,
-        bookmarkState = sourceBookmarks.copy(bookmarks = workingBookmarks), onBookmarkSave = { bookmark, done ->
-            val previous = workingBookmarks.firstOrNull { it.id == bookmark.id }
-            val sourceTime = if (previous?.timeMs == bookmark.timeMs) sourceBookmarks.bookmarks.first { it.id == bookmark.id }.timeMs
-                else vm.state.draft?.segments?.let { bookmarkSourceTime(it, bookmark.timeMs) } ?: bookmark.timeMs
-            bookmarks.save(bookmark.copy(timeMs = sourceTime), done)
-        }, onBookmarkDelete = bookmarks::delete, onBookmarkRetry = { vm.state.record?.let { bookmarks.load(it.id) } },
+        bookmarkState = sourceBookmarks.copy(bookmarks = workingBookmarks, captions = workingCaptions),
+        onBookmarkCreate = { bookmark, done ->
+            try { vm.state.draft?.segments?.let { bookmarks.create(bookmark.copy(timeMs = uniqueBookmarkSourceTime(it, bookmark.timeMs)), done) } }
+            catch (_: BookmarkAmbiguousException) { bookmarks.reportAmbiguous() }
+        },
+        onBookmarkBatch = ::applyBookmarkBatch,
+        onBookmarkMove = { bookmark, at, finished ->
+            val segments = vm.state.draft?.segments
+            if (segments == null) finished() else try {
+                val batch = BookmarkBatch(listOf(bookmark), times = mapOf(bookmark.id to at)).toSourceBookmarks(sourceBookmarks.bookmarks, segments)
+                bookmarks.moveBatch(batch, finished)
+            } catch (_: BookmarkAmbiguousException) { bookmarks.reportAmbiguous(); finished()
+            } catch (_: BookmarkChangedException) { bookmarks.reportConflict(); finished() }
+        },
+        onBookmarkAutomatic = { bookmarks.prepareAutomatic(it, vm.state.draft?.segments) },
+        onBookmarkConfirmAutomatic = { bookmarks.state.automaticPlan?.let { bookmarks.apply(it) { } } },
+        onBookmarkDismissAutomatic = bookmarks::dismissAutomatic,
+        onBookmarkRetry = { vm.state.record?.let { bookmarks.load(it.id) } },
         onSave = {
             vm.state.draft?.takeIf { it.canSave }?.let { start(if (it.action == AudioEditAction.SPLIT) requireNotNull(it.splitPosition) else 0,
                 it.action, it.selection.duration, it.splitNames?.map { name ->

@@ -202,6 +202,10 @@ class LibraryRepository @Inject constructor(
     suspend fun reloadBookmarks(id: Long) = documents.reloadBookmarks(id)
     suspend fun saveBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark) = documents.saveBookmark(id, bookmark)
     suspend fun deleteBookmark(id: Long, bookmarkId: String) = documents.deleteBookmark(id, bookmarkId)
+    suspend fun readBookmarkCaptions(id: Long) = documents.readBookmarkCaptions(id)
+    suspend fun createBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark, automatic: Boolean = false) = documents.createBookmark(id, bookmark, automatic)
+    suspend fun prepareBookmarkCaptions(id: Long, ids: Set<String>, segments: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>? = null) = documents.prepareBookmarkCaptions(id, ids, segments)
+    suspend fun applyBookmarkBatch(id: Long, batch: com.dimowner.audiorecorder.v2.transcription.BookmarkBatch) = documents.applyBookmarkBatch(id, batch)
     suspend fun keepExistingTranscriptFile(id: Long, path: String) = documents.keepExistingTranscriptFile(id, path)
 
     suspend fun shareSources(ids: List<Long>): List<com.dimowner.audiorecorder.v2.data.export.ShareSource> = mutex.withLock {

@@ -254,6 +254,44 @@ class SafTranscriptFilesTest {
         assertEquals("", db.transcriptDao().get(id)!!.fileError)
     }
 
+    @Test fun aBatchReportsAppliedPendingAndRecoversOneCanonicalSafDocument() = kotlinx.coroutines.runBlocking {
+        val prefs = io.mockk.mockk<com.dimowner.audiorecorder.v2.data.PrefsV2>(relaxed = true)
+        io.mockk.every { prefs.recordedRecordId } returns -1
+        val library = com.dimowner.audiorecorder.v2.library.LibraryRepository(context, db, prefs)
+        val doc = document()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text = doc.text, sourceHash = doc.sourceHash, alignmentJson = doc.metadataJson()))
+        db.transcriptDao().insertTokens(doc.tokens.rows(id)); files.ensure(id)
+        val marks = listOf(AudioBookmark("selected", 300, "before"), AudioBookmark("keep", 500, "other"))
+        files.updateBookmarks(id, marks)
+        provider.failWrites = true
+        val result = library.applyBookmarkBatch(id, BookmarkBatch(marks.take(1), comments = mapOf("selected" to "after")))
+        assertTrue(result.documentPending); assertEquals(1, result.changed)
+        assertEquals(listOf("after", "other"), db.bookmarkDao().get(id).map { it.comment })
+        assertTrue(db.transcriptDao().get(id)!!.fileError.isNotEmpty())
+        provider.failWrites = false
+        library.reloadBookmarks(id)
+        val restored = TimedTranscript.decode(File(category, "speech.wav.golos").readText())
+        assertEquals(doc.text, restored.text); assertEquals(doc.tokens, restored.tokens)
+        assertEquals(listOf("after", "other"), restored.bookmarks.map { it.comment })
+        assertEquals("", db.transcriptDao().get(id)!!.fileError)
+    }
+
+    @Test fun cancellationAfterCreatingTheOwnedSafDocumentRemovesOnlyThatEmptyTarget() {
+        val before = db.transcriptDao().get(id)
+        var checks = 0
+        try {
+            files.updateBookmarks(id, listOf(AudioBookmark("cancelled", 300)), beforeCommit = {
+                if (++checks == 2) throw kotlinx.coroutines.CancellationException("stop after create")
+            })
+            fail()
+        } catch (_: kotlinx.coroutines.CancellationException) { }
+        assertFalse(File(category, "speech.wav.golos").exists())
+        assertTrue(File(category, "speech.wav").exists())
+        assertEquals(before, db.transcriptDao().get(id)); assertTrue(db.bookmarkDao().get(id).isEmpty())
+        files.updateBookmarks(id, listOf(AudioBookmark("retry", 300)))
+        assertEquals("retry", db.bookmarkDao().get(id).single().id)
+    }
+
     class FilesProvider : DocumentsProvider() {
         lateinit var root: File
         var failWrites = false

@@ -128,9 +128,13 @@ fun TopAppBar(
     onAddBookmarkClick: (() -> Unit)? = null,
     canAddBookmark: Boolean = true,
     fileFlagged: Boolean = false,
+    canRecognize: Boolean = false,
+    recognitionStatus: com.dimowner.audiorecorder.v2.transcription.TranscriptStatus? = null,
+    recordId: Long = -1,
 ) {
     val expanded = remember { mutableStateOf(false) }
-
+    androidx.compose.runtime.LaunchedEffect(recordId) { expanded.value = false }
+    Column {
     Box(
         modifier = Modifier
             .height(60.dp)
@@ -189,10 +193,13 @@ fun TopAppBar(
                     modifier = Modifier
                 ) {
                     RecordsDropDownMenu(
-                        items = remember(canSaveAs, hasRecord, fileFlagged) { getHomeDroDownMenuItems(fileFlagged).filter {
+                        items = remember(canSaveAs, hasRecord, fileFlagged, canRecognize, recognitionStatus?.state) { getHomeDroDownMenuItems(fileFlagged).filter {
                             it.id == HomeDropDownMenuItemId.IMPORT || hasRecord &&
                                 (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs)
-                        } },
+                        }.map { item -> if (item.id == HomeDropDownMenuItemId.RECOGNIZE) item.copy(
+                            enabled = canRecognize && recognitionStatus?.active != true,
+                            textResId = if (recognitionStatus?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE)
+                                R.string.transcription_recognize_again else R.string.transcription_recognize) else item } },
                         onItemClick = { itemId ->
                             onHomeMenuItemClick(itemId)
                         },
@@ -212,6 +219,9 @@ fun TopAppBar(
             }
         }
     }
+    com.dimowner.audiorecorder.v2.transcription.CurrentRecordTranscriptionProgress(recordId, recognitionStatus)
+    }
+
 }
 
 @Preview(showBackground = true)

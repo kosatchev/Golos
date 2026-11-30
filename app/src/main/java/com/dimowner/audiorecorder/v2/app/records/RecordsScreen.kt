@@ -264,54 +264,65 @@ internal fun RecordsScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            if (uiState.isSearchActive && uiState.selectedRecords.isEmpty()) {
-                RecordsSearchTopBar(
-                    query = uiState.searchQuery,
-                    onQueryChange = { query ->
-                        onAction(RecordsScreenAction.UpdateSearchQuery(query))
-                    },
-                    onCloseSearch = { onAction(RecordsScreenAction.CloseSearch) },
-                )
-            } else if (uiState.selectedRecords.isEmpty()) {
-                ScrollableRecordsTopBar(
-                    stringResource(id = R.string.records),
-                    uiState.sortOrder.toText(context),
-                    filterActiveCount = uiState.filter.activeCount,
-                    onBackPressed = { onPopBackStack() },
-                    onFilterClick = {
-                        onAction(RecordsScreenAction.ToggleFilterPanel)
-                    },
-                    onSortItemClick = { order ->
-                        onAction(RecordsScreenAction.UpdateListWithSortOrder(order))
-                    },
-                    onSearchClick = {
-                        onAction(RecordsScreenAction.OpenSearch)
-                    },
-                    transcriptionCancel = { TranscriptionCancelButton(transcriptionVm) },
-                    speechSettings = { TranscriptionQueueSettings(transcriptionVm, enabled = !uiState.isRecording) },
-                    scrollBehavior = scrollBehavior
-                )
-            } else {
-                MultiSelectTopBar(
-                    selectedItemsCount = uiState.selectedRecords.size,
-                    onCancelClick = { onAction(RecordsScreenAction.MultiSelectCancel) },
-                    onShareClick = {
-                        onAction(RecordsScreenAction.MultiSelectShare(uiState.selectedRecords))
-                    },
-                    onDownloadClick = {
-                        if (librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) {
-                            moveRecordIds = uiState.selectedRecords.map { it.recordId }
-                        } else onAction(RecordsScreenAction.MultiSelectSaveAsRequest)
-                    },
-                    onDeleteClick = {
-                        onAction(RecordsScreenAction.MultiSelectMoveToRecycleRequest)
-                    },
-                    moveToFolder = librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) },
-                    fileActionEnabled = !(librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) ||
-                        uiState.selectedRecords.all { librarySnapshot.canMoveRecord(it.recordId) },
-                )
+            val mode = when {
+                uiState.selectedRecords.isNotEmpty() -> RecordsHeaderMode.SELECTION
+                uiState.isSearchActive -> RecordsHeaderMode.SEARCH
+                else -> RecordsHeaderMode.BROWSE
             }
-
+            RecordsHeaderTransition(mode) { shown, active ->
+                when (shown) {
+                    RecordsHeaderMode.SEARCH -> {
+                        RecordsSearchTopBar(
+                            query = uiState.searchQuery,
+                            onQueryChange = { query ->
+                                onAction(RecordsScreenAction.UpdateSearchQuery(query))
+                            },
+                            onCloseSearch = { onAction(RecordsScreenAction.CloseSearch) },
+                            active = active,
+                        )
+                    }
+                    RecordsHeaderMode.BROWSE -> {
+                        ScrollableRecordsTopBar(
+                            stringResource(id = R.string.records),
+                            uiState.sortOrder,
+                            filterActiveCount = uiState.filter.activeCount,
+                            onBackPressed = { onPopBackStack() },
+                            onFilterClick = {
+                                onAction(RecordsScreenAction.ToggleFilterPanel)
+                            },
+                            onSortItemClick = { order ->
+                                onAction(RecordsScreenAction.UpdateListWithSortOrder(order))
+                            },
+                            onSearchClick = {
+                                onAction(RecordsScreenAction.OpenSearch)
+                            },
+                            transcriptionCancel = { TranscriptionCancelButton(transcriptionVm) },
+                            speechSettings = { TranscriptionQueueSettings(transcriptionVm, enabled = !uiState.isRecording) },
+                            scrollBehavior = scrollBehavior
+                        )
+                    }
+                    RecordsHeaderMode.SELECTION -> {
+                        MultiSelectTopBar(
+                            selectedItemsCount = uiState.selectedRecords.size,
+                            onCancelClick = { onAction(RecordsScreenAction.MultiSelectCancel) },
+                            onShareClick = {
+                                onAction(RecordsScreenAction.MultiSelectShare(uiState.selectedRecords))
+                            },
+                            onDownloadClick = {
+                                if (librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) {
+                                    moveRecordIds = uiState.selectedRecords.map { it.recordId }
+                                } else onAction(RecordsScreenAction.MultiSelectSaveAsRequest)
+                            },
+                            onDeleteClick = {
+                                onAction(RecordsScreenAction.MultiSelectMoveToRecycleRequest)
+                            },
+                            moveToFolder = librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) },
+                            fileActionEnabled = !(librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) ||
+                                uiState.selectedRecords.all { librarySnapshot.canMoveRecord(it.recordId) },
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Surface(
@@ -577,8 +588,11 @@ internal fun RecordsScreen(
                                                 Text(stringResource(R.string.transcription_retry_file))
                                             }
                                         }
-                                        if (record.recordId in expandedTranscripts && transcript?.state == Transcript.DONE && transcriptionVm != null) {
-                                            key(transcript.textPath) { TranscriptTextPanel(record.recordId, record.name, transcriptionVm) }
+                                        if (transcriptionVm != null) {
+                                            key(transcript?.textPath) {
+                                                ExpandableTranscriptPanel(record.recordId in expandedTranscripts && transcript?.state == Transcript.DONE,
+                                                    record.recordId, record.name, transcriptionVm)
+                                            }
                                         }
                                     }
                                 }

@@ -58,6 +58,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -148,8 +149,17 @@ internal fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val bookmarkUi = rememberBookmarkUiState("${uiState.recordId}:${uiState.recordPath}")
     val bookmarkState = bookmarksVm?.state?.takeIf { it.recordId == uiState.recordId } ?: BookmarksState()
+    val recognitionStatus = rememberRecordTranscriptionStatus(uiState.recordId, transcription)
+    var confirmRecognition by rememberSaveable(uiState.recordId) { mutableStateOf(false) }
+    if (confirmRecognition) RecognizeAgainDialog(onDismiss = { confirmRecognition = false }, onConfirm = {
+        confirmRecognition = false; onAction(HomeScreenAction.OnPauseClick); transcription?.start(uiState.recordId, force = true)
+    })
     LaunchedEffect(bookmarkState.error, bookmarkState.recordId) {
         if (bookmarkState.error.isNotEmpty()) snackbarHostState.showSnackbar(bookmarkState.error)
+    }
+    LaunchedEffect(transcription?.error) {
+        val error = transcription?.error.orEmpty()
+        if (error.isNotEmpty()) { snackbarHostState.showSnackbar(error); transcription?.dismissError() }
     }
     val openBookmark: (AudioBookmark?, Boolean) -> Unit = { bookmark, edit ->
         onAction(HomeScreenAction.OnPauseClick)
@@ -160,7 +170,11 @@ internal fun HomeScreen(
     if (uiState.waveformState.durationMills > 0 && bookmarksVm != null) BookmarkDialogs(bookmarkUi, bookmarkState,
         uiState.waveformState.durationMills, uiState.waveformState.progressMills,
         onSeek = { onAction(HomeScreenAction.SeekToTime(it)) }, onPause = { onAction(HomeScreenAction.OnPauseClick) },
-        onSave = bookmarksVm::save, onDelete = bookmarksVm::delete, onRetry = { bookmarksVm.load(uiState.recordId) })
+        onRetry = { bookmarksVm.load(uiState.recordId) },
+        onCreate = bookmarksVm::create, onBatch = bookmarksVm::apply,
+        onAutomatic = { bookmarksVm.prepareAutomatic(it) },
+        onConfirmAutomatic = { bookmarkState.automaticPlan?.let { bookmarksVm.apply(it) { } } },
+        onDismissAutomatic = bookmarksVm::dismissAutomatic)
 
     val transcribeAfterSave = remember { mutableStateOf(false) }
     val showRenameDialog = remember { mutableStateOf(false) }
@@ -320,10 +334,17 @@ internal fun HomeScreen(
     val topBar: @Composable () -> Unit = {
         TopAppBar(
             canSaveAs = canSaveAs,
+            recordId = uiState.recordId, recognitionStatus = recognitionStatus,
+            canRecognize = transcription != null && uiState.recordId >= 0 && !uiState.isRecording() &&
+                uiState.waveformState.durationMills > 0 && !uiState.isShowLoadingProgress && !uiState.isSavingRecording,
             onEditAudioClick = { editAudio() },
             onHomeMenuItemClick = {
                 when (it) {
                     HomeDropDownMenuItemId.IMPORT -> launcher.launch("audio/*")
+                    HomeDropDownMenuItemId.RECOGNIZE -> {
+                        onAction(HomeScreenAction.OnPauseClick)
+                        if (recognitionStatus?.state == Transcript.DONE) confirmRecognition = true else transcription?.start(uiState.recordId)
+                    }
                     HomeDropDownMenuItemId.EDIT_AUDIO -> editAudio()
                     HomeDropDownMenuItemId.FLAG_FILE -> onAction(HomeScreenAction.ToggleFileFlag)
                     HomeDropDownMenuItemId.RESET_AB -> onAction(HomeScreenAction.ResetPlaybackMarkers)
@@ -405,7 +426,10 @@ internal fun HomeScreen(
                 //Show nothing because of progress takes very short period of time
             } else if (uiState.isShowWaveform) {
                 if (!uiState.isRecording() && uiState.waveformState.durationMills > 0) {
-                    PlaybackWaveform(uiState, waveformHeight, onAction, if (bookmarkState.ready) bookmarkState.bookmarks else emptyList(), openBookmark)
+                    PlaybackWaveform(uiState, waveformHeight, onAction, if (bookmarkState.ready) bookmarkState.bookmarks else emptyList(), openBookmark,
+                        onBookmarkMove = { bookmark, at, finished -> if (bookmarksVm != null) bookmarksVm.move(bookmark, at, finished) else finished() },
+                        onBookmarkDragStart = { onAction(HomeScreenAction.OnPauseClick) },
+                        onBookmarkGroup = { onAction(HomeScreenAction.OnPauseClick); bookmarkUi.group(it) }, focusedBookmarkId = bookmarkUi.focusedId)
                 } else {
                 WaveformComposeView(
                     modifier = Modifier
@@ -436,7 +460,7 @@ internal fun HomeScreen(
                         onSeekEnd = { onAction(HomeScreenAction.OnSeekEnd(it)) },
                         onPause = { onAction(HomeScreenAction.OnPauseClick) },
                         onSelectRange = { a, b -> onAction(HomeScreenAction.SelectPlaybackRange(uiState.recordPath, a, b)) },
-                        interactionState = transcriptInteraction)
+                        interactionState = transcriptInteraction, bookmarks = bookmarkState.bookmarks)
                     com.dimowner.audiorecorder.v2.app.components.PlaybackControls(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                         isPlaying = uiState.showPause,

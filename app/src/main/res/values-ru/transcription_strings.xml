@@ -32,4 +32,6 @@
     <string name="transcription_collapse">Свернуть текст</string>
     <string name="playback_expand">Развернуть проигрыватель</string>
     <string name="transcript_track">Синхронизированная текстовая дорожка</string>
+    <string name="transcription_recognize_again">Распознать заново</string>
+    <string name="transcription_recognize_again_help">Заменить текущую расшифровку результатом нового распознавания?</string>
 </resources>

@@ -69,3 +69,35 @@ fun bookmarkSourceTime(segments: List<AudioSegment>, timeMs: Long): Long {
     val last = segments.last()
     return ((last.voices().first().sourceStartUs + last.durationUs) / 1000.0).roundToLong()
 }
+
+class BookmarkAmbiguousException : IllegalArgumentException("Several source voices occupy this timeline point")
+
+/** A new position must identify one source instant, rather than silently picking a crossfade voice. */
+fun uniqueBookmarkSourceTime(segments: List<AudioSegment>, timeMs: Long): Long {
+    require(segments.isNotEmpty())
+    val point = (timeMs.coerceIn(0, segments.timelineDuration) * 1000).coerceAtMost(segments.timelineUs)
+    var offset = 0L
+    for ((index, segment) in segments.withIndex()) {
+        if (point < offset + segment.durationUs || index == segments.lastIndex) {
+            val local = (point - offset).coerceIn(0, segment.durationUs)
+            val sources = segment.voices().map { ((it.sourceStartUs + local) / 1000.0).roundToLong() }.toSet()
+            val source = sources.singleOrNull() ?: throw BookmarkAmbiguousException()
+            val projected = listOf(AudioBookmark("position", source)).onTimeline(segments).singleOrNull()?.timeMs
+            if (projected != timeMs.coerceIn(0, segments.timelineDuration)) throw BookmarkAmbiguousException()
+            return source
+        }
+        offset += segment.durationUs
+    }
+    error("Empty source timeline")
+}
+
+fun BookmarkBatch.toSourceBookmarks(source: List<AudioBookmark>, segments: List<AudioSegment>): BookmarkBatch {
+    val sourceById = source.associateBy { it.id }
+    val workingById = source.onTimeline(segments).associateBy { it.id }
+    if (expected.any { workingById[it.id] != it }) throw BookmarkChangedException()
+    val originals = expected.map { sourceById.getValue(it.id) }
+    val sourceTimes = times.mapValues { (id, at) ->
+        if (at == workingById.getValue(id).timeMs) sourceById.getValue(id).timeMs else uniqueBookmarkSourceTime(segments, at)
+    }
+    return copy(expected = originals, times = sourceTimes)
+}

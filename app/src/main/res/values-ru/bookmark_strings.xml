@@ -2,11 +2,32 @@
     <string name="bookmarks_title">Закладки</string>
     <string name="bookmarks_add">Новая закладка</string>
     <string name="bookmarks_empty">В этой записи пока нет закладок.</string>
-    <string name="bookmark_number_time">№%1$d · %2$s</string>
     <string name="bookmark_no_comment">Без комментария</string>
     <string name="bookmark_edit">Изменить закладку</string>
     <string name="bookmark_time">Время · мм:сс.ССС или чч:мм:сс.ССС</string>
     <string name="bookmark_comment">Комментарий</string>
     <string name="bookmarks_failed">Не удалось сохранить или открыть закладки. Проверьте доступ к аудио и файлу расшифровки.</string>
     <string name="bookmarks_retry">Повторить</string>
+    <string name="bookmarks_auto">Проставить описания автоматически</string>
+    <string name="bookmarks_selected">Выбрано: %1$d</string>
+    <string name="bookmarks_select_all">Выбрать все</string>
+    <string name="bookmarks_clear_selection">Отменить выбор</string>
+    <string name="bookmarks_update">Обновить описания</string>
+    <string name="bookmarks_manual">Изменить выбранные описания</string>
+    <string name="bookmarks_delete_confirm">Удалить выбранные закладки: %1$d?</string>
+    <string name="bookmarks_replace_title">Заменить описания?</string>
+    <string name="bookmarks_need_alignment">Нужна расшифровка с временными отметками.</string>
+    <string name="bookmarks_result">Изменено: %1$d. Пропущено: %2$d.</string>
+    <string name="bookmarks_pending">Сохранено в приложении. Документ ожидает синхронизации.</string>
+    <string name="bookmarks_changed">Закладки или расшифровка изменились. Повторите операцию для актуальных данных.</string>
+    <string name="bookmarks_group">Группа: %1$d</string>
+    <string name="bookmarks_show_all">Все закладки</string>
+    <string name="bookmarks_choose_move">Выбрать закладку для переноса</string>
+    <string name="bookmarks_ambiguous">У этой точки нет однозначной позиции в исходной записи. Сначала сохраните монтаж.</string>
+    <plurals name="bookmarks_replace_confirm">
+        <item quantity="one">Заменить описание у %1$d закладки текстом расшифровки? Внесённые вручную изменения будут потеряны.</item>
+        <item quantity="few">Заменить описания %1$d закладок текстом расшифровки? Внесённые вручную изменения будут потеряны.</item>
+        <item quantity="many">Заменить описания %1$d закладок текстом расшифровки? Внесённые вручную изменения будут потеряны.</item>
+        <item quantity="other">Заменить описания %1$d закладок текстом расшифровки? Внесённые вручную изменения будут потеряны.</item>
+    </plurals>
 </resources>

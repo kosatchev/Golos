@@ -17,6 +17,6 @@
 package com.dimowner.audiorecorder.v2.app.home
 
 enum class HomeDropDownMenuItemId {
-    IMPORT, EDIT_AUDIO, RESET_AB,
+    IMPORT, RECOGNIZE, EDIT_AUDIO, RESET_AB,
     FLAG_FILE, SHARE, INFORMATION, RENAME, DESCRIPTION, OPEN_WITH, SAVE_AS, DELETE
 }

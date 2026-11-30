@@ -32,4 +32,6 @@
     <string name="transcription_collapse">Collapse text</string>
     <string name="playback_expand">Expand player</string>
     <string name="transcript_track">Synchronized text track</string>
+    <string name="transcription_recognize_again">Recognize again</string>
+    <string name="transcription_recognize_again_help">Replace the current transcript with a new recognition result?</string>
 </resources>

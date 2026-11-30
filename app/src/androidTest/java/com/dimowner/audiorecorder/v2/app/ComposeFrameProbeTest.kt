@@ -125,4 +125,39 @@ class ComposeFrameProbeTest {
             }
         }
     }
+    @Test fun aThousandBookmarksAndDividersRemainInteractive() {
+        val marks = (0 until 1000).map { com.dimowner.audiorecorder.v2.transcription.AudioBookmark("probe-$it", it * 120L, "sample") }
+        val words = (0 until 1200).map { com.dimowner.audiorecorder.v2.transcription.TranscriptWord("word$it", it * 100L, it * 100L + 80) }
+        val position = mutableStateOf(30000L)
+        compose.setContent { AppTheme(darkTheme = false) {
+            androidx.compose.foundation.layout.Column {
+                TimelineWaveform(TimelineWaveformState(120000, 120000, position.value, 0f, 20000, 40000, null,
+                    listOf(com.dimowner.audiorecorder.v2.editing.AudioSegment(0, 120000)), bookmarks = marks), true,
+                    androidx.compose.ui.unit.Dp(200f), {}, {}, {}, { _, _ -> })
+                com.dimowner.audiorecorder.v2.transcription.TimedTextTrack(words, position.value, false, 1f, null, {}, bookmarks = marks)
+            }
+        } }
+        repeat(3) { repetition ->
+            measure("bookmarks-1000-${repetition + 1}") {
+                val done = CountDownLatch(1); var tick = 0
+                val main = Handler(compose.activity.mainLooper)
+                val update = object : Runnable {
+                    override fun run() {
+                        position.value = 30000L + tick * 40L
+                        if (++tick < 150) main.postDelayed(this, 16) else done.countDown()
+                    }
+                }
+                compose.runOnUiThread { main.post(update) }
+                try {
+                    val deadline = android.os.SystemClock.elapsedRealtime() + 15000
+                    while (done.count > 0 && android.os.SystemClock.elapsedRealtime() < deadline) {
+                        compose.mainClock.advanceTimeByFrame(); android.os.SystemClock.sleep(16)
+                    }
+                    assertTrue(done.await(1, TimeUnit.SECONDS))
+                } finally { main.removeCallbacks(update) }
+                assertEquals(150, tick)
+            }
+        }
+    }
+
 }
