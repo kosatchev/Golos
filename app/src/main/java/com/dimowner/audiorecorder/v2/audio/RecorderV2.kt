@@ -15,6 +15,7 @@ interface RecorderV2 {
         bitrate: Int,
         maxRecordingDurationMills: Int,
         audioInput: AudioInput,
+        sessionId: Long = 0,
     ): Boolean
     fun resumeRecording(): Boolean
     fun pauseRecording(): Boolean
@@ -24,6 +25,7 @@ interface RecorderV2 {
 }
 
 sealed class RecorderEvent {
+    data class Session(val id: Long, val event: RecorderEvent) : RecorderEvent()
     object OnStartRecording: RecorderEvent()
     object OnPauseRecording: RecorderEvent()
     object OnResumeRecording: RecorderEvent()
@@ -32,6 +34,8 @@ sealed class RecorderEvent {
     object OnMaxDurationReached: RecorderEvent()
     data class OnError(val exception: AppException): RecorderEvent()
 }
+
+internal fun RecorderEvent.forSession(id: Long): RecorderEvent = if (id == 0L) this else RecorderEvent.Session(id, this)
 
 /**
  * The events a recording session ends with, in the order the service has to see them.

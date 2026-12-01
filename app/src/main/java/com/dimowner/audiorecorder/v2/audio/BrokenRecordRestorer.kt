@@ -169,40 +169,40 @@ class BrokenRecordRestorer @Inject constructor() {
      * disk usually stops short of the index; the rebuild simply ends at the last complete frame.
      */
     private fun tryRestoreWithFrameIndex(file: File): RestoreResult {
-        val index = AacFrameIndex.openReader(file)
-            ?: return RestoreResult.Failed("No AAC frame index alongside ${file.name}")
+        return RecoveryFiles(file).use { work ->
+            val index = AacFrameIndex.openReader(file)
+                ?: return RestoreResult.Failed("No AAC frame index alongside ${file.name}")
 
-        val tempAacFile = File(file.parent, "${file.nameWithoutExtension}_raw.aac")
-        val tempMp4File = File(file.parent, "${file.nameWithoutExtension}_restored.${file.extension}")
-        return try {
-            if (!extractMdatPayload(file, tempAacFile)) {
-                return RestoreResult.Failed("Could not extract audio data from broken file")
+            try {
+                val tempAacFile = work.create("aac")
+                val tempMp4File = work.create(file.extension)
+                if (!extractMdatPayload(file, tempAacFile)) {
+                    return RestoreResult.Failed("Could not extract audio data from broken file")
+                }
+                Timber.d("Extracted ${tempAacFile.length()} bytes of AAC payload from: ${file.absolutePath}")
+
+                val framesWritten = muxIndexedAacIntoMp4(tempAacFile, index, tempMp4File)
+                if (framesWritten <= 0) {
+                    return RestoreResult.Failed("Frame index describes no complete audio frame")
+                }
+
+                val verifyDuration = tryReadWithExtractor(tempMp4File.absolutePath)
+                if (verifyDuration == null || verifyDuration <= 0) {
+                    return RestoreResult.Failed("Restored file is not readable after frame-index rebuild")
+                }
+
+                replaceFile(tempMp4File, file)
+                Timber.d(
+                    "File restored from frame index: ${file.absolutePath}, " +
+                            "frames: $framesWritten, duration: ${verifyDuration}μs"
+                )
+                RestoreResult.Success(verifyDuration)
+            } catch (e: Exception) {
+                Timber.e(e, "Frame-index restoration failed for: ${file.absolutePath}")
+                RestoreResult.Failed("Frame-index restoration failed: ${e.message}")
+            } finally {
+                index.close()
             }
-            Timber.d("Extracted ${tempAacFile.length()} bytes of AAC payload from: ${file.absolutePath}")
-
-            val framesWritten = muxIndexedAacIntoMp4(tempAacFile, index, tempMp4File)
-            if (framesWritten <= 0) {
-                return RestoreResult.Failed("Frame index describes no complete audio frame")
-            }
-
-            val verifyDuration = tryReadWithExtractor(tempMp4File.absolutePath)
-            if (verifyDuration == null || verifyDuration <= 0) {
-                return RestoreResult.Failed("Restored file is not readable after frame-index rebuild")
-            }
-
-            replaceFile(tempMp4File, file)
-            Timber.d(
-                "File restored from frame index: ${file.absolutePath}, " +
-                        "frames: $framesWritten, duration: ${verifyDuration}μs"
-            )
-            RestoreResult.Success(verifyDuration)
-        } catch (e: Exception) {
-            Timber.e(e, "Frame-index restoration failed for: ${file.absolutePath}")
-            RestoreResult.Failed("Frame-index restoration failed: ${e.message}")
-        } finally {
-            index.close()
-            tempAacFile.delete()
-            tempMp4File.delete()
         }
     }
 
@@ -471,92 +471,94 @@ class BrokenRecordRestorer @Inject constructor() {
     //TODO: Looks like this remux only rewrites only one track. What if the track has more that one track?
     //TODO: Need to test this.
     private fun tryRemuxFile(file: File): RestoreResult {
-        val tempFile = File(file.parent, "${file.nameWithoutExtension}_restored.${file.extension}")
-        val extractor = MediaExtractor()
+        return RecoveryFiles(file).use { work ->
+            val tempFile = work.create(file.extension)
+            val extractor = MediaExtractor()
 
-        return try {
-            extractor.setDataSource(file.absolutePath)
-            val trackCount = extractor.trackCount
+            try {
+                extractor.setDataSource(file.absolutePath)
+                val trackCount = extractor.trackCount
 
-            if (trackCount == 0) {
-                return RestoreResult.Failed("No tracks found in the file")
-            }
-
-            var audioTrackIndex = -1
-            var audioFormat: MediaFormat? = null
-
-            for (i in 0 until trackCount) {
-                val format = extractor.getTrackFormat(i)
-                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
-                if (mime.startsWith("audio/")) {
-                    audioTrackIndex = i
-                    audioFormat = format
-                    break
-                }
-            }
-
-            if (audioTrackIndex == -1 || audioFormat == null) {
-                return RestoreResult.Failed("No audio track found")
-            }
-
-            extractor.selectTrack(audioTrackIndex)
-
-            val outputFormat = determineOutputFormat(file)
-            val muxer = MediaMuxer(tempFile.absolutePath, outputFormat)
-            val muxerTrackIndex = muxer.addTrack(audioFormat)
-            muxer.start()
-
-            val bufferSize = try {
-                audioFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
-            } catch (_: Exception) {
-                DEFAULT_BUFFER_SIZE
-            }
-            val buffer = java.nio.ByteBuffer.allocate(bufferSize)
-            val bufferInfo = android.media.MediaCodec.BufferInfo()
-
-            var lastTimestamp = 0L
-            var sampleCount = 0
-
-            while (true) {
-                val sampleSize = extractor.readSampleData(buffer, 0)
-                if (sampleSize < 0) break
-
-                bufferInfo.offset = 0
-                bufferInfo.size = sampleSize
-                bufferInfo.presentationTimeUs = extractor.sampleTime
-                // Map MediaExtractor sample flags to MediaCodec buffer flags
-                val extractorFlags = extractor.sampleFlags
-                bufferInfo.flags = if (extractorFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
-                    android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
-                } else {
-                    0
+                if (trackCount == 0) {
+                    return RestoreResult.Failed("No tracks found in the file")
                 }
 
-                lastTimestamp = extractor.sampleTime
-                muxer.writeSampleData(muxerTrackIndex, buffer, bufferInfo)
-                sampleCount++
+                var audioTrackIndex = -1
+                var audioFormat: MediaFormat? = null
 
-                extractor.advance()
-            }
+                for (i in 0 until trackCount) {
+                    val format = extractor.getTrackFormat(i)
+                    val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                    if (mime.startsWith("audio/")) {
+                        audioTrackIndex = i
+                        audioFormat = format
+                        break
+                    }
+                }
 
-            muxer.stop()
-            muxer.release()
+                if (audioTrackIndex == -1 || audioFormat == null) {
+                    return RestoreResult.Failed("No audio track found")
+                }
 
-            if (sampleCount == 0) {
+                extractor.selectTrack(audioTrackIndex)
+
+                val outputFormat = determineOutputFormat(file)
+                val muxer = MediaMuxer(tempFile.absolutePath, outputFormat)
+                val muxerTrackIndex = muxer.addTrack(audioFormat)
+                muxer.start()
+
+                val bufferSize = try {
+                    audioFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+                } catch (_: Exception) {
+                    DEFAULT_BUFFER_SIZE
+                }
+                val buffer = java.nio.ByteBuffer.allocate(bufferSize)
+                val bufferInfo = android.media.MediaCodec.BufferInfo()
+
+                var lastTimestamp = 0L
+                var sampleCount = 0
+
+                while (true) {
+                    val sampleSize = extractor.readSampleData(buffer, 0)
+                    if (sampleSize < 0) break
+
+                    bufferInfo.offset = 0
+                    bufferInfo.size = sampleSize
+                    bufferInfo.presentationTimeUs = extractor.sampleTime
+                    // Map MediaExtractor sample flags to MediaCodec buffer flags
+                    val extractorFlags = extractor.sampleFlags
+                    bufferInfo.flags = if (extractorFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+
+                    lastTimestamp = extractor.sampleTime
+                    muxer.writeSampleData(muxerTrackIndex, buffer, bufferInfo)
+                    sampleCount++
+
+                    extractor.advance()
+                }
+
+                muxer.stop()
+                muxer.release()
+
+                if (sampleCount == 0) {
+                    tempFile.delete()
+                    return RestoreResult.Failed("No audio samples found in the file")
+                }
+
+                // Replace original file with restored file
+                replaceFile(tempFile, file)
+                Timber.d("File restored via re-mux: ${file.absolutePath}, samples: $sampleCount, duration: ${lastTimestamp}μs")
+                RestoreResult.Success(lastTimestamp)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to re-mux file: ${file.absolutePath}")
                 tempFile.delete()
-                return RestoreResult.Failed("No audio samples found in the file")
+                RestoreResult.Failed("Re-mux failed: ${e.message}")
+            } finally {
+                extractor.release()
             }
-
-            // Replace original file with restored file
-            replaceFile(tempFile, file)
-            Timber.d("File restored via re-mux: ${file.absolutePath}, samples: $sampleCount, duration: ${lastTimestamp}μs")
-            RestoreResult.Success(lastTimestamp)
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to re-mux file: ${file.absolutePath}")
-            tempFile.delete()
-            RestoreResult.Failed("Re-mux failed: ${e.message}")
-        } finally {
-            extractor.release()
         }
     }
 
@@ -579,47 +581,49 @@ class BrokenRecordRestorer @Inject constructor() {
      * matching the logic in [ThreeGpRecorderV2].
      */
     private fun tryRestore3gpFile(file: File, sampleRate: Int): RestoreResult {
-        val isWb = sampleRate > AMR_NB_SAMPLE_RATE
-        val codec = if (isWb) "AMR-WB" else "AMR-NB"
-        Timber.d("Restoring 3GP file as $codec (sampleRate=$sampleRate): ${file.absolutePath}")
+        return RecoveryFiles(file).use { work ->
+            val isWb = sampleRate > AMR_NB_SAMPLE_RATE
+            val codec = if (isWb) "AMR-WB" else "AMR-NB"
+            Timber.d("Restoring 3GP file as $codec (sampleRate=$sampleRate): ${file.absolutePath}")
 
-        val rawAmrFile = File(file.parent, "${file.nameWithoutExtension}_raw.amr")
-        val restoredFile = File(file.parent, "${file.nameWithoutExtension}_restored.3gp")
+            val rawAmrFile = work.create("amr")
+            val restoredFile = work.create("3gp")
+            val amrFile = work.create("amr")
 
-        return try {
-            // Step 1: Extract raw AMR payload from the mdat atom
-            val extracted = extractMdatPayload(file, rawAmrFile)
-            if (!extracted) {
-                return RestoreResult.Failed("3GP: could not extract audio data from broken file")
+            try {
+                // Step 1: Extract raw AMR payload from the mdat atom
+                val extracted = extractMdatPayload(file, rawAmrFile)
+                if (!extracted) {
+                    return RestoreResult.Failed("3GP: could not extract audio data from broken file")
+                }
+                Timber.d("3GP: extracted ${rawAmrFile.length()} bytes from mdat atom")
+
+                // Step 2: Build a valid standalone AMR file by prepending the magic header
+                val built = buildAmrFile(rawAmrFile, amrFile, isWb)
+                if (!built) {
+                    return RestoreResult.Failed("3GP: could not build a valid AMR stream from extracted data")
+                }
+                Timber.d("3GP: built valid AMR file (${amrFile.length()} bytes)")
+
+                // Step 3: Re-mux the AMR file into a new 3GPP container
+                val remuxResult = remuxAmrInto3gp(amrFile, restoredFile)
+                if (remuxResult is RestoreResult.Failed) {
+                    return remuxResult
+                }
+
+                // Step 4: Replace the original broken file
+                replaceFile(restoredFile, file)
+                Timber.d("3GP file restored successfully: ${file.absolutePath}")
+                remuxResult
+            } catch (e: Exception) {
+                Timber.e(e, "3GP restore failed for: ${file.absolutePath}")
+                RestoreResult.Failed("3GP restore failed: ${e.message}")
+            } finally {
+                rawAmrFile.delete()
+                // amrFile may not exist if buildAmrFile failed — delete silently
+                amrFile.delete()
+                restoredFile.delete()
             }
-            Timber.d("3GP: extracted ${rawAmrFile.length()} bytes from mdat atom")
-
-            // Step 2: Build a valid standalone AMR file by prepending the magic header
-            val amrFile = File(file.parent, "${file.nameWithoutExtension}.amr")
-            val built = buildAmrFile(rawAmrFile, amrFile, isWb)
-            if (!built) {
-                return RestoreResult.Failed("3GP: could not build a valid AMR stream from extracted data")
-            }
-            Timber.d("3GP: built valid AMR file (${amrFile.length()} bytes)")
-
-            // Step 3: Re-mux the AMR file into a new 3GPP container
-            val remuxResult = remuxAmrInto3gp(amrFile, restoredFile)
-            if (remuxResult is RestoreResult.Failed) {
-                return remuxResult
-            }
-
-            // Step 4: Replace the original broken file
-            replaceFile(restoredFile, file)
-            Timber.d("3GP file restored successfully: ${file.absolutePath}")
-            remuxResult
-        } catch (e: Exception) {
-            Timber.e(e, "3GP restore failed for: ${file.absolutePath}")
-            RestoreResult.Failed("3GP restore failed: ${e.message}")
-        } finally {
-            rawAmrFile.delete()
-            // amrFile may not exist if buildAmrFile failed — delete silently
-            File(file.parent, "${file.nameWithoutExtension}.amr").delete()
-            restoredFile.delete()
         }
     }
 
@@ -795,80 +799,82 @@ class BrokenRecordRestorer @Inject constructor() {
      */
     @Suppress("TooGenericExceptionCaught")
     private fun tryRestoreWithMp4Parser(file: File): RestoreResult {
-        val tempAacFile = File(file.parent, "${file.nameWithoutExtension}_raw.aac")
-        val tempMp4File = File(file.parent, "${file.nameWithoutExtension}_restored.${file.extension}")
+        return RecoveryFiles(file).use { work ->
+            val tempAacFile = work.create("aac")
+            val tempMp4File = work.create(file.extension)
 
-        return try {
-            // Step 1: Extract raw AAC data from the broken MPEG-4 file
-            val extracted = extractMdatPayload(file, tempAacFile)
-            if (!extracted) {
-                return RestoreResult.Failed("Could not extract audio data from broken file")
-            }
+            try {
+                // Step 1: Extract raw AAC data from the broken MPEG-4 file
+                val extracted = extractMdatPayload(file, tempAacFile)
+                if (!extracted) {
+                    return RestoreResult.Failed("Could not extract audio data from broken file")
+                }
 
-            Timber.d("Extracted raw AAC data: ${tempAacFile.length()} bytes from broken file: ${file.absolutePath}")
+                Timber.d("Extracted raw AAC data: ${tempAacFile.length()} bytes from broken file: ${file.absolutePath}")
 
-            // Step 2: AACTrackImpl and MediaExtractor both need ADTS framing (sync word 0xFFF at
-            // the start of every frame) to find frame boundaries. Nothing else is recoverable.
-            if (!hasAdtsHeader(tempAacFile)) {
-                tempAacFile.delete()
-                return RestoreResult.Failed(
-                    "Audio data has no frame boundaries: the recording was interrupted before its " +
-                            "sample table was written and no frame index was kept alongside it"
-                )
-            }
-
-            // Step 3: Rebuild a valid MPEG-4 container around the ADTS stream.
-            // Preferred path: MediaExtractor + MediaMuxer. It streams one frame at a time
-            // through a single reusable buffer, so heap use is constant no matter how long
-            // the recording is.
-            val rebuilt = remuxAdtsIntoMp4(tempAacFile, tempMp4File)
-
-            // Step 4: Fall back to mp4parser only if the platform muxer could not read the
-            // stream. mp4parser materialises one Java object per AAC frame (see
-            // MP4PARSER_HEAP_BYTES_PER_FRAME), so it is only attempted when the frame count
-            // of this particular file fits in the heap we actually have left.
-            if (!rebuilt) {
-                tempMp4File.delete()
-                if (!canAffordMp4ParserRebuild(tempAacFile)) {
+                // Step 2: AACTrackImpl and MediaExtractor both need ADTS framing (sync word 0xFFF at
+                // the start of every frame) to find frame boundaries. Nothing else is recoverable.
+                if (!hasAdtsHeader(tempAacFile)) {
                     tempAacFile.delete()
                     return RestoreResult.Failed(
-                        "Recording is too long to rebuild with mp4parser without exhausting the heap"
+                        "Audio data has no frame boundaries: the recording was interrupted before its " +
+                                "sample table was written and no frame index was kept alongside it"
                     )
                 }
 
-                val aacTrack = AACTrackImpl(FileDataSourceImpl(tempAacFile))
+                // Step 3: Rebuild a valid MPEG-4 container around the ADTS stream.
+                // Preferred path: MediaExtractor + MediaMuxer. It streams one frame at a time
+                // through a single reusable buffer, so heap use is constant no matter how long
+                // the recording is.
+                val rebuilt = remuxAdtsIntoMp4(tempAacFile, tempMp4File)
 
-                val movie = Movie()
-                movie.addTrack(aacTrack)
+                // Step 4: Fall back to mp4parser only if the platform muxer could not read the
+                // stream. mp4parser materialises one Java object per AAC frame (see
+                // MP4PARSER_HEAP_BYTES_PER_FRAME), so it is only attempted when the frame count
+                // of this particular file fits in the heap we actually have left.
+                if (!rebuilt) {
+                    tempMp4File.delete()
+                    if (!canAffordMp4ParserRebuild(tempAacFile)) {
+                        tempAacFile.delete()
+                        return RestoreResult.Failed(
+                            "Recording is too long to rebuild with mp4parser without exhausting the heap"
+                        )
+                    }
 
-                val mp4Builder = DefaultMp4Builder()
-                val container = mp4Builder.build(movie)
+                    val aacTrack = AACTrackImpl(FileDataSourceImpl(tempAacFile))
 
-                FileOutputStream(tempMp4File).use { fos ->
-                    container.writeContainer(fos.channel)
+                    val movie = Movie()
+                    movie.addTrack(aacTrack)
+
+                    val mp4Builder = DefaultMp4Builder()
+                    val container = mp4Builder.build(movie)
+
+                    FileOutputStream(tempMp4File).use { fos ->
+                        container.writeContainer(fos.channel)
+                    }
                 }
-            }
 
-            // Step 5: Verify the restored file is readable
-            val verifyDuration = tryReadWithExtractor(tempMp4File.absolutePath)
-            if (verifyDuration == null || verifyDuration <= 0) {
+                // Step 5: Verify the restored file is readable
+                val verifyDuration = tryReadWithExtractor(tempMp4File.absolutePath)
+                if (verifyDuration == null || verifyDuration <= 0) {
+                    tempAacFile.delete()
+                    tempMp4File.delete()
+                    return RestoreResult.Failed("Restored file is not readable after mp4parser rebuild")
+                }
+
+                // Step 6: Replace the original file with the restored file
+                replaceFile(tempMp4File, file)
+                tempAacFile.delete()
+
+                val strategy = if (rebuilt) "ADTS re-mux" else "mp4parser"
+                Timber.d("File restored via $strategy: ${file.absolutePath}, duration: ${verifyDuration}μs")
+                RestoreResult.Success(verifyDuration)
+            } catch (e: Exception) {
+                Timber.e(e, "mp4parser restoration failed for: ${file.absolutePath}")
                 tempAacFile.delete()
                 tempMp4File.delete()
-                return RestoreResult.Failed("Restored file is not readable after mp4parser rebuild")
+                RestoreResult.Failed("mp4parser restoration failed: ${e.message}")
             }
-
-            // Step 6: Replace the original file with the restored file
-            replaceFile(tempMp4File, file)
-            tempAacFile.delete()
-
-            val strategy = if (rebuilt) "ADTS re-mux" else "mp4parser"
-            Timber.d("File restored via $strategy: ${file.absolutePath}, duration: ${verifyDuration}μs")
-            RestoreResult.Success(verifyDuration)
-        } catch (e: Exception) {
-            Timber.e(e, "mp4parser restoration failed for: ${file.absolutePath}")
-            tempAacFile.delete()
-            tempMp4File.delete()
-            RestoreResult.Failed("mp4parser restoration failed: ${e.message}")
         }
     }
 
@@ -1176,18 +1182,9 @@ class BrokenRecordRestorer @Inject constructor() {
     }
 
     /**
-     * Replaces the target file with the source file.
-     * Tries rename first, falls back to copy.
+     * Publishes the recovered file without deleting the original before replacement succeeds.
      */
-    //TODO: move this to File Utils and cover with unit tests.
-    private fun replaceFile(source: File, target: File) {
-        if (target.delete() && source.renameTo(target)) {
-            return
-        }
-        // If rename failed, try copy
-        source.copyTo(target, overwrite = true)
-        source.delete()
-    }
+    private fun replaceFile(source: File, target: File) = RecoveryFiles.replace(source, target)
 
     /**
      * Determines the appropriate MediaMuxer output format based on file extension.

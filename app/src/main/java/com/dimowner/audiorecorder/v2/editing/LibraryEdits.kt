@@ -42,6 +42,8 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
     private fun publish(source: File, target: String, check: () -> Unit) = journal.publish(source, target, check)
     fun recover() = journal.recover()
     fun pendingPaths(): Set<String> = journal.pendingPaths()
+    fun rename(id: Long, name: String): Boolean =
+        LibraryRenames(db, storage, TranscriptFiles(context, db), journal).rename(id, name)
 
     /** Retain a shared original until its last split branch is permanently deleted. */
     fun deleteRecord(id: Long, removeFiles: () -> Boolean): Boolean {

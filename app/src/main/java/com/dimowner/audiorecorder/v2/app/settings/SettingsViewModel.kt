@@ -263,6 +263,7 @@ internal class SettingsViewModel @Inject constructor(
         prefs.settingChannelCount = DefaultValues.DefaultChannelCount
         prefs.settingAudioSource = DefaultValues.DefaultAudioSource
         _state.value = _state.value.copy(
+            selectedAudioSource = DefaultValues.DefaultAudioSource,
             recordingSettings = _state.value.recordingSettings.map { formatSetting ->
                 RecordingSetting(
                     recordingFormat = formatSetting.recordingFormat.updateSelected(

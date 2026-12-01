@@ -224,7 +224,7 @@ internal class RecordsViewModel @Inject constructor(
     fun bookmarkRecord(recordId: Long, addToBookmarks: Boolean) {
         viewModelScope.launch(ioDispatcher) {
             recordsDataSource.getRecord(recordId)?.let {
-                recordsDataSource.updateRecord(it.copy(isBookmarked = addToBookmarks))
+                recordsDataSource.setFlag(recordId, addToBookmarks)
             }
             val updated = recordsDataSource.getRecord(recordId)
             if (updated != null) {
@@ -275,7 +275,7 @@ internal class RecordsViewModel @Inject constructor(
         val newIsBookmarked = !record.isBookmarked
         viewModelScope.launch(ioDispatcher) {
             recordsDataSource.getRecord(record.recordId)?.let {
-                recordsDataSource.updateRecord(it.copy(isBookmarked = newIsBookmarked))
+                recordsDataSource.setFlag(record.recordId, newIsBookmarked)
             }
             withContext(mainDispatcher) {
                 val updatedRecord = record.copy(isBookmarked = newIsBookmarked)

@@ -38,7 +38,6 @@ import com.dimowner.audiorecorder.AppConstants
 import com.dimowner.audiorecorder.AppConstantsV2
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.audio.WaveformDecodeService
-import com.dimowner.audiorecorder.audio.AudioDecoder
 import com.dimowner.audiorecorder.audio.player.PlayerContractNew
 import com.dimowner.audiorecorder.exception.AlreadyRecordingException
 import com.dimowner.audiorecorder.exception.AppException
@@ -126,6 +125,8 @@ class AudioRecordingService : Service() {
     private val binder = ServiceBinder()
 
     private lateinit var audioRecorder: RecorderV2
+    private val sessions = RecordingSessions()
+    private val finalizer by lazy { RecordingFinalizer(recordsDataSource, library) }
 
     @Inject
     lateinit var audioRecorderDelegate: AudioRecorderDelegate
@@ -248,42 +249,53 @@ class AudioRecordingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        audioRecorder = audioRecorderDelegate.provideAudioRecorder()
-        subscribeRecorderEvents()
         when (intent?.action) {
             ACTION_START_RECORDING -> {
-                // Recording and playback must never overlap, and the stop belongs here rather
-                // than at the call sites: this is the one point every entry into recording goes
-                // through, including the home screen widget, which otherwise records over the
-                // track that is playing.
+                val session = sessions.begin() ?: return START_NOT_STICKY
+                audioRecorder = audioRecorderDelegate.provideAudioRecorder()
+                subscribeRecorderEvents()
                 stopPlaybackBeforeRecording()
-                // The projection has to exist before handleStartRecording() picks an input, but
-                // it can only be created once the service is foreground with the mediaProjection
-                // type (enforced from Android 14), hence this ordering.
-                val useSystemAudio = isSystemAudioSelected() && intent.hasProjectionConsent()
-                // Must call startForeground() synchronously before any async work
-                // to satisfy the foreground service contract and avoid ANR.
-                startForegroundWithNotification(withMediaProjection = useSystemAudio)
-                if (useSystemAudio) {
-                    createMediaProjection(intent)
-                    if (mediaProjection == null) {
-                        // The recording falls back to the microphone, so drop the type it no
-                        // longer backs rather than running as a projection service holding none.
-                        startForegroundWithNotification(withMediaProjection = false)
-                    }
+                val systemAudio = prefs.settingAudioSource.isSystemAudio
+                if (systemAudio && (!isSystemAudioCaptureSupported() || !intent.hasProjectionConsent())) {
+                    showProjectionDenied(); stopForegroundService(); return START_NOT_STICKY
                 }
+                try {
+                    startForegroundWithNotification(withMediaProjection = systemAudio)
+                    if (systemAudio) {
+                        createMediaProjection(intent)
+                        if (mediaProjection == null) {
+                            showProjectionDenied(); stopForegroundService(); return START_NOT_STICKY
+                        }
+                    }
+                } catch (failure: RuntimeException) {
+                    Timber.w(failure, "Recording foreground start refused")
+                    showRecorderError(com.dimowner.audiorecorder.exception.RecorderInitException())
+                    stopForegroundService()
+                    return START_NOT_STICKY
+                }
+                _recordingState.value = _recordingState.value.copy(recordingState = RecordingState.STARTING)
                 serviceScope.launch {
                     val recordName = prefs.settingNamingFormat.getNewRecordName(prefs)
                     resetRecordedRecordPartCounter()
                     prefs.recordedRecordBaseName = recordName
-                    handleStartRecording(recordName)
+                    try { handleStartRecording(recordName, session) }
+                    catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                    catch (failure: Exception) {
+                        Timber.e(failure, "Recording startup failed; registered audio retained")
+                        showRecorderError(com.dimowner.audiorecorder.exception.RecorderInitException())
+                        stopForegroundService()
+                    }
                 }
             }
-            ACTION_PAUSE_RESUME_RECORDING -> handlePauseResumeAction()
+            ACTION_PAUSE_RESUME_RECORDING -> if (::audioRecorder.isInitialized) handlePauseResumeAction()
             ACTION_STOP_RECORDING -> handleStopAction()
         }
-        return START_STICKY
+        if (sessions.current() == null) stopSelfResult(startId)
+        return START_NOT_STICKY
     }
+
+    private fun showProjectionDenied() = emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(
+        getString(R.string.msg_permission_system_audio_denied)))
 
     override fun onDestroy() {
         super.onDestroy()
@@ -327,11 +339,16 @@ class AudioRecordingService : Service() {
 
     private fun subscribeRecorderEvents() {
         subscriptionJob?.cancel()
-        subscriptionJob = serviceScope.launch {
-            audioRecorder.subscribeRecorderEvents().collect { event ->
+        val recorder = audioRecorder
+        subscriptionJob = serviceScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            recorder.subscribeRecorderEvents().collect { incoming ->
+                val tagged = incoming as? RecorderEvent.Session ?: return@collect
+                val session = sessions.current()?.takeIf { it.id == tagged.id } ?: return@collect
+                val event = tagged.event
                 Timber.d("AudioRecordingService: event: $event")
                 when (event) {
                     is RecorderEvent.OnStartRecording -> {
+                        if (!sessions.phase(session.id, RecordingPhase.RECORDING)) { recorder.stopRecording(); return@collect }
                         isStartingRecording = false
                         recordingAmplitudes.clear()
                         totalRecordingSampleCount = 0
@@ -348,26 +365,32 @@ class AudioRecordingService : Service() {
                         updateNotification()
                     }
                     is RecorderEvent.OnRecordingProgress -> {
+                        if (session.phase == RecordingPhase.FINALIZING) return@collect
                         handleRecordingProgress(event.durationMills, event.amplitude)
                     }
                     is RecorderEvent.OnPauseRecording -> {
+                        if (!sessions.phase(session.id, RecordingPhase.PAUSED)) return@collect
                         _recordingState.value = _recordingState.value.copy(
                             recordingState = RecordingState.PAUSED,
                         )
                         updateNotification()
                     }
                     is RecorderEvent.OnResumeRecording -> {
+                        if (!sessions.phase(session.id, RecordingPhase.RECORDING)) return@collect
                         _recordingState.value = _recordingState.value.copy(
                             recordingState = RecordingState.RESUMED,
                         )
                         updateNotification()
                     }
                     is RecorderEvent.OnStopRecording -> {
+                        markFinalizing()
                         recordingFinalizationLease(this@AudioRecordingService).use { handleRecordingStopped() }
                     }
                     is RecorderEvent.OnMaxDurationReached -> {
+                        markFinalizing()
                         recordingFinalizationLease(this@AudioRecordingService).use { handleMaxDurationReachedInternal() }
                     }
+                    is RecorderEvent.Session -> Unit
                     is RecorderEvent.OnError -> {
                         Timber.e(event.exception, "AudioRecordingService: recorder error")
                         // Read before handleRecorderError() below resets the state the report
@@ -415,8 +438,8 @@ class AudioRecordingService : Service() {
             // file still holds everything - only the index that makes it playable is missing.
             // That is the same damage a force-kill leaves behind, so run it through the same
             // recovery before telling the user the recording is lost.
-            val recordedRecordId = prefs.recordedRecordId
-            prefs.recordedRecordId = -1
+            val recordedRecordId = sessions.current()?.recordId ?: -1
+            if (prefs.recordedRecordId == recordedRecordId) prefs.recordedRecordId = -1
             if (recordedRecordId < 0 || !recoverUnfinalizedRecord(recordedRecordId)) {
                 showRecorderError(exception)
             }
@@ -444,8 +467,8 @@ class AudioRecordingService : Service() {
         }
 
         // Nothing was captured: the record is an empty stub, so drop it along with its file.
-        val recordedRecordId = prefs.recordedRecordId
-        prefs.recordedRecordId = -1
+        val recordedRecordId = sessions.current()?.recordId ?: -1
+        if (prefs.recordedRecordId == recordedRecordId) prefs.recordedRecordId = -1
         if (recordedRecordId >= 0) {
             recordsDataSource.deleteRecordAndFileForever(recordedRecordId)
         }
@@ -469,14 +492,14 @@ class AudioRecordingService : Service() {
             if (now - lastAvailableSpaceCheckTime >= AppConstants.MIN_REMAIN_RECORDING_TIME / 2) {
                 lastAvailableSpaceCheckTime = now
                 val space = fileDataSource.getAvailableSpace()
-                val availableTimeSeconds = convertSpaceBytesToTimeInSeconds(
-                    spaceBytes = space,
-                    recordingFormat = format,
+                val availableTimeSeconds = RecordingSpaceBudget.seconds(
+                    bytes = space,
+                    format = format,
                     sampleRate = state.sampleRate,
                     bitrate = state.bitrate,
                     channels = state.channelCount,
                 )
-                if (availableTimeSeconds < AppConstants.MIN_REMAIN_RECORDING_TIME) {
+                if (!RecordingSpaceBudget.enough(availableTimeSeconds)) {
                     //There is running out space on the device.
                     //Stop recording before it completely run out.
                     audioRecorder.stopRecording()
@@ -544,17 +567,8 @@ class AudioRecordingService : Service() {
         if (!source.isSystemAudio) {
             return AudioInput.Mic(source.value)
         }
-        if (!isSystemAudioCaptureSupported()) {
-            // Settings never offer system audio below Android 10, but a restored backup or a
-            // migrated device can still carry it - and its sentinel is not a microphone source.
-            Timber.w("System audio is stored but unsupported on this device; using the mic")
-            return AudioInput.Mic(DefaultValues.DefaultAudioSource.value)
-        }
-        val projection = mediaProjection
-        if (projection == null) {
-            Timber.w("System audio was selected but no MediaProjection was granted; using the mic")
-            return AudioInput.Mic(DefaultValues.DefaultAudioSource.value)
-        }
+        check(isSystemAudioCaptureSupported()) { "System audio capture is unavailable" }
+        val projection = checkNotNull(mediaProjection) { "System audio capture requires fresh consent" }
         return AudioInput.SystemPlayback(projection)
     }
 
@@ -564,7 +578,9 @@ class AudioRecordingService : Service() {
     // - Create empty record in the database with created file path
     // - Set it as active record
     // - Start recording
-    private suspend fun handleStartRecording(recordName: String): Long? {
+    private suspend fun handleStartRecording(recordName: String, session: RecordingSession): Long? {
+        if (sessions.current()?.id != session.id) return null
+        if (sessions.current()?.phase == RecordingPhase.FINALIZING) { stopForegroundService(); return null }
         val audioInput = resolveAudioInput()
         val rawFormat = prefs.settingRecordingFormat
         val format = if (rawFormat == RecordingFormat.ThreeGp && audioInput !is AudioInput.Mic) {
@@ -579,16 +595,16 @@ class AudioRecordingService : Service() {
 
         startingAudioSource = audioInput.analyticsLabel()
         val availableSpaceBytes = fileDataSource.getAvailableSpace()
-        val availableTimeSeconds = convertSpaceBytesToTimeInSeconds(
-            spaceBytes = availableSpaceBytes,
-            recordingFormat = format,
+        val availableTimeSeconds = RecordingSpaceBudget.seconds(
+            bytes = availableSpaceBytes,
+            format = format,
             sampleRate = sampleRate,
             bitrate = bitrate,
             channels = channelCount
         )
 
         // A repeated start must not tear down an already running recording when space is low.
-        if (availableTimeSeconds <= AppConstants.MIN_REMAIN_RECORDING_TIME && !audioRecorder.isRecording) {
+        if (!RecordingSpaceBudget.enough(availableTimeSeconds) && !audioRecorder.isRecording) {
             Timber.e("Not enough space to start recording, available time: $availableTimeSeconds s")
             analyticsTracker.trackRecordingStartFailed(
                 buildRecordingStartFailure(
@@ -642,6 +658,7 @@ class AudioRecordingService : Service() {
                 description = "",
             )
             val id = recordsDataSource.insertRecord(record)
+            sessions.attach(session.id, id)
             library.prepareRecording(id, recordFile.absolutePath)
             prefs.activeRecordId = -1
             prefs.recordedRecordId = id
@@ -661,6 +678,12 @@ class AudioRecordingService : Service() {
                 durationMills = 0L,
             )
 
+            if (sessions.current()?.phase == RecordingPhase.FINALIZING) {
+                if (prefs.recordedRecordId == id) prefs.recordedRecordId = -1
+                recordsDataSource.deleteRecordAndFileForever(id)
+                stopForegroundService()
+                return null
+            }
             // Set before starting, because a recorder can report its failure synchronously.
             isStartingRecording = true
             audioRecorder.startRecording(
@@ -670,7 +693,9 @@ class AudioRecordingService : Service() {
                 bitrate = bitrate,
                 maxRecordingDurationMills = prefs.maxRecordingDurationMills,
                 audioInput = audioInput,
+                sessionId = session.id,
             )
+            if (sessions.current()?.takeIf { it.id == session.id }?.phase == RecordingPhase.FINALIZING) audioRecorder.stopRecording()
             return id
         } catch (e: CantCreateFileException) {
             Timber.e(e, "Failed to start recording with name: $recordName")
@@ -747,12 +772,7 @@ class AudioRecordingService : Service() {
             getParcelableExtra(EXTRA_PROJECTION_DATA)
         }
 
-    /**
-     * Turns the consent result carried by [intent] into a live [MediaProjection].
-     *
-     * Failing here is not fatal: [handleStartRecording] sees a null projection and records the
-     * microphone instead, which is better than refusing to record at all.
-     */
+    /** Obtains the projection before opening any capture source; failure rejects this attempt. */
     private fun createMediaProjection(intent: Intent) {
         val data = intent.projectionDataExtra() ?: return
         val resultCode = intent.getIntExtra(EXTRA_PROJECTION_RESULT_CODE, Activity.RESULT_CANCELED)
@@ -781,7 +801,9 @@ class AudioRecordingService : Service() {
         val callback = object : MediaProjection.Callback() {
             override fun onStop() {
                 Timber.d("MediaProjection stopped by the system or the user")
-                if (audioRecorder.isRecording) audioRecorder.stopRecording()
+                // One projection spans all duration-limited parts; an old projection cannot
+                // stop a later recording that obtained a new consent token.
+                if (mediaProjection === projection) handleStopAction()
             }
         }
         projection.registerCallback(callback, mainHandler)
@@ -828,8 +850,16 @@ class AudioRecordingService : Service() {
         }
     }
 
+    private fun markFinalizing() {
+        sessions.current()?.let { sessions.phase(it.id, RecordingPhase.FINALIZING) }
+        _recordingState.value = _recordingState.value.copy(recordingState = RecordingState.FINALIZING)
+    }
+
     private fun handleStopAction() {
-        audioRecorder.stopRecording()
+        if (sessions.current() == null) return
+        sessions.requestStop()
+        markFinalizing()
+        if (::audioRecorder.isInitialized) audioRecorder.stopRecording()
     }
 
     fun pauseRecording() {
@@ -844,75 +874,32 @@ class AudioRecordingService : Service() {
         }
     }
 
-    fun stopRecording() {
-        audioRecorder.stopRecording()
-    }
+    fun stopRecording() = handleStopAction()
 
-    private suspend fun handleRecordingStopped(isNotMaxDurationHandling: Boolean = true) {
-        // - Read recorded file info
-        // - Update recorded file duration, size, format, bitrate, sample rate, channel count
-        // - Move updated to recycle if requested to delete the record, otherwise set it as active record
-        withContext(ioDispatcher) {
-            val recordedRecordId = prefs.recordedRecordId
-            prefs.recordedRecordId = -1
-            if (recordedRecordId >= 0) {
-                val record = recordsDataSource.getRecord(recordedRecordId)
-                if (record != null) {
-                    library.beginProcessing(record.id)
-                    val output = File(record.path)
-                    val info = AudioDecoder.readRecordInfo(output)
-                    output.writeTags(record.name, prefs.recordAuthorName)
-                    val recordUpdated = record.copy(
-                        durationMills = info.duration / 1000,
-                        format = info.format,
-                        size = info.size,
-                        sampleRate = info.sampleRate,
-                        channelCount = info.channelCount,
-                        bitrate = if (record.format.convertToRecordingFormat()?.hasBitrate == true) info.bitrate else 0,
-                        // Persist the full-session amplitude data captured during recording as
-                        // the initial waveform. Gives the UI an immediate waveform to display
-                        // while WaveformDecodeService runs in the background to produce the final version.
-                        amps = recordingFullDataBuffer.downsampleToIntArray(),
-                    )
-                    val success = recordsDataSource.updateRecord(recordUpdated)
-                    _recordingState.value = _recordingState.value.copy(
-                        recordingState = RecordingState.STOPPED,
-                    )
-                    if (success) {
-                        prefs.activeRecordId = recordedRecordId
-                        //Record saved successfully
-                        emitEvent(AudioRecordingServiceEvent.ShowInfoSnack(
-                            applicationContext.getString(R.string.msg_recording_saved_with_name, record.name)
-                        ))
-                        if (isNotMaxDurationHandling) {
-                            emitEvent(AudioRecordingServiceEvent.RecordingStopped(
-                                recordId = recordedRecordId,
-                                recordName = record.name,
-                            ))
-                            library.beginProcessing(recordUpdated.id)
-                            decodeRecord(
-                                recordId = recordUpdated.id,
-                                path = recordUpdated.path,
-                                durationMills = recordUpdated.durationMills,
-                            )
-                        }
-                    } else {
-                        //Failed to save record
-                        emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(
-                            applicationContext.getString(R.string.msg_save_recording_failed)
-                        ))
-                    }
-                } else {
-                   //Failed to save record
-                    emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(
-                        applicationContext.getString(R.string.msg_save_recording_failed)
-                    ))
-                }
-                if (isNotMaxDurationHandling) {
-                    resetRecordedRecordPartCounter()
-                    stopForegroundService()
-                }
+    private suspend fun handleRecordingStopped(isNotMaxDurationHandling: Boolean = true): Record? = withContext(ioDispatcher) {
+        val session = sessions.current() ?: return@withContext null
+        try {
+            val record = finalizer.finish(session.recordId, prefs.recordAuthorName, recordingFullDataBuffer.downsampleToIntArray())
+            if (record == null) {
+                emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(getString(R.string.msg_save_recording_failed)))
+                return@withContext null
             }
+            prefs.activeRecordId = record.id
+            _recordingState.value = _recordingState.value.copy(recordingState = RecordingState.STOPPED)
+            emitEvent(AudioRecordingServiceEvent.ShowInfoSnack(getString(R.string.msg_recording_saved_with_name, record.name)))
+            if (isNotMaxDurationHandling) {
+                emitEvent(AudioRecordingServiceEvent.RecordingStopped(record.id, record.name))
+                decodeRecord(record.id, record.path, record.durationMills)
+            }
+            record
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+        } catch (failure: Exception) {
+            Timber.e(failure, "Recording finalization failed; captured audio retained for recovery")
+            emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(getString(R.string.msg_save_recording_failed)))
+            null
+        } finally {
+            if (prefs.recordedRecordId == session.recordId) prefs.recordedRecordId = -1
+            if (isNotMaxDurationHandling) { resetRecordedRecordPartCounter(); stopForegroundService() }
         }
     }
 
@@ -929,7 +916,7 @@ class AudioRecordingService : Service() {
     private suspend fun recoverUnfinalizedRecord(recordId: Long): Boolean {
         return withContext(ioDispatcher) {
             val record = recordsDataSource.getRecord(recordId) ?: return@withContext false
-            val recovered = if (recordsDataSource.restoreBrokenRecord(recordId)) {
+            val recovered = if (recordsDataSource.restoreBrokenRecord(recordId, recordingFullDataBuffer.downsampleToIntArray())) {
                 recordsDataSource.getRecord(recordId)
             } else {
                 null
@@ -943,9 +930,6 @@ class AudioRecordingService : Service() {
             analyticsTracker.trackBrokenRecordRestoreSuccess(format = recovered.format)
             // Keep the waveform captured while recording, same as the normal stop path does -
             // it gives the UI something to draw until WaveformDecodeService replaces it.
-            recordsDataSource.updateRecord(
-                recovered.copy(amps = recordingFullDataBuffer.downsampleToIntArray())
-            )
             prefs.activeRecordId = recordId
             _recordingState.value = _recordingState.value.copy(
                 recordingState = RecordingState.STOPPED,
@@ -968,29 +952,26 @@ class AudioRecordingService : Service() {
     }
 
     private fun stopForegroundService() {
-        isStartingRecording = false
-        releaseMediaProjection()
-        recordingAmplitudes.clear()
-        totalRecordingSampleCount = 0
-        recordingFullDataBuffer.reset()
-        _recordingState.value = RecordingServiceState()
-        stopNotificationUpdates()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        val ending = sessions.current()
+        fun cleanup() {
+            isStartingRecording = false
+            releaseMediaProjection()
+            recordingAmplitudes.clear()
+            totalRecordingSampleCount = 0
+            recordingFullDataBuffer.reset()
+            _recordingState.value = RecordingServiceState()
+            stopNotificationUpdates()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+        // A new Start cannot enter between releasing ownership and stopping this service.
+        if (ending != null) sessions.finish(ending.id, ::cleanup) else cleanup()
     }
 
     private fun decodeRecord(recordId: Long, path: String, durationMills: Long) {
-        try {
-        WaveformDecodeService.request(
-            applicationContext,
-            recordId,
-            path,
-            durationMills
-        )
-        } catch (error: Exception) {
-            library.endProcessing(recordId)
+        if (!WaveformDecodeService.request(applicationContext, recordId, path, durationMills)) {
             com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
-            Timber.w(error, "Waveform decoding deferred")
+            Timber.w("Waveform decoding deferred")
         }
     }
 
@@ -1094,14 +1075,18 @@ class AudioRecordingService : Service() {
         return "${baseName}_$partCounter"
     }
 
+    private suspend fun startNextPart(name: String): Long? {
+        val previous = sessions.current() ?: return null
+        val session = sessions.nextPart(previous.id) ?: run { stopForegroundService(); return null }
+        _recordingState.value = _recordingState.value.copy(recordingState = RecordingState.STARTING)
+        return handleStartRecording(name, session)
+    }
+
     private suspend fun handleMaxDurationReachedInternal() {
         // Save the current recording first
-        handleRecordingStopped(isNotMaxDurationHandling = false)
+        val activeRecord = handleRecordingStopped(isNotMaxDurationHandling = false)
 
         val partCounter = prefs.recordedRecordPartCounter
-        val activeRecord = withContext(ioDispatcher) {
-            recordsDataSource.getActiveRecord()
-        }
 
         activeRecord?.let {
             val baseName = prefs.recordedRecordBaseName
@@ -1124,7 +1109,7 @@ class AudioRecordingService : Service() {
 
                 // Get record part name for the next part and start recording
                 val recordName = getPartName(baseName, incrementedPart)
-                val recordId = handleStartRecording(recordName)
+                val recordId = startNextPart(recordName)
                 recordId?.let {
                     emitEvent(
                         AudioRecordingServiceEvent.NewRecordingPartStarted(
@@ -1134,7 +1119,7 @@ class AudioRecordingService : Service() {
                 }
             } else {
                 //In case if there something wrong with base record name, just start normal recording.
-                handleStartRecording(prefs.settingNamingFormat.getNewRecordName(prefs))
+                startNextPart(prefs.settingNamingFormat.getNewRecordName(prefs))
             }
         } ?: run {
             // Failed to get active record after max duration was reached.
@@ -1145,35 +1130,6 @@ class AudioRecordingService : Service() {
             ))
             resetRecordedRecordPartCounter()
             stopForegroundService()
-        }
-    }
-
-    private fun convertSpaceBytesToTimeInSeconds(
-        spaceBytes: Long,
-        recordingFormat: RecordingFormat,
-        sampleRate: Int,
-        bitrate: Int,
-        channels: Int
-    ): Long {
-        return when (recordingFormat) {
-            RecordingFormat.M4a,
-            RecordingFormat.ThreeGp -> {
-                // For compressed formats, use bitrate
-                if (bitrate > 0) {
-                    (spaceBytes * 8) / bitrate
-                } else {
-                    Long.MAX_VALUE
-                }
-            }
-            RecordingFormat.Wav -> {
-                // For WAV: bytes per second = sampleRate * channels * 2 (16-bit)
-                val bytesPerSecond = sampleRate * channels * 2
-                if (bytesPerSecond > 0) {
-                    spaceBytes / bytesPerSecond
-                } else {
-                    Long.MAX_VALUE
-                }
-            }
         }
     }
 
@@ -1209,7 +1165,9 @@ data class RecordingServiceState(
 ) {
 
     fun isRecording(): Boolean {
-        return this.recordingState == RecordingState.STARTED
+        return this.recordingState == RecordingState.STARTING
+                || this.recordingState == RecordingState.FINALIZING
+                || this.recordingState == RecordingState.STARTED
                 || this.recordingState == RecordingState.PROGRESS
                 || this.recordingState == RecordingState.RESUMED
                 || this.recordingState == RecordingState.PAUSED
@@ -1262,6 +1220,8 @@ data class RecordingServiceState(
 
 enum class RecordingState {
     IDLE,
+    STARTING,
+    FINALIZING,
     STARTED,
     PROGRESS,
     PAUSED,

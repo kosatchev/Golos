@@ -1,6 +1,5 @@
 package com.dimowner.audiorecorder.v2.library
 
-import androidx.core.net.toUri
 import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.content.Context
@@ -21,14 +20,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
+import java.io.Closeable
+import com.dimowner.audiorecorder.v2.audio.BrokenRecordRestorer
+import com.dimowner.audiorecorder.v2.data.model.RecordedAudioMetadata
+import com.dimowner.audiorecorder.v2.data.room.Converters
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.security.MessageDigest
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFiles
-import com.dimowner.audiorecorder.v2.transcription.TranscriptFileConflict
-import com.dimowner.audiorecorder.v2.transcription.TranscriptFileSaveResult
 import com.dimowner.audiorecorder.v2.data.RecordFailure
 import com.dimowner.audiorecorder.v2.data.RecordOperationRejected
 import com.dimowner.audiorecorder.v2.data.export.ExportSnapshot
@@ -36,7 +35,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import com.dimowner.audiorecorder.v2.editing.AudioEditAction
 import com.dimowner.audiorecorder.v2.editing.LibraryEdits
-import com.dimowner.audiorecorder.v2.editing.ORIGINALS_DIRECTORY
 
 class LibraryFolderNotEmpty : IOException()
 class LibraryFolderInUse : IOException()
@@ -54,9 +52,10 @@ class LibraryRepository @Inject constructor(
     private val transcriptFiles = TranscriptFiles(context, database)
     private val edits = LibraryEdits(context, database, storage)
     private val mutex = Mutex()
-    private val processing = ConcurrentHashMap.newKeySet<Long>()
+    private val processing = ProcessingRecords()
+    private val converters = Converters()
     private val files = AudioStorage(context, storage)
-    private val scanner = LibraryScanner(database, storage, transcriptFiles, edits::pendingPaths, processing)
+    private val scanner = LibraryScanner(database, storage, transcriptFiles, edits::pendingPaths, processing.ids)
     private val transfers = LibraryTransfers(database, storage, files, transcriptFiles, ::publish, ::errorMessage)
     private val documents = LibraryDocuments(context, database, recorderPrefs, storage, transcriptFiles, mutex, ::publish)
     private val _snapshot = MutableStateFlow(LibrarySnapshot(
@@ -71,8 +70,7 @@ class LibraryRepository @Inject constructor(
     val pendingOnly = pending.asStateFlow()
     val hasRoots: Boolean get() = preferences.getStringSet("roots", emptySet()).orEmpty().isNotEmpty()
 
-    fun beginProcessing(id: Long) { processing.add(id) }
-    fun endProcessing(id: Long) { processing.remove(id) }
+    fun processing(id: Long): Closeable = processing.acquire(id)
 
     suspend fun selectRoot(tree: String) = mutex.withLock {
         val folder = storage.rootDocument(tree)
@@ -140,7 +138,7 @@ class LibraryRepository @Inject constructor(
                 isBookmarked = false, isWaveformProcessed = false, isMovedToRecycle = false, amps = intArrayOf()))
             if (destination.externalMode && destination.rootUri.isNotEmpty()) {
                 dao.save(LibraryEntry(recordId = id, rootUri = destination.rootUri, folderUri = "",
-                    folderPath = IMPORT_DIRECTORY, sourcePath = file.absolutePath, targetName = file.name))
+                    folderPath = IMPORT_DIRECTORY, sourcePath = file.absolutePath, targetName = transferName(file.name)))
             }
         }
         onRegistered()
@@ -155,7 +153,7 @@ class LibraryRepository @Inject constructor(
         cancellation: com.dimowner.audiorecorder.v2.editing.EditCancellation = com.dimowner.audiorecorder.v2.editing.EditCancellation(),
         onCommit: () -> Unit = {}, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, output: com.dimowner.audiorecorder.v2.editing.AudioEditOutput = com.dimowner.audiorecorder.v2.editing.AudioEditOutput.AUTO): List<Long> = mutex.withLock {
         require(id != recorderPrefs.recordedRecordId)
-        processing.add(id)
+        val lease = processing.acquire(id)
         _snapshot.update { it.copy(busy = true) }
         try {
             val coroutine = currentCoroutineContext()
@@ -163,7 +161,7 @@ class LibraryRepository @Inject constructor(
                 coroutine.ensureActive(); cancellation.check()
             }
         } finally {
-            processing.remove(id)
+            lease.close()
             _snapshot.update { it.copy(busy = false) }
             publish()
         }
@@ -275,7 +273,7 @@ class LibraryRepository @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 val record = records.getRecordById(entry.recordId) ?: continue
                 if (record.isMovedToRecycle || record.duration <= 0 || entry.recordId == recorderPrefs.recordedRecordId ||
-                    entry.recordId in processing) continue
+                    entry.recordId in processing.ids) continue
                 if (entry.state != LibraryEntry.READY || entry.sourcePath.isNotEmpty()) transfer(entry)
             }
             val roots = (preferences.getStringSet("roots", emptySet()).orEmpty() + dao.all().map { it.rootUri }).sortedBy { if (it == _snapshot.value.rootUri) "" else it }
@@ -363,7 +361,7 @@ class LibraryRepository @Inject constructor(
         val transfers = ids.distinct().mapNotNull { id ->
             val record = requireNotNull(records.getRecordById(id))
             require(!record.isMovedToRecycle && record.duration > 0 &&
-                id != recorderPrefs.recordedRecordId && id !in processing)
+                id != recorderPrefs.recordedRecordId && id !in processing.ids)
             val existing = dao.get(id)
             require(existing == null || (existing.state == LibraryEntry.READY && existing.sourcePath.isEmpty()) ||
                 (existing.state == LibraryEntry.WAITING && existing.documentUri.isEmpty()))
@@ -379,52 +377,21 @@ class LibraryRepository @Inject constructor(
     suspend fun renameRecord(id: Long, newName: String): Boolean = mutex.withLock {
         if (!SafStorage.validName(newName)) throw RecordOperationRejected(RecordFailure.INVALID_NAME)
         if (id == recorderPrefs.recordedRecordId) throw RecordOperationRejected(RecordFailure.BUSY)
-        val entry = dao.get(id)
-        if (!(entry == null || entry.sourcePath.isEmpty() || entry.state == LibraryEntry.WAITING)) throw RecordOperationRejected(RecordFailure.BUSY)
-        val record = records.getRecordById(id) ?: return@withLock false
-        if (record.name == newName) return@withLock true
-        val extension = record.format
-        val oldAudioName = if (isDocumentPath(record.path)) storage.stat(record.path).name else File(record.path).name
-        val textRename = transcriptFiles.renameBeforeAudio(id, newName)
-        var renamed: String? = null
-        try {
-            renamed = if (isDocumentPath(record.path)) {
-                if (storage.children(requireNotNull(entry).folderUri).any { it.name == "$newName.$extension" && it.uri != record.path }) throw RecordOperationRejected(RecordFailure.NAME_CONFLICT)
-                storage.rename(record.path, "$newName.$extension")
-            } else {
-                val old = File(record.path)
-                val target = File(old.parentFile, "$newName.${old.extension}")
-                if (target.exists()) throw RecordOperationRejected(RecordFailure.NAME_CONFLICT)
-                check(old.renameTo(target))
-                target.absolutePath
-            }
-            val destination = requireNotNull(renamed)
-            database.runInTransaction {
-                check(records.updateLocationAndName(id, destination, newName) == 1)
-                if (entry != null) dao.save(if (entry.state == LibraryEntry.READY) entry.copy(documentUri = destination) else entry.copy(sourcePath = destination))
-            }
-        } catch (error: Exception) {
-            if (renamed != null) try {
-                val restored = if (isDocumentPath(renamed)) storage.rename(renamed, oldAudioName) else {
-                    check(File(renamed).renameTo(File(record.path))); record.path
-                }
-                records.updateLocationAndName(id, restored, record.name)
-            } catch (rollback: Exception) { Timber.e(rollback, "Audio rename rollback failed") }
-            try { transcriptFiles.rollbackRename(id, textRename) } catch (rollback: Exception) { Timber.e(rollback, "TXT rename rollback failed") }
-            throw error
-        }
+        val renamed = edits.rename(id, newName)
         publish()
-        true
+        renamed
     }
 
     suspend fun deleteRecord(id: Long): Boolean = mutex.withLock {
         val record = records.getRecordById(id) ?: return@withLock false
         val entry = dao.get(id)
-        val reserved = if (entry != null && entry.state != LibraryEntry.READY && entry.documentUri.isEmpty()) {
+        val reserved = if (entry != null && entry.state != LibraryEntry.READY && entry.documentUri.isEmpty() &&
+            entry.folderUri.isNotEmpty() && TransferNames.reserved(entry.targetName)) {
             storage.children(entry.folderUri).firstOrNull { it.name == entry.targetName }?.uri.orEmpty()
         } else ""
+        val ownedTarget = entry?.takeIf { it.state == LibraryEntry.READY || TransferNames.reserved(it.targetName) }?.documentUri.orEmpty()
         val deleted = edits.deleteRecord(id) removeFiles@ {
-            for (path in setOf(entry?.documentUri.orEmpty(), reserved, record.path, entry?.sourcePath.orEmpty()).filter { it.isNotEmpty() }) {
+            for (path in setOf(ownedTarget, reserved, record.path, entry?.sourcePath.orEmpty()).filter { it.isNotEmpty() }) {
                 if (exists(path) && !deleteFile(path)) return@removeFiles false
             }
             transcriptFiles.delete(id)
@@ -434,22 +401,40 @@ class LibraryRepository @Inject constructor(
         deleted
     }
 
-    private fun storageName(path: String, name: String, extension: String): String =
-        if (isDocumentPath(path)) "$name.$extension" else File(path).name
-
     suspend fun recoverEdits() = mutex.withLock { edits.recover(); publish() }
 
-    /** Prevent a stale ViewModel copy from overwriting a location committed by a transfer. */
-    suspend fun updateRecord(record: RecordEntity): Boolean {
-        // Completing a new recording must not wait for an unrelated library scan/copy.
-        val before = records.getRecordById(record.id) ?: return false
-        if (before.duration == 0L || record.id == recorderPrefs.recordedRecordId || record.id in processing) {
-            return records.updateRecord(record.copy(path = before.path, name = before.name)) == 1
-        }
-        return mutex.withLock {
-            val current = records.getRecordById(record.id) ?: return@withLock false
-            records.updateRecord(record.copy(path = current.path, name = current.name)) == 1
-        }
+    suspend fun restoreBrokenRecord(id: Long, restorer: BrokenRecordRestorer,
+        amplitudes: IntArray?): Boolean = mutex.withLock {
+        LibraryRecovery(records, restorer).restore(id, amplitudes)
+    }
+
+    suspend fun setFlag(id: Long, flagged: Boolean): Boolean = mutex.withLock {
+        records.setFlag(id, flagged) == 1
+    }
+
+    suspend fun cacheDescription(id: Long, expectedPath: String, description: String): Boolean = mutex.withLock {
+        records.cacheDescription(id, expectedPath, description) == 1
+    }
+
+    /** A completed capture may bypass an unrelated scan; its SQL update touches audio fields only. */
+    fun finishRecording(id: Long, expectedPath: String,
+        audio: RecordedAudioMetadata, amps: IntArray): Boolean =
+        records.finishRecording(id, expectedPath, audio.duration, audio.format, audio.size,
+            audio.sampleRate, audio.channelCount, audio.bitrate, converters.fromIntArray(amps)) == 1
+
+    suspend fun prepareWaveform(id: Long): WaveformSource? = mutex.withLock {
+        val record = records.getRecordById(id) ?: return@withLock null
+        if (record.duration <= 0 || id == recorderPrefs.recordedRecordId) return@withLock null
+        val audio = _snapshot.value.playbackLocation(record.path)
+        WaveformSource(id, record.path, audio, record.duration, record.size, storage.digest(audio))
+    }
+
+    suspend fun saveWaveform(source: WaveformSource, amps: IntArray): Boolean = mutex.withLock {
+        val record = records.getRecordById(source.recordId) ?: return@withLock false
+        if (record.path != source.path || record.duration != source.duration || record.size != source.size ||
+            storage.digest(_snapshot.value.playbackLocation(record.path)) != source.sha256) return@withLock false
+        records.saveWaveform(source.recordId, source.path, source.duration, source.size,
+            converters.fromIntArray(amps)) == 1
     }
 
     private fun exists(path: String) = files.exists(AudioLocation.parse(path))
@@ -478,8 +463,7 @@ class LibraryRepository @Inject constructor(
     companion object { const val IMPORT_DIRECTORY = "Импорт" }
 
     private fun transferName(name: String): String {
-        val file = File(name)
-        return "${file.nameWithoutExtension.take(120)} (${UUID.randomUUID().toString().take(8)}).${file.extension}"
+        return TransferNames.create(name)
     }
 
 

@@ -18,17 +18,13 @@ package com.dimowner.audiorecorder.v2.data
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.dimowner.audiorecorder.AppConstantsV2.RECORD_DESCRIPTION_MAX_LENGTH
-import com.dimowner.audiorecorder.audio.AudioDecoder
 import com.dimowner.audiorecorder.v2.app.records.models.RecordsFilter
 import com.dimowner.audiorecorder.v2.app.records.models.RecordsFilterOptions
-import com.dimowner.audiorecorder.v2.audio.AacFrameIndex
 import com.dimowner.audiorecorder.v2.audio.BrokenRecordRestorer
-import com.dimowner.audiorecorder.v2.audio.writeCommentTag
 import com.dimowner.audiorecorder.v2.data.extensions.toRecordsSortColumnName
 import com.dimowner.audiorecorder.v2.data.extensions.toSqlSortOrder
 import com.dimowner.audiorecorder.v2.data.model.Record
 import com.dimowner.audiorecorder.v2.data.model.SortOrder
-import com.dimowner.audiorecorder.v2.data.model.convertToRecordingFormat
 import com.dimowner.audiorecorder.v2.data.room.RecordDao
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
 import timber.log.Timber
@@ -177,13 +173,12 @@ class RecordsDataSourceImpl @Inject internal constructor(
         return recordDao.insertRecord(record.toRecordEntity())
     }
 
-    override suspend fun updateRecord(record: Record): Boolean {
-        return library.updateRecord(record.toRecordEntity())
-    }
-
-    override suspend fun updateRecords(records: List<Record>): Int {
-        return records.count { library.updateRecord(it.toRecordEntity()) }
-    }
+    override suspend fun setFlag(id: Long, flagged: Boolean) = library.setFlag(id, flagged)
+    override suspend fun cacheDescription(id: Long, expectedPath: String, description: String) =
+        library.cacheDescription(id, expectedPath, description)
+    override suspend fun finishRecording(id: Long, expectedPath: String,
+        metadata: com.dimowner.audiorecorder.v2.data.model.RecordedAudioMetadata, amps: IntArray) =
+        library.finishRecording(id, expectedPath, metadata, amps)
 
     override suspend fun renameRecord(record: Record, newName: String): Boolean = library.renameRecord(record.id, newName)
 
@@ -241,54 +236,11 @@ class RecordsDataSourceImpl @Inject internal constructor(
         }
     }
 
-    override suspend fun restoreBrokenRecord(recordId: Long): Boolean {
-        return try {
-            val record = recordDao.getRecordById(recordId)?.toRecord() ?: return false
-            val file = File(record.path)
-            if (!file.exists() || file.length() == 0L) {
-                Timber.e("Cannot restore broken record: file does not exist or is empty: ${record.path}")
-                return false
-            }
-
-            // Attempt to restore the file
-            val restoreResult = brokenRecordRestorer.restoreFile(
-                filePath = record.path,
-                sampleRate = record.sampleRate,
-                channelCount = record.channelCount,
-            )
-
-            when (restoreResult) {
-                is BrokenRecordRestorer.RestoreResult.Success,
-                is BrokenRecordRestorer.RestoreResult.AlreadyReadable -> {
-                    // File is now readable — read its metadata
-                    val info = AudioDecoder.readRecordInfo(file)
-                    val updatedRecord = record.copy(
-                        durationMills = if (info.duration >= 0) info.duration / 1000 else 0,
-                        format = info.format,
-                        size = info.size,
-                        sampleRate = if (info.sampleRate > 0) info.sampleRate else record.sampleRate,
-                        channelCount = if (info.channelCount > 0) info.channelCount else record.channelCount,
-                        bitrate = when {
-                            info.format.convertToRecordingFormat()?.hasBitrate != true -> 0
-                            info.bitrate > 0 -> info.bitrate
-                            else -> record.bitrate
-                        },
-                    )
-                    val success = recordDao.updateRecord(updatedRecord.toRecordEntity()) == 1
-                    if (success) {
-                        Timber.d("Broken record restored successfully: id=$recordId, duration=${updatedRecord.durationMills}ms")
-                    }
-                    success
-                }
-                is BrokenRecordRestorer.RestoreResult.Failed -> {
-                    Timber.e("Failed to restore broken record: id=$recordId, error=${restoreResult.error}")
-                    false
-                }
-            }
-        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to restore broken record: id=$recordId")
-            false
-        }
+    override suspend fun restoreBrokenRecord(recordId: Long, amplitudes: IntArray?): Boolean = try {
+        library.restoreBrokenRecord(recordId, brokenRecordRestorer, amplitudes)
+    } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+    } catch (failure: Exception) {
+        Timber.e(failure, "Failed to restore broken record: id=$recordId")
+        false
     }
 }

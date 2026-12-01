@@ -352,6 +352,21 @@ class MediaRecorderBaseStopTest {
         advanceUntilIdle()
     }
 
+    @Test
+    fun `a delayed stop retains its original session after a new recording starts`() = runTest {
+        every { anyConstructed<MediaRecorder>().stop() } returns Unit
+        val recorder = TestRecorder(ApplicationProvider.getApplicationContext(), this, StandardTestDispatcher(testScheduler))
+        val events = collectEvents(recorder)
+        assertTrue(recorder.startRecording(outputFile, 1, 44100, 128000, 0, AudioInput.Mic(MediaRecorder.AudioSource.MIC), 11))
+        assertTrue(recorder.stopRecording())
+        assertTrue(recorder.startRecording(outputFile, 1, 44100, 128000, 0, AudioInput.Mic(MediaRecorder.AudioSource.MIC), 22))
+        advanceUntilIdle()
+        val stopped = events.filterIsInstance<RecorderEvent.Session>().filter { it.event == RecorderEvent.OnStopRecording }
+        assertEquals(listOf(11L), stopped.map { it.id })
+        recorder.stopRecording()
+        advanceUntilIdle()
+    }
+
     private fun startRecording(recorder: RecorderV2): Boolean = recorder.startRecording(
         outputFile = outputFile,
         channelCount = 1,

@@ -52,6 +52,7 @@ class M4aRecorderV2 @Inject constructor(
         val bitrate: Int,
         val maxRecordingDurationMills: Int,
         val audioInput: AudioInput,
+        val sessionId: Long,
     )
 
     @Volatile private var active: RecorderV2? = null
@@ -66,7 +67,7 @@ class M4aRecorderV2 @Inject constructor(
         // right before a start could, since the children emit through their own coroutines.
         relay(codecRecorder)
         relay(mediaRecorder)
-        codecRecorder.startFailureListener = { reason -> onAsyncStartFailure(reason) }
+        codecRecorder.startFailureListener = { session, reason -> onAsyncStartFailure(session, reason) }
     }
 
     private fun relay(recorder: RecorderV2) {
@@ -84,15 +85,16 @@ class M4aRecorderV2 @Inject constructor(
         bitrate: Int,
         maxRecordingDurationMills: Int,
         audioInput: AudioInput,
+        sessionId: Long,
     ): Boolean {
         val params = StartParams(
-            outputFile, channelCount, sampleRate, bitrate, maxRecordingDurationMills, audioInput
+            outputFile, channelCount, sampleRate, bitrate, maxRecordingDurationMills, audioInput, sessionId
         )
         lastParams = params
         active = codecRecorder
         return when (
             val result = codecRecorder.startRecordingInternal(
-                outputFile, channelCount, sampleRate, bitrate, maxRecordingDurationMills, audioInput
+                outputFile, channelCount, sampleRate, bitrate, maxRecordingDurationMills, audioInput, sessionId
             )
         ) {
             is AacCodecRecorderV2.StartResult.Started -> {
@@ -134,6 +136,7 @@ class M4aRecorderV2 @Inject constructor(
             params.bitrate,
             params.maxRecordingDurationMills,
             params.audioInput,
+            params.sessionId,
         )
     }
 
@@ -158,12 +161,12 @@ class M4aRecorderV2 @Inject constructor(
      * A codec pipeline that started but produced nothing. No events reached the service, so the
      * same record can still be recorded by MediaRecorder.
      */
-    private fun onAsyncStartFailure(reason: String) {
+    private fun onAsyncStartFailure(sessionId: Long, reason: String) {
         val params = lastParams ?: return
-        if (active !== codecRecorder) return
+        if (active !== codecRecorder || params.sessionId != sessionId) return
         coroutineScope.launch {
             Timber.w("MediaCodec pipeline produced no audio ($reason), falling back to MediaRecorder")
-            startWithMediaRecorder(params)
+            if (lastParams === params && active === codecRecorder) startWithMediaRecorder(params)
         }
     }
 
@@ -182,8 +185,9 @@ class M4aRecorderV2 @Inject constructor(
         get() = active?.isPaused ?: false
 
     private fun emitEvent(event: RecorderEvent) {
+        val tagged = event.forSession(lastParams?.sessionId ?: 0)
         coroutineScope.launch {
-            _event.emit(event)
+            _event.emit(tagged)
         }
     }
 }

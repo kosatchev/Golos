@@ -51,7 +51,6 @@ class RecordOperations @Inject constructor(private val records: RecordsDataSourc
             val source = File(record.path)
             val target = File(source.parentFile, "$name.${source.extension}")
             if (target != source && target.exists()) throw RecordOperationRejected(RecordFailure.NAME_CONFLICT)
-            if (source.nameWithoutExtension == name) return@perform records.updateRecord(record.copy(name = name))
         }
         records.renameRecord(record, name)
     }

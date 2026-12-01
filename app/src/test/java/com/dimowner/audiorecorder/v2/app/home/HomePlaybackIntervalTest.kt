@@ -126,7 +126,7 @@ class HomePlaybackIntervalTest {
     }
     @Test fun theFileFlagTogglesIndependentlyOfTemporalBookmarksAndPlaybackBounds() = runTest(dispatcher) {
         coEvery { records.getRecord(any()) } answers { current }
-        coEvery { records.updateRecord(any()) } coAnswers { current = firstArg(); true }
+        coEvery { records.setFlag(any(), any()) } coAnswers { current = current.copy(isBookmarked = secondArg()); true }
         vm.setPlaybackMarker(1000, true)
         val bounds = vm.state.value.playbackInterval
         vm.onAction(HomeScreenAction.ToggleFileFlag)

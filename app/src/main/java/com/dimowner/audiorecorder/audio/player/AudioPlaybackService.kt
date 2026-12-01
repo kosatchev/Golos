@@ -78,6 +78,7 @@ class AudioPlaybackService : Service() {
     private var currentFilePath: String? = null
     private var currentFileName: String? = null
     private var currentDuration: Long = 0L
+    private var playerCallback: PlayerContractNew.PlayerCallback? = null
 
     inner class ServiceBinder : Binder() {
         fun getService(): AudioPlaybackService = this@AudioPlaybackService
@@ -116,6 +117,8 @@ class AudioPlaybackService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopNotificationUpdates()
+        playerCallback?.let(audioPlayer::removePlayerCallback)
+        playerCallback = null
         if (audioPlayer.isPlaying() || audioPlayer.isPaused()) {
             audioPlayer.stop()
         }
@@ -142,7 +145,8 @@ class AudioPlaybackService : Service() {
     }
 
     private fun setupPlayerCallbacks() {
-        audioPlayer.addPlayerCallback(object : PlayerContractNew.PlayerCallback {
+        if (playerCallback != null) return
+        val callback = object : PlayerContractNew.PlayerCallback {
             override fun onStartPlay() {
                 _playbackState.value = _playbackState.value.copy(
                     isPlaying = true,
@@ -196,7 +200,9 @@ class AudioPlaybackService : Service() {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
-        })
+        }
+        playerCallback = callback
+        audioPlayer.addPlayerCallback(callback)
     }
 
     fun play(filePath: String, fileName: String, duration: Long) {
@@ -265,6 +271,7 @@ class AudioPlaybackService : Service() {
     }
 
     private fun startNotificationUpdates() {
+        stopNotificationUpdates()
         notificationHandler.postDelayed(object : Runnable {
             override fun run() {
                 if (audioPlayer.isPlaying()) {

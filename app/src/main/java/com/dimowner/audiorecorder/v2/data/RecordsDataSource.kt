@@ -19,6 +19,7 @@ package com.dimowner.audiorecorder.v2.data
 import com.dimowner.audiorecorder.v2.app.records.models.RecordsFilter
 import com.dimowner.audiorecorder.v2.app.records.models.RecordsFilterOptions
 import com.dimowner.audiorecorder.v2.data.model.Record
+import com.dimowner.audiorecorder.v2.data.model.RecordedAudioMetadata
 import com.dimowner.audiorecorder.v2.data.model.SortOrder
 
 interface RecordsDataSource {
@@ -54,9 +55,9 @@ interface RecordsDataSource {
 
     suspend fun insertRecord(record: Record): Long
 
-    suspend fun updateRecord(record: Record): Boolean
-
-    suspend fun updateRecords(records: List<Record>): Int
+    suspend fun setFlag(id: Long, flagged: Boolean): Boolean
+    suspend fun cacheDescription(id: Long, expectedPath: String, description: String): Boolean
+    suspend fun finishRecording(id: Long, expectedPath: String, metadata: RecordedAudioMetadata, amps: IntArray): Boolean
 
     suspend fun renameRecord(record: Record, newName: String): Boolean
 
@@ -106,5 +107,5 @@ interface RecordsDataSource {
      *
      * @return true if restoration was successful
      */
-    suspend fun restoreBrokenRecord(recordId: Long): Boolean
+    suspend fun restoreBrokenRecord(recordId: Long, amplitudes: IntArray? = null): Boolean
 }

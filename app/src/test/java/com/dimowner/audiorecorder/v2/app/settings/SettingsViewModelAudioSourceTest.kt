@@ -185,4 +185,12 @@ class SettingsViewModelAudioSourceTest {
         assertEquals(RecordingFormat.Wav, prefs.settingRecordingFormat)
         assertEquals(AudioSource.SYSTEM_AUDIO, prefs.settingAudioSource)
     }
+
+    @Test
+    fun `reset shows the same microphone source that was persisted`() {
+        val viewModel = createViewModel(audioSource = AudioSource.SYSTEM_AUDIO)
+        viewModel.resetRecordingSettings()
+        assertEquals(DefaultValues.DefaultAudioSource, prefs.settingAudioSource)
+        assertEquals(prefs.settingAudioSource, viewModel.state.value.selectedAudioSource)
+    }
 }

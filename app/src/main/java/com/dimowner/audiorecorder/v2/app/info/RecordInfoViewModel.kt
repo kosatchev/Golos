@@ -121,7 +121,7 @@ class RecordInfoViewModel @Inject constructor(
                     val fileDesc = if (filePath.startsWith("content://")) "" else File(filePath).readDescription()
                     if (fileDesc.isNotBlank() && dbRecord != null) {
                         try {
-                            recordsDataSource.updateRecord(dbRecord.copy(description = fileDesc))
+                            recordsDataSource.cacheDescription(recordId, filePath, fileDesc)
                         } catch (e: Exception) {
                             Timber.e(e, "Failed to cache file description in DB")
                         }

@@ -27,6 +27,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 
 @SuppressWarnings("TooManyFunctions")
 @Dao
+@androidx.room.TypeConverters(Converters::class)
 interface RecordDao {
     @Query("SELECT id FROM records WHERE path = :path AND isMovedToRecycle = 0 LIMIT 1")
     fun getIdByPath(path: String): Long?
@@ -36,6 +37,19 @@ interface RecordDao {
 
     @Query("UPDATE records SET path = :path, name = :name WHERE id = :id")
     fun updateLocationAndName(id: Long, path: String, name: String): Int
+
+    @Query("UPDATE records SET isBookmarked = :flagged WHERE id = :id")
+    fun setFlag(id: Long, flagged: Boolean): Int
+
+    @Query("UPDATE records SET description = :description WHERE id = :id AND path = :path AND description = ''")
+    fun cacheDescription(id: Long, path: String, description: String): Int
+
+    @Query("UPDATE records SET duration = :duration, format = :format, size = :size, sampleRate = :sampleRate, channelCount = :channels, bitrate = :bitrate, amps = :amps WHERE id = :id AND path = :path AND duration = 0")
+    fun finishRecording(id: Long, path: String, duration: Long, format: String, size: Long,
+        sampleRate: Int, channels: Int, bitrate: Int, amps: String): Int
+
+    @Query("UPDATE records SET amps = :amps, isWaveformProcessed = 1 WHERE id = :id AND path = :path AND duration = :duration AND size = :size")
+    fun saveWaveform(id: Long, path: String, duration: Long, size: Long, amps: String): Int
 
     @Query("SELECT * FROM records WHERE id = :recordId")
     fun getRecordById(recordId: Long): RecordEntity?

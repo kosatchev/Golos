@@ -178,10 +178,12 @@ class AacCodecRecorderV2 @Inject constructor(
      * [STARTUP_TIMEOUT_MS]). No recorder event is emitted in that case, so the owner can still
      * switch backends without the service ever having seen this recording begin.
      */
-    @Volatile var startFailureListener: ((String) -> Unit)? = null
+    @Volatile var startFailureListener: ((Long, String) -> Unit)? = null
 
     private val _event = MutableSharedFlow<RecorderEvent>()
     override fun subscribeRecorderEvents(): Flow<RecorderEvent> = _event
+
+    @Volatile private var eventSessionId = 0L
 
     override fun startRecording(
         outputFile: File,
@@ -190,15 +192,16 @@ class AacCodecRecorderV2 @Inject constructor(
         bitrate: Int,
         maxRecordingDurationMills: Int,
         audioInput: AudioInput,
+        sessionId: Long,
     ): Boolean {
         return when (
             val result = startRecordingInternal(
-                outputFile, channelCount, sampleRate, bitrate, maxRecordingDurationMills, audioInput
+                outputFile, channelCount, sampleRate, bitrate, maxRecordingDurationMills, audioInput, sessionId
             )
         ) {
             is StartResult.Started -> true
             is StartResult.Rejected -> {
-                emitEvent(RecorderEvent.OnError(result.exception))
+                emitEvent(RecorderEvent.OnError(result.exception), sessionId)
                 false
             }
             // Deliberately silent: an error event here would make the service delete the record.
@@ -214,6 +217,7 @@ class AacCodecRecorderV2 @Inject constructor(
         bitrate: Int,
         maxRecordingDurationMills: Int,
         audioInput: AudioInput,
+        sessionId: Long = 0,
     ): StartResult {
         Timber.d(
             "Start AAC codec recording outputFile: ${outputFile.absolutePath} channelCount:" +
@@ -228,6 +232,7 @@ class AacCodecRecorderV2 @Inject constructor(
             return StartResult.Rejected(InvalidOutputFile())
         }
 
+        eventSessionId = sessionId
         amplitudesBuffer.clear()
         lastNonZeroAmplitude = 0
         lastEmittedDurationMills = -1L
@@ -323,7 +328,7 @@ class AacCodecRecorderV2 @Inject constructor(
         // OnStartRecording is emitted from the loop, once a frame has actually been muxed.
         scheduleRecordingTimeUpdateBuffered()
         recordingJob = coroutineScope.launch(Dispatchers.IO) {
-            runRecordingLoop(outputFile, readChunkSize, frameSize)
+            runRecordingLoop(outputFile, readChunkSize, frameSize, sessionId)
         }
         return StartResult.Started
     }
@@ -395,8 +400,8 @@ class AacCodecRecorderV2 @Inject constructor(
     // -------------------------------------------------------------------------
 
     @Suppress("LongMethod", "NestedBlockDepth", "ComplexMethod")
-    private fun CoroutineScope.runRecordingLoop(outputFile: File, readChunkSize: Int, frameSize: Int) {
-        val session = MuxSession(outputFile)
+    private fun CoroutineScope.runRecordingLoop(outputFile: File, readChunkSize: Int, frameSize: Int, sessionId: Long) {
+        val session = MuxSession(outputFile, sessionId)
         val pcm = ByteArray(readChunkSize)
         val recorder = audioRecord
         val encoder = codec
@@ -443,7 +448,7 @@ class AacCodecRecorderV2 @Inject constructor(
                 }
                 if (session.muxedFrameCount == 0L && SystemClock.elapsedRealtime() > startupDeadline) {
                     Timber.w("Encoder produced no output within ${STARTUP_TIMEOUT_MS}ms")
-                    abandonStartup(outputFile)
+                    abandonStartup(outputFile, sessionId)
                     return
                 }
             }
@@ -586,7 +591,7 @@ class AacCodecRecorderV2 @Inject constructor(
             frameIndexWriter?.append(info.size)
             session.muxedFrameCount++
             if (session.muxedFrameCount == 1L) {
-                emitEvent(RecorderEvent.OnStartRecording)
+                emitEvent(RecorderEvent.OnStartRecording, session.id)
             }
         }
         encoder.releaseOutputBuffer(index, false)
@@ -596,7 +601,7 @@ class AacCodecRecorderV2 @Inject constructor(
      * Tears down a pipeline that started but never produced audio, leaving no trace: no events are
      * emitted, so [M4aRecorderV2] can start another backend on the same record.
      */
-    private fun abandonStartup(outputFile: File) {
+    private fun abandonStartup(outputFile: File, sessionId: Long) {
         _isRecording = false
         _isPaused = false
         stopRecordingTimer()
@@ -605,7 +610,7 @@ class AacCodecRecorderV2 @Inject constructor(
         durationMills = 0
         runCatching { outputFile.writeBytes(ByteArray(0)) }
         AacFrameIndex.delete(outputFile)
-        startFailureListener?.invoke("no-output")
+        startFailureListener?.invoke(sessionId, "no-output")
     }
 
     /**
@@ -647,10 +652,10 @@ class AacCodecRecorderV2 @Inject constructor(
                 val listener = startFailureListener
                 if (listener != null) {
                     runCatching { outputFile.writeBytes(ByteArray(0)) }
-                    listener("failed-before-output: ${failure.javaClass.simpleName}")
+                    listener(session.id, "failed-before-output: ${failure.javaClass.simpleName}")
                 } else {
                     runCatching { outputFile.delete() }
-                    emitEvent(RecorderEvent.OnError(RecorderInitException()))
+                    emitEvent(RecorderEvent.OnError(RecorderInitException()), session.id)
                 }
             }
             session.muxedFrameCount == 0L -> {
@@ -658,24 +663,24 @@ class AacCodecRecorderV2 @Inject constructor(
                 // service drop the empty record along with it.
                 runCatching { outputFile.delete() }
                 AacFrameIndex.delete(outputFile)
-                emitEvent(RecorderEvent.OnError(RecorderInitException()))
+                emitEvent(RecorderEvent.OnError(RecorderInitException()), session.id)
             }
             !containerClosed -> {
                 // The audio is on disk but the moov box was never written, so the file will not
                 // open. This is the only event that sends the service down the recovery path for
                 // an unfinalised file - a stop event here would save the broken file as is. It
                 // also outranks a capture failure and max duration: both assume a closed file.
-                emitEvent(RecorderEvent.OnError(RecordingStopFailedException()))
+                emitEvent(RecorderEvent.OnError(RecordingStopFailedException()), session.id)
             }
             failure != null -> {
                 // Keep what was captured: stop first so the record is persisted, then report.
                 coroutineScope.launch {
-                    _event.emit(RecorderEvent.OnStopRecording)
-                    _event.emit(RecorderEvent.OnError(RecordingException()))
+                    _event.emit(RecorderEvent.OnStopRecording.forSession(session.id))
+                    _event.emit(RecorderEvent.OnError(RecordingException()).forSession(session.id))
                 }
             }
-            maxDurationReached -> emitEvent(RecorderEvent.OnMaxDurationReached)
-            else -> emitEvent(RecorderEvent.OnStopRecording)
+            maxDurationReached -> emitEvent(RecorderEvent.OnMaxDurationReached, session.id)
+            else -> emitEvent(RecorderEvent.OnStopRecording, session.id)
         }
     }
 
@@ -807,9 +812,10 @@ class AacCodecRecorderV2 @Inject constructor(
         return (sum / (bytesRead / 16 + 1)).toInt()
     }
 
-    private fun emitEvent(event: RecorderEvent) {
+    private fun emitEvent(event: RecorderEvent, sessionId: Long = eventSessionId) {
+        val tagged = event.forSession(sessionId)
         coroutineScope.launch {
-            _event.emit(event)
+            _event.emit(tagged)
         }
     }
 
@@ -862,7 +868,7 @@ class AacCodecRecorderV2 @Inject constructor(
     }
 
     /** Mutable state of one muxing session, kept together so the loop can pass it around. */
-    private class MuxSession(val outputFile: File) {
+    private class MuxSession(val outputFile: File, val id: Long) {
         var trackIndex: Int = -1
         var muxerStarted: Boolean = false
         var muxedFrameCount: Long = 0

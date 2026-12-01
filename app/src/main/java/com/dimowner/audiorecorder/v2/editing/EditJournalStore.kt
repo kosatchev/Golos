@@ -143,6 +143,9 @@ internal class EditJournalStore(private val context: Context, private val db: Ap
         val staged = entries.firstOrNull { SafStorage.identity(it.uri) == SafStorage.identity(item.from) }
         val final = entries.firstOrNull { it.name == item.name }
         val destination = if (final != null) {
+            require(staged == null || SafStorage.identity(staged.uri) == SafStorage.identity(final.uri)) {
+                "Output name occupied by another file"
+            }
             require(storage.digest(final.uri) == item.hash) { "Output name occupied by another file" }
             final.uri
         } else {
@@ -171,9 +174,16 @@ internal class EditJournalStore(private val context: Context, private val db: Ap
     fun pendingPaths(): Set<String> = dao.jobs().flatMap { row ->
         runCatching {
             val job = gson.fromJson(row.payload, Journal::class.java)
-            if (job.committed) job.retire else job.created.map { it.path }.filter(String::isNotEmpty)
+            val promotions = job.promotions.orEmpty().filterNot { it.done }.flatMap { item ->
+                listOf(item.from) + runCatching { children(item.parent).filter { it.name == item.name }.map { it.uri } }.getOrDefault(emptyList())
+            }
+            (if (job.committed) job.retire else job.created.map { it.path }.filter(String::isNotEmpty)) + promotions
         }.getOrDefault(emptyList())
     }.map(SafStorage::identity).toSet()
+
+    fun hasPendingPromotion(id: Long): Boolean = dao.jobs().any { row ->
+        gson.fromJson(row.payload, Journal::class.java).promotions.orEmpty().any { it.recordId == id && !it.done }
+    }
 
 
     private fun prepareOriginalCleanup(job: Journal) {

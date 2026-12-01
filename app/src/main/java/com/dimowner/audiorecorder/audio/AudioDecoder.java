@@ -336,6 +336,7 @@ public class AudioDecoder {
 	public static AudioFileMetadata readRecordInfo(@NonNull final File inputFile)
 			throws OutOfMemoryError, IllegalStateException {
 
+		MediaExtractor extractor = null;
 		try {
 			if (!inputFile.exists()) {
 				throw new java.io.FileNotFoundException(inputFile.getAbsolutePath());
@@ -349,7 +350,7 @@ public class AudioDecoder {
 				throw new IOException();
 			}
 
-			final MediaExtractor extractor = new MediaExtractor();
+			extractor = new MediaExtractor();
 			MediaFormat format = null;
 			int i;
 
@@ -446,10 +447,13 @@ public class AudioDecoder {
 					FileUtil.removeFileExtension(inputFile.getName()), "", 0, inputFile.length(),
 					inputFile.getAbsolutePath(), inputFile.lastModified(), 0, 0, 0
 			);
+		} finally {
+			if (extractor != null) extractor.release();
 		}
 	}
 
 	public static String readRecordMime(@NonNull final File inputFile) {
+		MediaExtractor extractor = null;
 		try {
 			if (!inputFile.exists()) {
 				throw new java.io.FileNotFoundException(inputFile.getAbsolutePath());
@@ -460,7 +464,7 @@ public class AudioDecoder {
 				throw new IOException();
 			}
 
-			final MediaExtractor extractor = new MediaExtractor();
+			extractor = new MediaExtractor();
 			MediaFormat format = null;
 			int i;
 
@@ -497,6 +501,8 @@ public class AudioDecoder {
 			return mimeType;
 		} catch (Exception e) {
 			Timber.e(e);
+		} finally {
+			if (extractor != null) extractor.release();
 		}
 		return "audio/*";
 	}

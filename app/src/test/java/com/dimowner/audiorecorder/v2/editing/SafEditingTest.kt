@@ -46,6 +46,40 @@ class SafEditingTest {
         ShadowContentResolver.registerProviderInternal("edit.documents", provider)
     }
     @After fun close() { db.close() }
+    @Test fun renameRecoversChangedDocumentUrisAndTheirBookmarkSidecar() = kotlinx.coroutines.runBlocking {
+        val category = temporary.newFolder("category")
+        val source = File(category, "speech.wav")
+        RandomAccessFile(source, "rw").use { output ->
+            WaveFile.header(output, WaveFile.pcmFormat(8000, 1), 32000); output.write(ByteArray(32000))
+        }
+        val id = db.recordDao().insertRecord(RecordEntity(name = "Speech", path = uri("root/category/speech.wav"), duration = 2000,
+            created = 1, added = 1, removed = Long.MAX_VALUE, format = "wav", size = source.length(), sampleRate = 8000,
+            channelCount = 1, bitrate = 0, isBookmarked = true, isWaveformProcessed = false,
+            isMovedToRecycle = false, amps = intArrayOf(), description = "Keep note"))
+        db.libraryDao().save(LibraryEntry(id, tree, uri("root/category"), "category",
+            documentUri = uri("root/category/speech.wav"), state = LibraryEntry.READY))
+        val prefs = io.mockk.mockk<com.dimowner.audiorecorder.v2.data.PrefsV2>(relaxed = true)
+        io.mockk.every { prefs.recordedRecordId } returns -1L
+        val library = LibraryRepository(context, db, prefs)
+        library.saveBookmark(id, com.dimowner.audiorecorder.v2.transcription.AudioBookmark("mark", 600, "Keep"))
+        val destination = uri("root/category/Renamed.wav")
+        db.openHelper.writableDatabase.execSQL("""CREATE TEMP TRIGGER reject_rename BEFORE UPDATE ON records
+            WHEN NEW.path = '$destination' BEGIN SELECT RAISE(ABORT, 'Interrupted URI publication'); END""")
+        assertTrue(library.renameRecord(id, "Renamed"))
+        assertTrue(File(category, "Renamed.wav").exists())
+        assertTrue(db.editDao().jobs().isNotEmpty())
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_rename")
+        LibraryRepository(context, db, prefs).recoverEdits()
+        val row = db.recordDao().getRecordById(id)!!
+        assertEquals(destination, row.path)
+        assertEquals(destination, db.libraryDao().get(id)!!.documentUri)
+        assertEquals("Keep note", row.description); assertTrue(row.isBookmarked)
+        val document = com.dimowner.audiorecorder.v2.transcription.TranscriptFiles(context, db).readDocument(id)!!
+        assertEquals("Keep", document.bookmarks.single().comment)
+        assertEquals(uri("root/category/Renamed.wav.golos"), db.transcriptDao().get(id)!!.sidecarPath)
+        assertTrue(db.editDao().jobs().isEmpty())
+    }
+
     @Test fun keepsAMiddleSelectionInTheSameSafFolderAndRetainsItsOriginal() {
         val category = temporary.newFolder("category")
         val file = File(category, "speech.wav")

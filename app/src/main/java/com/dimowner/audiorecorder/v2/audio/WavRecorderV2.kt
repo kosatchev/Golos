@@ -77,6 +77,8 @@ class WavRecorderV2 @Inject constructor(
         return _event
     }
 
+    @Volatile private var eventSessionId = 0L
+
     override fun startRecording(
         outputFile: File,
         channelCount: Int,
@@ -84,6 +86,7 @@ class WavRecorderV2 @Inject constructor(
         bitrate: Int,
         maxRecordingDurationMills: Int,
         audioInput: AudioInput,
+        sessionId: Long,
     ): Boolean {
         Timber.d(
             "WavRecorderV2.startRecording outputFile: ${outputFile.absolutePath} channelCount: $channelCount" +
@@ -92,9 +95,10 @@ class WavRecorderV2 @Inject constructor(
         )
         if (_isRecording) {
             Timber.e("Recording is already in progress.")
-            emitEvent(RecorderEvent.OnError(AlreadyRecordingException()))
+            emitEvent(RecorderEvent.OnError(AlreadyRecordingException()), sessionId)
             return false
         }
+        eventSessionId = sessionId
         amplitudesBuffer.clear()
         lastNonZeroAmplitude = 0
         lastEmittedDurationMills = -1L
@@ -323,7 +327,7 @@ class WavRecorderV2 @Inject constructor(
                 failed = failed || !headerWritten,
                 capturedAudio = totalBytesWritten > 0,
                 maxDurationReached = maxDurationReached,
-            ).forEach(::emitEvent)
+            ).forEach { emitEvent(it, sessionId) }
         }
         return true
     }
@@ -392,9 +396,10 @@ class WavRecorderV2 @Inject constructor(
         return (sum / (bytesRead / 16 + 1)).toInt()
     }
 
-    private fun emitEvent(event: RecorderEvent) {
+    private fun emitEvent(event: RecorderEvent, sessionId: Long = eventSessionId) {
+        val tagged = event.forSession(sessionId)
         coroutineScope.launch {
-            _event.emit(event)
+            _event.emit(tagged)
         }
     }
 

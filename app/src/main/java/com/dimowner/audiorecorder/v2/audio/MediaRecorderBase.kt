@@ -120,6 +120,8 @@ abstract class MediaRecorderBase(
         bitrate: Int,
     )
 
+    @Volatile private var eventSessionId = 0L
+
     override fun startRecording(
         outputFile: File,
         channelCount: Int,
@@ -127,6 +129,7 @@ abstract class MediaRecorderBase(
         bitrate: Int,
         maxRecordingDurationMills: Int,
         audioInput: AudioInput,
+        sessionId: Long,
     ): Boolean {
         Timber.d(
             "Start ${recordingLogTag}Recording outputFile: ${outputFile.absolutePath}" +
@@ -140,7 +143,7 @@ abstract class MediaRecorderBase(
         val micInput = audioInput as? AudioInput.Mic
         if (micInput == null) {
             Timber.e("MediaRecorder cannot capture system audio playback")
-            emitEvent(RecorderEvent.OnError(RecorderInitException()))
+            emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
             return false
         }
         // _isRecording only flips to true once the first valid amplitude arrives, so it is still
@@ -149,9 +152,10 @@ abstract class MediaRecorderBase(
         // MediaRecorder that the amplitude ticks are still reading from.
         if (_isRecording || mediaRecorder != null) {
             Timber.e("Recording is already in progress.")
-            emitEvent(RecorderEvent.OnError(AlreadyRecordingException()))
+            emitEvent(RecorderEvent.OnError(AlreadyRecordingException()), sessionId)
             return false
         }
+        eventSessionId = sessionId
         amplitudesBuffer.clear()
         lastNonZeroAmplitude = 0
         maxDurationMills = maxRecordingDurationMills
@@ -176,8 +180,8 @@ abstract class MediaRecorderBase(
                     // the reservation at its 3 KB minimum; the limit is enforced in
                     // readBufferedProgress() instead, the same way WavRecorderV2 does it.
                     setMaxDuration(NO_MAX_DURATION)
-                    setOnInfoListener { _, what, _ -> handleRecorderInfo(what) }
-                    setOnErrorListener { _, what, extra -> handleRecorderError(what, extra) }
+                    setOnInfoListener { _, what, _ -> if (eventSessionId == sessionId) handleRecorderInfo(what) }
+                    setOnErrorListener { _, what, extra -> if (eventSessionId == sessionId) handleRecorderError(what, extra) }
                     setOutputFile(outputFile.absolutePath)
                 }
                 recorder.prepare()
@@ -311,13 +315,14 @@ abstract class MediaRecorderBase(
         // recorder scope instead; everything the caller observes has already been reset above.
         // Acquire before dispatch: capture can end while this job is waiting for its thread.
         val finalizationLease = recordingFinalizationLease(applicationContext)
-        coroutineScope.launch(stopDispatcher) { finishStop(recorder, completionEvent) }
+        val stoppedSession = eventSessionId
+        coroutineScope.launch(stopDispatcher) { finishStop(recorder, completionEvent, stoppedSession) }
             .invokeOnCompletion { finalizationLease.close() }
         return true
     }
 
     /** Closes the container and reports the outcome. Always runs off the caller's thread. */
-    private fun finishStop(recorder: MediaRecorder, completionEvent: RecorderEvent) {
+    private fun finishStop(recorder: MediaRecorder, completionEvent: RecorderEvent, sessionId: Long) {
         var stopFailure: RuntimeException? = null
         try {
             recorder.setOnInfoListener(null)
@@ -347,9 +352,9 @@ abstract class MediaRecorderBase(
             // The container was never closed, so what is on disk cannot be played as it stands.
             // Report it instead of a normal stop: the service then tries to recover the captured
             // audio rather than saving a record that refuses to open.
-            emitEvent(RecorderEvent.OnError(RecordingStopFailedException()))
+            emitEvent(RecorderEvent.OnError(RecordingStopFailedException()), sessionId)
         } else {
-            emitEvent(completionEvent)
+            emitEvent(completionEvent, sessionId)
         }
     }
 
@@ -398,9 +403,10 @@ abstract class MediaRecorderBase(
         }
     }
 
-    protected fun emitEvent(event: RecorderEvent) {
+    protected fun emitEvent(event: RecorderEvent, sessionId: Long = eventSessionId) {
+        val tagged = event.forSession(sessionId)
         coroutineScope.launch {
-            _event.emit(event)
+            _event.emit(tagged)
         }
     }
 

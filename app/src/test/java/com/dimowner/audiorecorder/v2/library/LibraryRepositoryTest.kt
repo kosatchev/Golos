@@ -96,7 +96,7 @@ class LibraryRepositoryTest {
         files[rootUri] = emptyList()
         files[folder] = emptyList()
         every { anyConstructed<SafStorage>().create(rootUri, DocumentsContract.Document.MIME_TYPE_DIR, LibraryRepository.IMPORT_DIRECTORY) } returns folder
-        every { anyConstructed<SafStorage>().create(folder, any(), source.name) } returns target
+        every { anyConstructed<SafStorage>().create(folder, any(), any()) } returns target
         every { anyConstructed<SafStorage>().copy(source.path, target, any()) } just Runs
         try {
             val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
@@ -116,7 +116,7 @@ class LibraryRepositoryTest {
             val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
             assertTrue(source.exists())
             files[rootUri] = listOf(LibraryDocument(folder, LibraryRepository.IMPORT_DIRECTORY, DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
-            files[folder] = listOf(audio(target, source.name))
+            files[folder] = listOf(audio(target, db.libraryDao().get(id)!!.targetName))
             every { anyConstructed<SafStorage>().copy(source.path, target, any()) } just Runs
             library.refresh()
             assertEquals(LibraryEntry.READY, db.libraryDao().get(id)!!.state)
@@ -131,12 +131,80 @@ class LibraryRepositoryTest {
         val folder = "$tree/document/import"
         files[rootUri] = listOf(LibraryDocument(folder, LibraryRepository.IMPORT_DIRECTORY, DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
         files[folder] = emptyList()
-        every { anyConstructed<SafStorage>().create(folder, any(), source.name) } throws IOException("Read only")
+        every { anyConstructed<SafStorage>().create(folder, any(), any()) } throws IOException("Read only")
         try {
             val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
             assertEquals(folder, db.libraryDao().get(id)!!.folderUri)
             assertTrue(source.exists())
             verify(exactly = 0) { anyConstructed<SafStorage>().create(rootUri, any(), any()) }
+        } finally { source.delete() }
+    }
+
+    @Test fun importReservesANewDocumentInsteadOfOverwritingAnUnownedBasename() = runBlocking {
+        val source = importedFile()
+        val folder = "$tree/document/import"
+        val userFile = "$tree/document/user-audio"
+        val destination = "$tree/document/new-import"
+        files[rootUri] = listOf(LibraryDocument(folder, LibraryRepository.IMPORT_DIRECTORY, DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
+        files[folder] = listOf(audio(userFile, source.name))
+        var copied = false
+        every { anyConstructed<SafStorage>().digest(userFile, any()) } returns "user-content"
+        every { anyConstructed<SafStorage>().digest(destination, any()) } answers {
+            if (!copied) throw java.io.FileNotFoundException(destination)
+            "same-content"
+        }
+        every { anyConstructed<SafStorage>().create(folder, any(), match { TransferNames.reserved(it) }) } returns destination
+        every { anyConstructed<SafStorage>().copy(source.path, destination, any()) } answers { copied = true }
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot(externalMode = true, rootUri = tree))
+            assertEquals(destination, db.recordDao().getRecordById(id)!!.path)
+            assertTrue(copied)
+            verify(exactly = 0) { anyConstructed<SafStorage>().copy(any(), userFile, any()) }
+            verify(exactly = 0) { anyConstructed<SafStorage>().delete(userFile) }
+        } finally { source.delete() }
+    }
+
+    @Test fun deletingALegacyPendingImportDoesNotAdoptOrDeleteAMatchingUserFile() = runBlocking {
+        val source = importedFile()
+        val folder = "$tree/document/import"
+        val userFile = "$tree/document/user-audio"
+        files[folder] = listOf(audio(userFile, source.name))
+        val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot())
+        db.libraryDao().save(LibraryEntry(id, tree, folder, LibraryRepository.IMPORT_DIRECTORY,
+            sourcePath = source.path, targetName = source.name, documentUri = userFile, state = LibraryEntry.COPYING))
+        assertTrue(library.deleteRecord(id))
+        verify(exactly = 0) { anyConstructed<SafStorage>().delete(userFile) }
+        assertNull(db.recordDao().getRecordById(id))
+    }
+
+    @Test fun legacyCopyingIntentWithAnUnprovenUriReservesAFreshDestination() = runBlocking {
+        val source = importedFile()
+        val folder = "$tree/document/import"
+        val userFile = "$tree/document/user-audio"
+        val destination = "$tree/document/new-import"
+        files[rootUri] = listOf(LibraryDocument(folder, LibraryRepository.IMPORT_DIRECTORY, DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
+        files[folder] = listOf(audio(userFile, source.name))
+        var copied = false
+        every { anyConstructed<SafStorage>().digest(userFile, any()) } returns "user-content"
+        every { anyConstructed<SafStorage>().digest(destination, any()) } answers {
+            if (!copied) throw java.io.FileNotFoundException(destination)
+            "same-content"
+        }
+        every { anyConstructed<SafStorage>().create(folder, any(), match { TransferNames.reserved(it) }) } answers {
+            files[folder] = files.getValue(folder) + audio(destination, thirdArg())
+            destination
+        }
+        every { anyConstructed<SafStorage>().copy(source.path, destination, any()) } answers { copied = true }
+        try {
+            val id = library.importAudio(source, AudioMetadata(1000, 16000, 1, 0), LibrarySnapshot())
+            db.libraryDao().save(LibraryEntry(id, tree, folder, LibraryRepository.IMPORT_DIRECTORY,
+                sourcePath = source.path, targetName = source.name, documentUri = userFile, state = LibraryEntry.COPYING))
+            library.refresh()
+            assertEquals(destination, db.recordDao().getRecordById(id)!!.path)
+            assertTrue(copied)
+            assertTrue(TransferNames.reserved(db.libraryDao().get(id)!!.targetName))
+            verify(exactly = 0) { anyConstructed<SafStorage>().copy(any(), userFile, any()) }
+            verify(exactly = 0) { anyConstructed<SafStorage>().delete(userFile) }
         } finally { source.delete() }
     }
 

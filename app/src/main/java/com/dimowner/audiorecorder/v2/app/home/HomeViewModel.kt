@@ -194,7 +194,10 @@ class HomeViewModel @Inject constructor(
             val context: Context = getApplication<Application>().applicationContext
             var lastProgressUpdate = 0L
             service.recordingState.collect { recState ->
-                if (recState.isPaused()) {
+                if (recState.recordingState == RecordingState.STARTING || recState.recordingState == RecordingState.FINALIZING) {
+                    _state.value = _state.value.copy(bottomBarState = BottomBarState.FINALIZING,
+                        keepScreenOn = false, waveformState = _state.value.waveformState.copy(isRecording = false))
+                } else if (recState.isPaused()) {
                     // Restore live waveform data from the service so the UI reflects the
                     // actual recording position when re-binding after a paused recording.
                     val pausedWaveformState = if (recState.durationMills > 0) {
@@ -669,7 +672,9 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun RecordingServiceState?.toBottomBarState(): BottomBarState {
-        return if (this?.isPaused() == true) {
+        return if (this?.recordingState == RecordingState.STARTING || this?.recordingState == RecordingState.FINALIZING) {
+            BottomBarState.FINALIZING
+        } else if (this?.isPaused() == true) {
             BottomBarState.PAUSED
         } else if (this?.isRecording() == true) {
             BottomBarState.RECORDING
@@ -1067,8 +1072,7 @@ class HomeViewModel @Inject constructor(
                 isRecording = false,
                 waveformDataOffset = 0,
             ),
-            //TODO: do not change state to READY_TO_START_RECORDING before recording stopped
-            bottomBarState = BottomBarState.READY_TO_START_RECORDING,
+            bottomBarState = BottomBarState.FINALIZING,
             keepScreenOn = false,
         )
     }
@@ -1239,7 +1243,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             val record = recordsDataSource.getRecord(id) ?: return@launch
             val updated = record.copy(isBookmarked = !record.isBookmarked)
-            if (recordsDataSource.updateRecord(updated)) {
+            if (recordsDataSource.setFlag(id, updated.isBookmarked)) {
                 withContext(mainDispatcher) {
                     if (_state.value.recordId == id) _state.value = _state.value.copy(isBookmarked = updated.isBookmarked)
                 }
@@ -1449,6 +1453,7 @@ enum class BottomBarState {
     READY_TO_START_RECORDING,
     RECORDING,
     PAUSED,
+    FINALIZING,
 }
 
 sealed class HomeScreenAction {

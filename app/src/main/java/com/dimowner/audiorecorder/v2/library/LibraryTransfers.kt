@@ -51,6 +51,11 @@ internal class LibraryTransfers(private val database: AppDatabase, private val s
                     ?: storage.create(root, DocumentsContract.Document.MIME_TYPE_DIR, LibraryRepository.IMPORT_DIRECTORY)
                 initial.copy(folderUri = folder).also { dao.save(it) }
             } else initial
+            // Old imports used an ordinary basename as a reservation. It proves no ownership.
+            val reserved = if (prepared.state != LibraryEntry.READY && !TransferNames.reserved(prepared.targetName))
+                prepared.copy(targetName = TransferNames.create(prepared.targetName), documentUri = "",
+                    state = LibraryEntry.WAITING, sha256 = "").also { dao.save(it) }
+                else prepared
             VerifiedTransfer(object : TransferPort {
                 override fun save(entry: LibraryEntry) = dao.save(entry)
                 override fun digest(path: String) = storage.digest(path) { coroutine.ensureActive() }
@@ -77,7 +82,7 @@ internal class LibraryTransfers(private val database: AppDatabase, private val s
                     transcriptFiles.ensure(initial.recordId)
                     return files.delete(AudioLocation.parse(path))
                 }
-            }).run(prepared)
+            }).run(reserved)
         } catch (cancel: CancellationException) { throw cancel
         } catch (error: Exception) {
             Timber.w(error, "Transfer failed for record %d; source retained", initial.recordId)

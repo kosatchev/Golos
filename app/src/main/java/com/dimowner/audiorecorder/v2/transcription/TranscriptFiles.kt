@@ -288,40 +288,6 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         dao.fileState(id, target, "", "")
     }
 
-    data class Rename(val oldName: String, val newPath: String)
-    fun renameBeforeAudio(id: Long, newName: String): Rename? {
-        val before = dao.get(id) ?: return null
-        if (before.state !in listOf(Transcript.DONE, Transcript.DOCUMENT) && before.sidecarPath.isEmpty()) return null
-        ensure(id)
-        val transcript = requireNotNull(dao.get(id))
-        val old = transcript.sidecarPath
-        val oldName = if (isDocumentPath(old)) storage.stat(old).name else File(old).name
-        val timed = TimedTranscript.isDocumentName(oldName)
-        val record = requireNotNull(database.recordDao().getRecordById(id))
-        val audioName = if (isDocumentPath(record.path)) storage.stat(record.path).name else File(record.path).name
-        val renamedName = if (timed) TimedTranscript.fileName("$newName.${audioName.substringAfterLast('.')}") else "$newName.txt"
-        if (isDocumentPath(old)) {
-            val entry = requireNotNull(database.libraryDao().get(id))
-            require(storage.children(entry.folderUri).none { it.name == renamedName && !sameFile(it.uri, old) })
-        }
-        val renamed = renamePath(old, renamedName)
-        dao.fileState(id, renamed, transcript.previousSidecarPath, transcript.fileError)
-        return Rename(oldName, renamed)
-    }
-
-    fun rollbackRename(id: Long, rename: Rename?) {
-        if (rename == null) return
-        val restored = renamePath(rename.newPath, rename.oldName)
-        dao.get(id)?.let { dao.fileState(id, restored, it.previousSidecarPath, it.fileError) }
-    }
-
-    private fun renamePath(path: String, name: String): String = if (isDocumentPath(path)) storage.rename(path, name) else {
-        val old = File(path)
-        val target = File(old.parentFile, name)
-        if (target.absolutePath != old.absolutePath) { require(!target.exists()); check(old.renameTo(target)) }
-        target.absolutePath
-    }
-
     private fun deletePath(path: String) {
         if (isDocumentPath(path)) {
             try { check(storage.delete(path)) } catch (_: java.io.FileNotFoundException) { /* Already removed. */ }

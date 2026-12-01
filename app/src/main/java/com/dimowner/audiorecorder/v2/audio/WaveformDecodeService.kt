@@ -46,7 +46,6 @@ import com.dimowner.audiorecorder.v2.app.HomeActivity
 import com.dimowner.audiorecorder.audio.AudioDecodingListener
 import com.dimowner.audiorecorder.audio.AudioWaveformVisualization
 import com.dimowner.audiorecorder.util.isUsingNightModeResources
-import com.dimowner.audiorecorder.v2.data.RecordsDataSource
 import com.dimowner.audiorecorder.v2.di.qualifiers.IoDispatcher
 import com.dimowner.audiorecorder.v2.di.qualifiers.MainDispatcher
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,7 +53,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -77,13 +75,13 @@ class WaveformDecodeService : Service() {
         const val EXTRAS_KEY_DECODE_RECORD_PATH = "key_decode_decode_record_path"
         private const val NOTIF_ID = 104
 
-        fun request(context: Context, recordId: Long, path: String, durationMills: Long) {
+        fun request(context: Context, recordId: Long, path: String, durationMills: Long): Boolean {
             val intent = Intent(context, WaveformDecodeService::class.java)
             intent.action = ACTION_START_DECODING_SERVICE
             intent.putExtra(EXTRAS_KEY_DECODE_INFO, recordId)
             intent.putExtra(EXTRAS_KEY_DECODE_RECORD_PATH, path)
             intent.putExtra(EXTRAS_KEY_DECODE_RECORD_DURATION, durationMills)
-            startWaveformDecodeService(context, intent)
+            return startWaveformDecodeService(context, intent)
         }
 
         /**
@@ -97,17 +95,15 @@ class WaveformDecodeService : Service() {
          * Starting from the background is still not always permitted, so a failed start is logged
          * and swallowed instead of crashing — records keep the waveform captured while recording.
          */
-        private fun startWaveformDecodeService(context: Context, intent: Intent) {
+        private fun startWaveformDecodeService(context: Context, intent: Intent): Boolean =
             try {
                 ContextCompat.startForegroundService(context, intent)
+                true
             } catch (e: Exception) {
                 Timber.e(e, "Failed to start WaveformDecodeService as a foreground service")
+                false
             }
-        }
     }
-
-    @Inject
-    lateinit var recordsDataSource: RecordsDataSource
 
     @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
 
@@ -133,7 +129,7 @@ class WaveformDecodeService : Service() {
     lateinit var waveformVisualization: AudioWaveformVisualization
     @Volatile private var isCancel = false
     @Volatile private var cancelGeneration = 0L
-    private val libraryReads = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+    private val libraryReads = java.util.concurrent.ConcurrentHashMap<Long, java.io.Closeable>()
     private var isForegroundStarted = false
 
     override fun onBind(intent: Intent): IBinder? {
@@ -154,9 +150,8 @@ class WaveformDecodeService : Service() {
                     ACTION_START_DECODING_SERVICE -> {
                         val recordId = intent.getLongExtra(EXTRAS_KEY_DECODE_INFO, -1)
                         val path = intent.getStringExtra(EXTRAS_KEY_DECODE_RECORD_PATH)
-                        val duration = intent.getLongExtra(EXTRAS_KEY_DECODE_RECORD_DURATION, 0)
-                        if (path != null) {
-                            startDecodeV2(recordId, path, duration)
+                        if (path != null && recordId >= 0) {
+                            startDecodeV2(recordId)
                         } else {
                             //Nothing to decode. The service is started with startForegroundService(),
                             //so it has to be stopped instead of staying alive without a notification.
@@ -178,83 +173,77 @@ class WaveformDecodeService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isCancel = true
-        libraryReads.forEach { library.endProcessing(it) }
+        libraryReads.values.forEach { it.close() }
         libraryReads.clear()
         cancelGeneration++
         serviceJob.cancel()
         processingTasks.close()
     }
 
-    private fun startDecodeV2(recordId: Long, path: String, durationMills: Long) {
-        if (!libraryReads.add(recordId)) return
-        library.beginProcessing(recordId)
+    private fun startDecodeV2(recordId: Long) {
+        val lease = library.processing(recordId)
+        if (libraryReads.putIfAbsent(recordId, lease) != null) { lease.close(); return }
         val generation = cancelGeneration
         isCancel = false
-        startNotification()
-        processingTasks.postRunnable {
-            var prevTime: Long = 0
-            if (durationMills < DECODE_DURATION) {
-                waveformVisualization.decodeRecordWaveform(path, object : AudioDecodingListener {
-                    override fun isCanceled(): Boolean {
-                        return isCancel || generation != cancelGeneration
+        if (!startNotification()) {
+            libraryReads.remove(recordId)?.close()
+            cancelGeneration++; isCancel = true; stopService()
+            return
+        }
+        val completed = java.util.concurrent.atomic.AtomicBoolean()
+        fun finish(data: IntArray = intArrayOf(), source: com.dimowner.audiorecorder.v2.library.WaveformSource? = null,
+            canceled: Boolean = false) {
+            if (!completed.compareAndSet(false, true)) return
+            serviceScope.launch {
+                var saved = false
+                try {
+                    if (source != null && !isCancel && generation == cancelGeneration)
+                        saved = library.saveWaveform(source, data)
+                } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+                } catch (failure: Exception) { Timber.w(failure, "Waveform publication failed")
+                } finally {
+                    withContext(kotlinx.coroutines.NonCancellable + mainDispatcher) {
+                        try {
+                            if (canceled) Toast.makeText(applicationContext, R.string.processing_canceled, Toast.LENGTH_LONG).show()
+                            decodeListener?.onFinishProcessing(recordId, if (saved) data else intArrayOf())
+                        }
+                        finally { finishLibraryRead(recordId); stopService() }
                     }
-
+                }
+            }
+        }
+        serviceScope.launch {
+            try {
+                // Resolve the current location by ID after any transfer or rename has completed.
+                val source = library.prepareWaveform(recordId)
+                if (source == null || source.duration >= DECODE_DURATION || isCancel || generation != cancelGeneration) {
+                    finish(); return@launch
+                }
+                var prevTime = 0L
+                waveformVisualization.decodeRecordWaveform(source.audioPath, object : AudioDecodingListener {
+                    override fun isCanceled() = isCancel || generation != cancelGeneration
                     override fun onStartProcessing(duration: Long, channelsCount: Int, sampleRate: Int) {
                         decodeListener?.onStartProcessing()
                     }
-
                     override fun onProcessingProgress(percent: Int) {
-                        val curTime = System.currentTimeMillis()
-                        if (percent == 100 || curTime > prevTime + 200) {
-                            updateNotification(percent)
-                            prevTime = curTime
-                        }
+                        val now = System.currentTimeMillis()
+                        if (percent == 100 || now > prevTime + 200) { updateNotification(percent); prevTime = now }
                     }
-
-                    override fun onProcessingCancel() {
-                        Toast.makeText(applicationContext, R.string.processing_canceled, Toast.LENGTH_LONG).show()
-                        decodeListener?.onFinishProcessing(recordId, intArrayOf())
-                        finishLibraryRead(recordId); stopService()
-                    }
-
-                    override fun onFinishProcessing(data: IntArray, duration: Long) {
-                        serviceScope.launch(ioDispatcher) {
-                            if (recordId < 0) return@launch
-                            recordsDataSource.getRecord(recordId)?.let { record ->
-                                recordsDataSource.updateRecord(
-                                    record.copy(
-                                        amps = data,
-                                        isWaveformProcessed = true
-                                    )
-                                )
-                            }
-                            withContext(mainDispatcher) {
-                                decodeListener?.onFinishProcessing(recordId, data)
-                                finishLibraryRead(recordId); stopService()
-                            }
-                        }
-                    }
-
-                    override fun onError(exception: Exception) {
-                        Timber.e(exception)
-                        decodeListener?.onFinishProcessing(recordId, intArrayOf())
-                        finishLibraryRead(recordId); stopService()
-                    }
+                    override fun onProcessingCancel() = finish(canceled = true)
+                    override fun onFinishProcessing(data: IntArray, duration: Long) = finish(data, source)
+                    override fun onError(exception: Exception) { Timber.w(exception); finish() }
                 }, applicationContext)
-            } else {
-                finishLibraryRead(recordId); stopService()
-            }
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure); finish() }
         }
     }
 
     /**
-     * Promotes the service to foreground. The system may still refuse the promotion (the app left
-     * the foreground between the start request and this call), in which case decoding continues as
-     * a plain background service instead of crashing the process — the work is short lived and the
-     * result is only a waveform.
+     * Promotes the service before accepting decoder work. A refused promotion stops the service
+     * and releases every processing lease instead of leaving an unpromoted foreground start.
      */
     @SuppressLint("WrongConstant")
-    private fun startNotification() {
+    private fun startNotification(): Boolean {
         notificationManager = NotificationManagerCompat.from(this)
         createNotificationChannel(CHANNEL_ID, CHANNEL_NAME)
         // Create notification default intent.
@@ -268,10 +257,12 @@ class WaveformDecodeService : Service() {
                 startForeground(NOTIF_ID, buildNotification(), FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             }
             isForegroundStarted = true
+            return true
         } catch (e: Exception) {
             //ForegroundServiceStartNotAllowedException on API 31+, IllegalStateException below it.
             isForegroundStarted = false
-            Timber.e(e, "WaveformDecodeService: startForeground() not allowed, decoding in background")
+            Timber.e(e, "WaveformDecodeService: startForeground() not allowed")
+            return false
         }
     }
 
@@ -414,9 +405,8 @@ class WaveformDecodeService : Service() {
     }
 
     private fun finishLibraryRead(recordId: Long) {
-        libraryReads.remove(recordId)
-        library.endProcessing(recordId)
-        com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
+        libraryReads.remove(recordId)?.close()
+        if (!serviceJob.isCancelled) com.dimowner.audiorecorder.v2.library.LibraryService.request(applicationContext)
     }
 
     inner class LocalBinder : Binder() {

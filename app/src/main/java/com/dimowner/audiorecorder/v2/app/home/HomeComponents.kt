@@ -500,6 +500,7 @@ fun BottomBar(
     onDeleteRecordingClick: () -> Unit,
     bottomBarState: BottomBarState
 ) {
+    val processingLabel = stringResource(R.string.record_processing)
     Row(
         modifier = Modifier
             .wrapContentHeight()
@@ -521,6 +522,11 @@ fun BottomBar(
         }
         Spacer(modifier = Modifier.weight(1f))
         when (bottomBarState) {
+            BottomBarState.FINALIZING -> {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(48.dp).semantics {
+                    contentDescription = processingLabel
+                })
+            }
             BottomBarState.READY_TO_START_RECORDING -> {
                 CircleButton(
                     modifier = Modifier.size(80.dp),
