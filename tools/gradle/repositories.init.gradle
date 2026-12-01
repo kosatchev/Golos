@@ -1,0 +1,45 @@
+// Shared Android repository policy for local builds, CI and historical sources.
+// Signing and resource limits are configured by separate profiles.
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+import org.gradle.api.tasks.testing.Test
+
+def centralUrl = (gradle.startParameter.projectProperties['androidMavenCentralUrl'] ?:
+    'https://maven-central.storage-download.googleapis.com/maven2').replaceAll('/+$', '')
+def endpoint = new URI(centralUrl)
+if (endpoint.scheme != 'https' || !endpoint.host || endpoint.userInfo || endpoint.query || endpoint.fragment) {
+    throw new GradleException('androidMavenCentralUrl must be an absolute HTTPS repository URL without credentials, query or fragment.')
+}
+
+def routeCentral = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        def address = repository.url?.toString()?.replaceAll('/+$', '')
+        if (address in ['https://repo.maven.apache.org/maven2', 'https://repo1.maven.org/maven2',
+                        'https://maven-central.storage-download.googleapis.com/maven2']) {
+            repository.setUrl(centralUrl)
+        }
+    }
+}
+
+// Register before settings plugins can resolve their own dependencies.
+gradle.beforeSettings { settings ->
+    routeCentral(settings.pluginManagement.repositories)
+    routeCentral(settings.dependencyResolutionManagement.repositories)
+}
+gradle.settingsEvaluated { settings ->
+    routeCentral(settings.pluginManagement.repositories)
+    routeCentral(settings.dependencyResolutionManagement.repositories)
+}
+gradle.beforeProject { project ->
+    routeCentral(project.buildscript.repositories)
+    routeCentral(project.repositories)
+}
+
+// Robolectric downloads Android runtime JARs independently of Gradle repositories.
+// The controller's resource profile must not override repository policy.
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { project ->
+        project.tasks.withType(Test).configureEach {
+            systemProperty 'robolectric.dependency.repo.url', centralUrl
+        }
+    }
+}

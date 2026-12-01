@@ -22,6 +22,8 @@ ROOT = Path(os.environ.get('GOLOS_SOURCE_DIRECTORY', os.environ.get('CI_SOURCE_D
 ARTIFACTS_ROOT = Path(os.environ.get('GOLOS_ARTIFACTS_DIR', str(CONTROL_ROOT / 'artifacts'))).resolve()
 CATALOG_PATH = 'tools/release-history.json'
 INIT_PATH = 'tools/release-signing.init.gradle'
+REPOSITORIES_PATH = 'tools/gradle/repositories.init.gradle'
+LINT_PATH = 'tools/gradle/lint-policy.init.gradle'
 TEST_PATH = 'tools/tests'
 ABIS = {'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'}
 EXPECTED_CERT = 'cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a'
@@ -570,6 +572,8 @@ def gradle(root, tasks, signed=False, model=None, extra=()):
     args = [root / 'gradlew', '--no-daemon', '--max-workers=1',
             '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Djava.io.tmpdir=' + str(temporary),
             '-Pkotlin.compiler.execution.strategy=in-process',
+            '--init-script', CONTROL_ROOT / REPOSITORIES_PATH,
+            '--init-script', CONTROL_ROOT / LINT_PATH,
             '--init-script', CONTROL_ROOT / INIT_PATH]
     if env.get('GOLOS_GRADLE_OFFLINE') == '1':
         args.append('--offline')
@@ -589,7 +593,8 @@ def checks(root=ROOT):
         gradle(root, [':app:testDebugUnitTest'])
         gradle(root, [':app:lintDebug'])
     else:
-        extra = ['--init-script', root / 'gradle/bounded-tests.gradle'] if (root / 'gradle/bounded-tests.gradle').is_file() else []
+        bounded = CONTROL_ROOT / 'gradle/bounded-tests.gradle'
+        extra = ['--init-script', bounded] if bounded.is_file() else []
         gradle(root, [':app:testDebugConfigDebugUnitTest'], model='gigaam' if profile(root)['models'] else None, extra=extra)
         gradle(root, [':app:lintDebugConfigDebug'], model='gigaam' if profile(root)['models'] else None)
         verifier = source_tool(root, 'verify-licenses.py')

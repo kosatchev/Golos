@@ -49,7 +49,7 @@ Golos — форк [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 JDK 21, Android SDK 37.1, NDK 28.2.13676358, CMake 3.22.1 и Python 3.11+. Используйте wrapper из репозитория; задайте `ANDROID_HOME`.
 
 ```sh
-./gradlew :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
 ```
 
 Для Parakeet используйте `-PspeechModel=parakeet`. Перед сборкой Gradle загружает и проверяет **обе** модели, но в APK включает только выбранную.

@@ -15,8 +15,8 @@
 ## Модели и debug
 
 ```sh
-./gradlew :app:assembleDebugConfigDebug -PspeechModel=gigaam
-./gradlew :app:assembleDebugConfigDebug -PspeechModel=parakeet
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=parakeet
 ```
 
 `preBuild` запускает оба скрипта загрузки независимо от выбора модели. Скрипты проверяют размер и SHA-256. В APK попадает только выбранная модель. Их можно подготовить заранее:
@@ -71,10 +71,10 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 ```
 
 ```sh
-./gradlew :app:testDebugConfigDebugUnitTest
-./gradlew :app:lintDebugConfigDebug
-./gradlew :app:connectedDebugConfigDebugAndroidTest
-./gradlew jacocoTestReport
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:testDebugConfigDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:lintDebugConfigDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:connectedDebugConfigDebugAndroidTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle jacocoTestReport
 ```
 
 Проверки на устройстве требуют устройства или эмулятора. Используйте только свои тестовые данные, не удаляйте пользовательские записи. Локальная debug-сборка не проверяет всю release-матрицу. [GitHub Actions](RELEASING_RU.md) запускает unit-тесты и Lint перед использованием ключа; проверки на устройствах выполняются отдельно.
@@ -82,7 +82,7 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 Для хоста с ограниченной памятью:
 
 ```sh
-./gradlew --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
 ```
 
 ## Нативные проверки на хосте
@@ -98,3 +98,34 @@ cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-nativ
 Это проверка CPU на хосте, она не заменяет проверку GPU и всех Android ABI.
 
 [Структура репозитория](PROJECT_RU.md)
+
+## Репозитории зависимостей
+
+Локальные инструменты сборки и GitHub Actions подключают один версионный
+`tools/gradle/repositories.init.gradle` из репозитория контроллера. Он направляет
+Maven Central (плагины, buildscript и зависимости приложения) и загрузчик
+runtime-зависимостей Robolectric на
+`https://maven-central.storage-download.googleapis.com/maven2`. Google Maven,
+Gradle Plugin Portal и специальные репозитории проекта сохраняют свои адреса.
+Профили подписи и памяти не задают адреса репозиториев.
+
+Для прямого запуска Gradle явно подключите тот же профиль:
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+```
+
+`-PandroidMavenCentralUrl=https://your-mirror.example/maven2` явно выбирает другой
+HTTPS-адрес одновременно для Gradle и Robolectric. Исторические checkout используют
+профиль текущего контроллера; исходный снимок не изменяется. Gradle `--offline`
+требует кеша зависимостей Gradle; отдельному загрузчику runtime Robolectric также
+нужны подготовленные зависимости перед запуском тестов.
+
+## Политика Lint
+
+`tools/gradle/lint-policy.init.gradle` подключается локальными и серверными
+инструментами из текущего контроллера, в том числе для исторических исходников.
+`GradleDependency`, `NewerVersionAvailable` и `AndroidGradlePluginVersion` остаются видимыми информационными
+уведомлениями об обновлениях зависимостей и не блокируют сборку. Версии остаются
+закреплёнными. Остальные уровни Lint и политика ошибок проекта сохраняются.
+Этот профиль отделён от репозиториев, подписи и ограничения ресурсов.

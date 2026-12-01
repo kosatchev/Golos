@@ -443,5 +443,88 @@ class ReleaseCiTest(unittest.TestCase):
         self.assertNotIn('app/build', str(ci.release_directory(self.root)))
 
 
+
+class HistoricalVerificationProfileTest(unittest.TestCase):
+    def test_controller_owns_resource_profile_for_historical_sources(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary)
+            (source / 'app').mkdir()
+            (source / 'app/build.gradle.kts').write_text('compileSdk = 37\nversionName = "1.0"\nversionCode = 1\n')
+            (source / 'gradle').mkdir()
+            historical = source / 'gradle/bounded-tests.gradle'
+            historical.write_text('// Historical repository overrides must not be loaded.\n')
+            with patch.object(ci, 'run'), patch.object(ci, 'gradle') as gradle:
+                ci.checks(source)
+            expected = ci.CONTROL_ROOT / 'gradle/bounded-tests.gradle'
+            self.assertEqual(['--init-script', expected], gradle.call_args_list[0].kwargs['extra'])
+            self.assertNotIn(historical, gradle.call_args_list[0].kwargs['extra'])
+
+
+class GradleRepositoryPolicyTest(unittest.TestCase):
+    """Exercise the real init script without compiling or running application tests."""
+    def report(self, override=None):
+        controller = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'settings.gradle').write_text("""
+pluginManagement {
+    repositories { mavenCentral(); google(); gradlePluginPortal(); maven { url = uri('https://jitpack.io') } }
+}
+dependencyResolutionManagement {
+    repositories { mavenCentral(); google(); maven { url = uri('https://jitpack.io') } }
+}
+rootProject.name = 'repository-policy-fixture'
+gradle.settingsEvaluated { settings ->
+    gradle.ext.policySettings = [
+        plugins: settings.pluginManagement.repositories.collect { it.url.toString() },
+        dependencies: settings.dependencyResolutionManagement.repositories.collect { it.url.toString() }
+    ]
+}
+""")
+            (root / 'build.gradle').write_text("""
+plugins { id 'java' }
+repositories { mavenCentral(); google(); maven { url = uri('https://jitpack.io') } }
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+}
+tasks.register('repositoryPolicyReport') {
+    doLast {
+        def result = gradle.ext.policySettings + [
+            project: repositories.collect { it.url.toString() },
+            robolectric: tasks.named('test').get().systemProperties['robolectric.dependency.repo.url']
+        ]
+        println('REPOSITORY_POLICY=' + groovy.json.JsonOutput.toJson(result))
+    }
+}
+""")
+            command = [str(controller / 'gradlew'), '--project-dir', str(root),
+                       '--no-daemon', '--max-workers=1', '--offline', '--quiet',
+                       '-Dorg.gradle.jvmargs=-Xmx384m -XX:+UseSerialGC -XX:ActiveProcessorCount=1',
+                       '--init-script', str(controller / 'tools/gradle/repositories.init.gradle')]
+            if override:
+                command.append('-PandroidMavenCentralUrl=' + override)
+            result = subprocess.run(command + ['repositoryPolicyReport'], cwd=root,
+                                    capture_output=True, text=True, check=True)
+            line = next(line for line in result.stdout.splitlines() if line.startswith('REPOSITORY_POLICY='))
+            return json.loads(line.split('=', 1)[1])
+
+    def assert_policy(self, result, expected):
+        for scope in ['plugins', 'dependencies', 'project']:
+            urls = [url.rstrip('/') for url in result[scope]]
+            self.assertIn(expected, urls)
+            self.assertIn('https://jitpack.io', urls)
+            self.assertTrue(any('dl.google.com' in url for url in urls))
+            self.assertNotIn('https://repo.maven.apache.org/maven2', urls)
+            self.assertNotIn('https://repo1.maven.org/maven2', urls)
+        self.assertEqual(expected, result['robolectric'])
+
+    def test_mirror_applies_to_all_dependency_loaders(self):
+        self.assert_policy(self.report(), 'https://maven-central.storage-download.googleapis.com/maven2')
+
+    def test_explicit_mirror_override_is_shared_by_all_loaders(self):
+        endpoint = 'https://mirror.example.invalid/maven2'
+        self.assert_policy(self.report(endpoint), endpoint)
+
+
 if __name__ == '__main__':
     unittest.main()

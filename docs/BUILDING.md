@@ -15,8 +15,8 @@ The first build downloads model weights from the network, about 1 GB combined.
 ## Models and debug
 
 ```sh
-./gradlew :app:assembleDebugConfigDebug -PspeechModel=gigaam
-./gradlew :app:assembleDebugConfigDebug -PspeechModel=parakeet
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=parakeet
 ```
 
 `preBuild` invokes both download scripts regardless of model selection. They check size and SHA-256. Only the selected model is packaged. You can prepare them explicitly:
@@ -71,10 +71,10 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 ```
 
 ```sh
-./gradlew :app:testDebugConfigDebugUnitTest
-./gradlew :app:lintDebugConfigDebug
-./gradlew :app:connectedDebugConfigDebugAndroidTest
-./gradlew jacocoTestReport
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:testDebugConfigDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:lintDebugConfigDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:connectedDebugConfigDebugAndroidTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle jacocoTestReport
 ```
 
 Device checks require a device or emulator. Use owned test data and preserve user recordings. A debug build does not verify the full release matrix. [GitHub Actions](RELEASING.md) runs unit tests and lint before using the key; device checks remain separate.
@@ -82,7 +82,7 @@ Device checks require a device or emulator. Use owned test data and preserve use
 For a memory-constrained host:
 
 ```sh
-./gradlew --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
 ```
 
 ## Native host checks
@@ -98,3 +98,34 @@ cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-nativ
 This checks the host CPU path, not GPU support or all Android ABIs.
 
 [Repository layout](PROJECT.md)
+
+## Dependency repositories
+
+Local build tools and GitHub Actions load the same checked-in
+`tools/gradle/repositories.init.gradle` from the controller repository. It routes
+Maven Central repositories (plugins, buildscript and application dependencies)
+and Robolectric runtime downloads to
+`https://maven-central.storage-download.googleapis.com/maven2`. Google Maven,
+the Gradle Plugin Portal and project-specific repositories retain their own URLs.
+Signing and memory profiles do not configure repository addresses.
+
+For a direct Gradle invocation, pass the same profile explicitly:
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+```
+
+`-PandroidMavenCentralUrl=https://your-mirror.example/maven2` explicitly selects
+a different HTTPS endpoint for both Gradle and Robolectric. Historical source
+checkouts use the current controller's profile; the source snapshot is unchanged.
+Gradle `--offline` requires cached Gradle dependencies; Robolectric's separate
+runtime downloader also needs its dependencies available before running tests.
+
+## Lint policy
+
+`tools/gradle/lint-policy.init.gradle` is loaded by both local and CI build tools
+from the current controller, including builds of historical sources.
+`GradleDependency`, `NewerVersionAvailable` and `AndroidGradlePluginVersion` remain visible as informational
+dependency-update notices and do not fail the build. Dependency versions stay
+pinned. Other lint severities and the project's error policy are preserved.
+This profile is separate from repository routing, signing and resource limits.

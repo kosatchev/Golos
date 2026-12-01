@@ -69,8 +69,11 @@ in the full [release list](https://github.com/kosatchev/Golos/releases).
 
 ## Lint
 
-Beta/RC treat warnings as errors. The earlier findings have been resolved;
-no historical baseline applies here.
+Beta/RC treat warnings as errors. The shared `tools/gradle/lint-policy.init.gradle`
+keeps `GradleDependency`, `NewerVersionAvailable` and `AndroidGradlePluginVersion` as visible informational
+update notices; these do not block pinned builds. All other severities and gates
+remain strict. The earlier findings have been resolved; no historical baseline
+applies here.
 
 ## Run names and summaries
 

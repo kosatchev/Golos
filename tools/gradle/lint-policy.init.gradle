@@ -1,0 +1,11 @@
+// Dependency update notifications stay visible without blocking pinned builds.
+// Keep all other lint severities and the project's error policy unchanged.
+gradle.beforeProject { project ->
+    ['com.android.application', 'com.android.library'].each { pluginId ->
+        project.plugins.withId(pluginId) {
+            project.androidComponents.finalizeDsl { android ->
+                android.lint.informational.addAll(['GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'])
+            }
+        }
+    }
+}

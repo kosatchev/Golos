@@ -9,7 +9,6 @@ gradle.projectsEvaluated {
             forkEvery = 4
             jvmArgs '-XX:MaxMetaspaceSize=256m', '-XX:ActiveProcessorCount=1', '-XX:+UseSerialGC'
             systemProperty 'java.io.tmpdir', runtimeTemp.absolutePath
-            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
         }
     }
 }

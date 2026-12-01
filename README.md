@@ -49,7 +49,7 @@ Start a recording and grant microphone access. After stopping, open the recordin
 Use JDK 21, Android SDK 37.1, NDK 28.2.13676358, CMake 3.22.1 and Python 3.11+. Use the checked-in wrapper and set `ANDROID_HOME`.
 
 ```sh
-./gradlew :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
 ```
 
 Use `-PspeechModel=parakeet` for Parakeet. Before building, Gradle downloads and verifies **both** models, then packages only the selected one.
