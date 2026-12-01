@@ -193,6 +193,7 @@ class HomeViewModel @Inject constructor(
         recordingStateJob = viewModelScope.launch {
             val context: Context = getApplication<Application>().applicationContext
             var lastProgressUpdate = 0L
+            var initializedRecordId: Long? = null
             service.recordingState.collect { recState ->
                 if (recState.recordingState == RecordingState.STARTING || recState.recordingState == RecordingState.FINALIZING) {
                     _state.value = _state.value.copy(bottomBarState = BottomBarState.FINALIZING,
@@ -225,18 +226,17 @@ class HomeViewModel @Inject constructor(
                         waveformState = pausedWaveformState,
                     )
                 } else if (recState.isRecording()) {
-                    // STARTED/RESUMED are overwritten by PROGRESS on the first progress tick
-                    // (~10ms later) and StateFlow conflation may drop them, so detect the
-                    // transition from the previous UI state as well.
+                    // STARTED may be conflated into PROGRESS after STARTING (shown as
+                    // FINALIZING), or when attaching to an already running service. Each
+                    // record/part initializes once, independently of transient event states.
                     val prevBottomBarState = _state.value.bottomBarState
-                    val isStarted = recState.recordingState == RecordingState.STARTED
-                            || (recState.recordingState == RecordingState.PROGRESS
-                            && prevBottomBarState == BottomBarState.READY_TO_START_RECORDING)
+                    val isStarted = initializedRecordId != recState.recordId
                     val isResumed = recState.recordingState == RecordingState.RESUMED
                             || (recState.recordingState == RecordingState.PROGRESS
                             && prevBottomBarState == BottomBarState.PAUSED)
                     when {
                         isStarted -> {
+                            initializedRecordId = recState.recordId
                             // Recording just started – initialise UI
                             lastProgressUpdate = 0L
                             _state.value = state.value.copy(
@@ -301,6 +301,7 @@ class HomeViewModel @Inject constructor(
                         }
                     }
                 } else {
+                    initializedRecordId = null
                     // Covers STOPPED and IDLE (e.g. after stopForegroundService resets state,
                     // or when STOPPED is skipped because the recorded record couldn't be loaded).
                     // Always reconcile the UI to READY_TO_START_RECORDING so a late PROGRESS
@@ -1010,7 +1011,8 @@ class HomeViewModel @Inject constructor(
                         context = context,
                         name = activeRecord.name,
                         path = activeRecord.path,
-                        durationMills = activeRecord.durationMills
+                        durationMills = activeRecord.durationMills,
+                        request = audioPlayer.prepareStart(),
                     )
                 }
             }

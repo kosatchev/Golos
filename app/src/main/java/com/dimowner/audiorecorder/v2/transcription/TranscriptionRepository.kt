@@ -52,8 +52,8 @@ class TranscriptionRepository @Inject constructor(
     suspend fun enqueue(id: Long, force: Boolean = false): Boolean = enqueueLock.withLock {
         val record = requireNotNull(database.recordDao().getRecordById(id))
         require(record.duration > 0 && !record.isMovedToRecycle && id != prefs.recordedRecordId)
-        if (dao.get(id) == null) library.discoverTranscriptFile(id)
-        val batch = dao.pending().firstOrNull()?.batch ?: System.currentTimeMillis()
+        if (dao.header(id) == null) library.discoverTranscriptFile(id)
+        val batch = dao.pendingHeaders().firstOrNull()?.batch ?: System.currentTimeMillis()
         library.queueTranscript(id, RecognitionModel.bundled.id, batch, force)
     }
 
@@ -67,10 +67,10 @@ class TranscriptionRepository @Inject constructor(
         dao.cancelAll()
     }
     fun interrupt() { tokens.values.forEach { it.cancelled.set(true) }; engine.cancel() }
-    fun hasPending() = dao.pending().isNotEmpty()
+    fun hasPending() = dao.pendingHeaders().isNotEmpty()
     fun startFailed(failure: Throwable? = null) {
         diagnostics.event("foreground start failed", failure)
-        dao.pending().forEach { dao.fail(it.recordId, context.getString(R.string.transcription_start_failed)) }
+        dao.pendingHeaders().forEach { dao.fail(it.recordId, context.getString(R.string.transcription_start_failed)) }
     }
     fun watchServiceStart() {
         val attempt = startupAttempt.incrementAndGet()
@@ -89,13 +89,13 @@ class TranscriptionRepository @Inject constructor(
         try {
             dao.recover()
             while (currentCoroutineContext().isActive) {
-                val next = dao.pending().firstOrNull { it.state == Transcript.QUEUED } ?: break
+                val next = dao.pendingHeaders().firstOrNull { it.state == Transcript.QUEUED } ?: break
                 if (prefs.recordedRecordId >= 0) {
                     engine.close()
                     diagnostics.event("record=${next.recordId}: waiting for recording to finish")
                 }
-                while (prefs.recordedRecordId >= 0 && dao.get(next.recordId)?.state == Transcript.QUEUED) delay(500)
-                if (dao.get(next.recordId)?.state != Transcript.QUEUED) continue
+                while (prefs.recordedRecordId >= 0 && dao.header(next.recordId)?.state == Transcript.QUEUED) delay(500)
+                if (dao.header(next.recordId)?.state != Transcript.QUEUED) continue
                 process(next)
             }
         } finally { engine.close() }
@@ -149,7 +149,7 @@ class TranscriptionRepository @Inject constructor(
                 val commit: (Int, String) -> Unit = { count, recognized ->
                     require(count in 1..pcm.size) { "Invalid native checkpoint" }
                     check()
-                    if (dao.get(request.recordId)?.state != Transcript.RUNNING) throw CancellationException()
+                    if (dao.header(request.recordId)?.state != Transcript.RUNNING) throw CancellationException()
                     val position = base + count
                     // A GPU fallback may replay this bounded buffer on CPU; preserve the latest committed boundary.
                     if (position > completed) {

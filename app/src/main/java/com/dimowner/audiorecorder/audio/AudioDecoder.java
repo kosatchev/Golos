@@ -104,6 +104,12 @@ public class AudioDecoder {
 		return (int)(sampleRate / dpPerSec);
 	}
 
+	private int frameGain(int count) {
+		int peak = 0;
+		for (int i = 0; i < count; i++) peak = Math.max(peak, Math.abs(oneFrameAmps[i]));
+		return (int) Math.sqrt(peak);
+	}
+
 	/** One attempt owns its codec/extractor, including setup failures and late callbacks. */
 	private static final class DecodeResources {
 		final MediaExtractor extractor = new MediaExtractor();
@@ -310,20 +316,7 @@ public class AudioDecoder {
 							oneFrameAmps[frameIndex] = outputBuffer.getShort();
 							frameIndex++;
 							if (frameIndex >= oneFrameAmps.length) {
-								int j;
-								int gain, value;
-								gain = -1;
-								for (j = 0; j < oneFrameAmps.length; j += channelCount) {
-									value = 0;
-									for (int k = 0; k < channelCount; k++) {
-										value += oneFrameAmps[j + k];
-									}
-									value /= channelCount;
-									if (gain < value) {
-										gain = value;
-									}
-								}
-								gains.add((int) Math.sqrt(Math.max(gain, 0)));
+								gains.add(frameGain(oneFrameAmps.length));
 								frameIndex = 0;
 							}
 						}
@@ -339,19 +332,7 @@ public class AudioDecoder {
 						// silently drop the trailing samples; for very short files this
 						// can mean ALL samples are lost.
 						if (frameIndex > 0) {
-							int j;
-							int gain = -1, value;
-							for (j = 0; j < frameIndex; j += channelCount) {
-								value = 0;
-								for (int k = 0; k < channelCount && j + k < frameIndex; k++) {
-									value += oneFrameAmps[j + k];
-								}
-								value /= channelCount;
-								if (gain < value) {
-									gain = value;
-								}
-							}
-							gains.add((int) Math.sqrt(Math.max(gain, 0)));
+							gains.add(frameGain(frameIndex));
 							frameIndex = 0;
 						}
 						if (!resources.close()) return;

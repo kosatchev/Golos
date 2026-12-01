@@ -61,7 +61,7 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionPrese
     val source = transcript
     val content by key(recordId, path, source?.sourceHash) { produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson,
         source?.state, source?.sidecarPath, source?.fileError, source?.text) {
-        if (source?.state != Transcript.DONE) value = null
+        value = null
         if (source?.state == Transcript.DONE) try {
             value = withContext(Dispatchers.IO) {
                 val timed = try { vm.readTimed(recordId) }

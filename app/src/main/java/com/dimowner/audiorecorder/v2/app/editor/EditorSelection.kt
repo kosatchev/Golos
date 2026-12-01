@@ -32,6 +32,8 @@ data class EditorDraft(
         segments.validateSegments(originalDuration)
         require(selection.duration == segments.timelineDuration)
     }
+    // Reject an unpersistable operation before it replaces the current undoable draft.
+    val encodedSegments: String = AudioSegments.encode(segments)
     val isEdited get() = segments != listOf(AudioSegment(0, originalDuration))
     val canSave: Boolean get() = when (action) {
         AudioEditAction.KEEP_RANGE -> isEdited

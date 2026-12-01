@@ -168,6 +168,8 @@ class AudioEditorViewModel @Inject constructor(
                 saved["sourceDuration"] = record.duration
                 saved["sourceHash"] = sourceHash
                 saved["sourceAdded"] = record.added
+                saved["draftSegments"] = draft.encodedSegments
+                saveHistory()
                 prepareWaveform(record)
                 if (record.format.lowercase() != "wav") {
                     val profile = withContext(io) { try { AudioEncoding.inspect(application, record.path, record.format.lowercase()) } catch (_: Exception) { null } }
@@ -339,8 +341,8 @@ class AudioEditorViewModel @Inject constructor(
         val start = if (action == AudioEditAction.DELETE_BEFORE) state.position else if (action == AudioEditAction.KEEP_RANGE) draft.selection.start else 0L
         val end = if (action == AudioEditAction.DELETE_AFTER) state.position else if (action == AudioEditAction.KEEP_RANGE) draft.selection.end else state.duration
         if (start >= end || start == 0L && end == state.duration) return
+        val next = runCatching { draft.crop(start, end) }.getOrElse { editError(); return }
         rememberStep()
-        val next = draft.crop(start, end)
         state = state.copy(position = (state.position - start).coerceIn(0, next.selection.duration))
         setDraft(next)
     }
@@ -357,7 +359,7 @@ class AudioEditorViewModel @Inject constructor(
 
     private fun setDraft(draft: EditorDraft) {
         state = state.copy(draft = draft)
-        saved["draftSegments"] = AudioSegments.encode(draft.segments)
+        saved["draftSegments"] = draft.encodedSegments
         saved["selectionStart"] = draft.selection.a
         saved["selectionEnd"] = draft.selection.b
         saved["draftAction"] = draft.action.name
@@ -371,7 +373,7 @@ class AudioEditorViewModel @Inject constructor(
         val d = snapshot.draft
         putLongArray("values", longArrayOf(d.sourceStart, d.sourceEnd, d.selection.start, d.selection.end, snapshot.position))
         putBoolean("hasA", d.selection.a != null); putBoolean("hasB", d.selection.b != null)
-        putString("segments", AudioSegments.encode(d.segments))
+        putString("segments", d.encodedSegments)
         putString("action", d.action.name); putFloat("zoom", snapshot.zoom)
         d.splitPosition?.let { putLong("split", it) }; d.splitNames?.let { putStringArrayList("names", ArrayList(it)) }
     }
@@ -379,9 +381,9 @@ class AudioEditorViewModel @Inject constructor(
         while (history.size > 100) history.removeAt(0)
         while (future.size > 100) future.removeAt(0)
         // SavedState travels through Binder. Bound its total size as well as the step count.
-        fun weight(step: EditorSnapshot) = AudioSegments.encode(step.draft.segments).length * 2 +
+        fun weight(step: EditorSnapshot) = step.draft.encodedSegments.length * 2 +
             step.draft.splitNames.orEmpty().sumOf { it.length * 2 } + 256
-        while (history.sumOf(::weight) + future.sumOf(::weight) > 200_000 && history.size + future.size > 1) {
+        while (history.sumOf(::weight) + future.sumOf(::weight) > 200_000 && history.size + future.size > 0) {
             if (history.size >= future.size) history.removeAt(0) else future.removeAt(0)
         }
         saved["undoHistory"] = ArrayList(history.map(::encodeSnapshot))

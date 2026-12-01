@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.dimowner.audiorecorder.v2.data.PrefsV2
+import com.dimowner.audiorecorder.v2.data.RecordFailure
+import com.dimowner.audiorecorder.v2.data.RecordOperationRejected
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
 import com.dimowner.audiorecorder.v2.library.LibraryRepository
@@ -242,6 +244,96 @@ class TranscriptPersistenceTest {
         saveTimed(); files.ensure(id)
         audio.writeText("different audio")
         assertNull(files.readTimed(id))
+    }
+
+    private fun assertSourceChanged(read: () -> Unit) {
+        val error = assertThrows(RecordOperationRejected::class.java) { read() }
+        assertEquals(RecordFailure.SOURCE_CHANGED, error.reason)
+    }
+
+    @Test fun changedAudioCannotReturnOldTextFromTheCanonicalDocument() {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val sidecar = File(temporary.root, "meeting.wav.golos")
+        val row = db.transcriptDao().get(id)
+        val bytes = sidecar.readBytes()
+        audio.writeText("replacement audio")
+        assertSourceChanged { files.read(id) }
+        assertEquals(row, db.transcriptDao().get(id))
+        assertArrayEquals(bytes, sidecar.readBytes())
+    }
+
+    @Test fun aMissingSidecarUsesCachedTextOnlyForTheMatchingAudio() {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        assertTrue(File(temporary.root, "meeting.wav.golos").delete())
+        assertEquals(doc.text, files.read(id))
+        audio.writeText("replacement audio")
+        assertSourceChanged { files.read(id) }
+    }
+
+    @Test fun aForeignSidecarIsNotReplacedByTheOtherwiseValidCachedText() {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        File(temporary.root, "meeting.wav.golos").writeText(doc.copy(sourceHash = "b".repeat(64)).encode())
+        assertSourceChanged { files.read(id) }
+    }
+
+    @Test fun aFreshMatchingSidecarCanReplaceTheOutdatedCacheOnRead() {
+        val original = timed(); saveTimed(original); files.ensure(id)
+        audio.writeText("new audio")
+        val fresh = timed().copy(text = "Текст нового аудио")
+        File(temporary.root, "meeting.wav.golos").writeText(fresh.encode())
+        assertEquals(fresh.text, files.read(id))
+        assertEquals(original.text, db.transcriptDao().get(id)!!.text)
+    }
+
+    @Test fun aKnownLegacyTxtIdentityIsCheckedBeforeReadingText() {
+        completed()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(sourceHash = timed().sourceHash))
+        files.ensure(id)
+        audio.writeText("new audio")
+        assertSourceChanged { files.read(id) }
+    }
+
+    @Test fun unchangedAudioExportsTheMatchingPlaintextPair() = runBlocking {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val snapshot = library.prepareExport(id, File(temporary.root, "export"))
+        assertArrayEquals(audio.readBytes(), snapshot.audio.readBytes())
+        assertEquals(doc.text, snapshot.text!!.readText())
+    }
+
+    @Test fun replacedAudioCannotBeExportedWithThePreviousPlaintext() = runBlocking {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        audio.writeText("replacement audio")
+        try {
+            library.prepareExport(id, File(temporary.root, "export"))
+            fail("Mismatched audio and transcript must not be exported")
+        } catch (error: RecordOperationRejected) { assertEquals(RecordFailure.SOURCE_CHANGED, error.reason) }
+        assertEquals(doc.text, db.transcriptDao().get(id)!!.text)
+        assertEquals(doc, TimedTranscript.decode(File(temporary.root, "meeting.wav.golos").readText()))
+    }
+
+    @Test fun changedAudioCannotPublishAnOldCachedDocument() {
+        saveTimed()
+        audio.writeText("replacement audio")
+        assertSourceChanged { files.ensure(id) }
+        assertFalse(File(temporary.root, "meeting.wav.golos").exists())
+    }
+
+    @Test fun changedAudioCannotPublishAKnownLegacyCheckpointBeforeItsFirstSave() {
+        completed()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(sourceHash = timed().sourceHash, phase = "saving"))
+        audio.writeText("replacement audio")
+        assertSourceChanged { files.ensure(id) }
+        assertFalse(File(temporary.root, "meeting.txt").exists())
+    }
+
+    @Test fun explicitlyKeepingATxtBindsItToTheCurrentAudio() {
+        completed()
+        val existing = temporary.newFile("meeting.txt").apply { writeText("Chosen text") }
+        files.keepExisting(id, existing.path)
+        assertEquals(timed().sourceHash, db.transcriptDao().get(id)!!.sourceHash)
+        assertEquals("Chosen text", files.read(id))
+        audio.writeText("replacement audio")
+        assertSourceChanged { files.read(id) }
     }
 
     @Test fun savesUtf8BesideAudioAndRenamesBothWithoutLosingMetadata() = runBlocking {

@@ -72,6 +72,35 @@ class AudioEditorViewModelTest {
     private fun editor(saved: SavedStateHandle): AudioEditorViewModel = AudioEditorViewModel(
         ApplicationProvider.getApplicationContext(), saved, database, dispatcher, factory, library, operations).also { store.put("editor", it) }
 
+    @Test fun oversizedLegacyDraftIsCompactedAndRestoredWithUndoAndRedo() = runTest(dispatcher) {
+        val draft = largeEditorDraft()
+        val row = record.copy(duration = draft.originalDuration)
+        every { dao.getRecordById(record.id) } returns row
+        val saved = SavedStateHandle(mapOf("path" to row.path, "recordId" to row.id,
+            "sourceDuration" to row.duration, "sourceHash" to "%064x".format(row.id),
+            "draftSegments" to com.google.gson.Gson().toJson(draft.segments)))
+        val vm = editor(saved)
+        advanceUntilIdle()
+        assertEquals("", vm.state.error)
+        assertEquals(draft.segments, vm.state.draft!!.segments)
+        assertTrue(saved.get<String>("draftSegments")!!.length < 32 * 1024)
+        vm.setSelection(100, 200)
+        val reopened = editor(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
+        advanceUntilIdle()
+        assertEquals("", reopened.state.error)
+        assertEquals(draft.segments, reopened.state.draft!!.segments)
+        assertEquals(EditorSelection(draft.selection.duration, 100, 200), reopened.state.draft!!.selection)
+        reopened.undo()
+        assertEquals(EditorSelection(draft.selection.duration), reopened.state.draft!!.selection)
+        reopened.redo()
+        assertEquals(EditorSelection(draft.selection.duration, 100, 200), reopened.state.draft!!.selection)
+        val parcel = android.os.Parcel.obtain()
+        try {
+            parcel.writeBundle(androidx.core.os.bundleOf(*saved.keys().map { it to saved.get<Any>(it) }.toTypedArray()))
+            assertTrue(parcel.dataSize() < 256 * 1024)
+        } finally { parcel.recycle() }
+    }
+
     @Test fun playerContextSurvivesAFileTransferBeforeTheEditorOpens() = runTest(dispatcher) {
         val moved = record.copy(path = "content://new-folder/meeting.wav")
         every { dao.getRecordById(record.id) } returns moved

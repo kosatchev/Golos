@@ -88,8 +88,9 @@ class TranscriptionViewModel @Inject constructor(application: Application, priva
     override fun observeTranscript(id: Long) = repository.observeTranscript(id)
     override suspend fun readTimed(id: Long) = withContext(Dispatchers.IO) { repository.readTimed(id) }
     override fun saveText(id: Long, uri: android.net.Uri) = action {
+        val text = repository.read(id)
         val resolver = getApplication<Application>().contentResolver
-        requireNotNull(resolver.openOutputStream(uri, "wt")).bufferedWriter(Charsets.UTF_8).use { it.write(repository.read(id)) }
+        requireNotNull(resolver.openOutputStream(uri, "wt")).bufferedWriter(Charsets.UTF_8).use { it.write(text) }
     }
     override suspend fun read(id: Long) = withContext(Dispatchers.IO) { repository.read(id) }
     override fun dismissError() { error = "" }

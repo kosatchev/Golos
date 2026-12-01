@@ -15,6 +15,19 @@ data class PlayerSnapshot(val path: String = "", val position: Long = 0,
 
 /** One application-scoped adapter over the existing engine, shared with the playback service. */
 class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerContractNew.Player by engine {
+    private val startGuard = Any()
+    private var pendingStart: String? = null
+    fun prepareStart(): String = synchronized(startGuard) {
+        java.util.UUID.randomUUID().toString().also { pendingStart = it }
+    }
+    fun startIfCurrent(request: String?, start: () -> Unit): Boolean = synchronized(startGuard) {
+        if (request == null || pendingStart != request) return false
+        pendingStart = null
+        start()
+        true
+    }
+    override fun stop() = synchronized(startGuard) { pendingStart = null; engine.stop() }
+    override fun pause() = synchronized(startGuard) { pendingStart = null; engine.pause() }
     private val mutable = MutableStateFlow(PlayerSnapshot(speed = engine.getPlaybackSpeed()))
     val snapshot = mutable.asStateFlow()
     private val observer = object : PlayerContractNew.PlayerCallback {
@@ -29,8 +42,11 @@ class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerC
     }
     init { engine.addPlayerCallback(observer) }
     override fun play(filePath: String) {
-        mutable.update { it.copy(path = filePath, position = 0, error = null) }
-        engine.play(filePath)
+        synchronized(startGuard) {
+            pendingStart = null
+            mutable.update { it.copy(path = filePath, position = 0, error = null) }
+            engine.play(filePath)
+        }
     }
     override fun setPlaybackSpeed(speed: Float) {
         engine.setPlaybackSpeed(speed)
@@ -41,6 +57,7 @@ class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerC
         mutable.update { it.copy(interval = engine.getPlaybackInterval()) }
     }
     override fun release() {
+        synchronized(startGuard) { pendingStart = null }
         engine.removePlayerCallback(observer)
         engine.release()
         mutable.value = PlayerSnapshot()

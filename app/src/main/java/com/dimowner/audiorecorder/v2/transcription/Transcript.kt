@@ -2,7 +2,11 @@ package com.dimowner.audiorecorder.v2.transcription
 
 import androidx.room.*
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import java.io.ByteArrayOutputStream
 
 @Entity(tableName = "transcripts", foreignKeys = [ForeignKey(
     entity = RecordEntity::class, parentColumns = ["id"], childColumns = ["recordId"], onDelete = ForeignKey.CASCADE,
@@ -55,6 +59,15 @@ data class TranscriptStatus(
     val active get() = state == Transcript.QUEUED || state == Transcript.RUNNING
 }
 
+// Keep the persisted v8 layout, including independent text/alignment checkpoints. Never put
+// either unbounded column in a CursorWindow: old rows can already exceed its per-row limit.
+private const val TRANSCRIPT_HEADER = "recordId, state, language, progress, completedSamples, " +
+    "'' AS text, '' AS alignmentJson, sourceHash, sidecarPath, previousSidecarPath, fileError, " +
+    "error, batch, phase, audioDurationMs, engineId"
+private const val TRANSCRIPT_CHUNK_BYTES = 64 * 1024
+
+data class TranscriptPayload(val text: ByteArray?, val alignmentJson: ByteArray?)
+
 @Dao
 interface TranscriptDao {
     @Query("SELECT * FROM transcript_tokens WHERE recordId = :id ORDER BY position")
@@ -64,14 +77,42 @@ interface TranscriptDao {
     @Query("DELETE FROM transcripts WHERE recordId = :id") fun delete(id: Long)
     @Query("SELECT recordId, state, language, progress, error, fileError, batch, phase, audioDurationMs, (text != '' OR (state = 'done' AND (sidecarPath != '' OR previousSidecarPath != ''))) AS hasText, sidecarPath AS textPath FROM transcripts")
     fun observeStatuses(): Flow<List<TranscriptStatus>>
-    @Query("SELECT * FROM transcripts WHERE recordId = :id") fun get(id: Long): Transcript?
-    @Query("SELECT * FROM transcripts WHERE recordId = :id") fun observe(id: Long): Flow<Transcript?>
+    @Query("SELECT $TRANSCRIPT_HEADER FROM transcripts WHERE recordId = :id")
+    fun header(id: Long): Transcript?
+    @Query("SELECT $TRANSCRIPT_HEADER FROM transcripts WHERE recordId = :id")
+    fun observeHeader(id: Long): Flow<Transcript?>
+    // Android's cursor adapter may return null for a zero-length BLOB. Make the empty/end
+    // case SQL NULL explicitly so Room does not call the non-null getBlob adapter for it.
+    @Query("SELECT NULLIF(substr(CAST(text AS BLOB), :start, :size), X'') AS text, " +
+        "NULLIF(substr(CAST(alignmentJson AS BLOB), :start, :size), X'') AS alignmentJson FROM transcripts WHERE recordId = :id")
+    fun payload(id: Long, start: Int, size: Int): TranscriptPayload?
+
+    @Transaction fun get(id: Long): Transcript? = header(id)?.let(::withPayload)
+    fun observe(id: Long): Flow<Transcript?> = observeHeader(id).map { row -> row?.let { get(it.recordId) } }
+        .flowOn(Dispatchers.IO)
+
+    private fun withPayload(row: Transcript): Transcript {
+        val text = ByteArrayOutputStream()
+        val alignment = ByteArrayOutputStream()
+        var start = 1 // SQLite substr is one-based; BLOB offsets count bytes, including NUL/UTF-8.
+        do {
+            val chunk = checkNotNull(payload(row.recordId, start, TRANSCRIPT_CHUNK_BYTES))
+            chunk.text?.let { text.write(it) }
+            chunk.alignmentJson?.let { alignment.write(it) }
+            start += TRANSCRIPT_CHUNK_BYTES
+        } while (chunk.text?.size == TRANSCRIPT_CHUNK_BYTES || chunk.alignmentJson?.size == TRANSCRIPT_CHUNK_BYTES)
+        return row.copy(text = text.toString("UTF-8"), alignmentJson = alignment.toString("UTF-8"))
+    }
     @Query("UPDATE transcripts SET alignmentJson = :json WHERE recordId = :id AND state = 'running'")
     fun alignment(id: Long, json: String): Int
-    @Query("SELECT * FROM transcripts WHERE state IN ('done', 'document')") fun finished(): List<Transcript>
+    @Query("SELECT $TRANSCRIPT_HEADER FROM transcripts WHERE state IN ('done', 'document')")
+    fun finishedHeaders(): List<Transcript>
+    @Transaction fun finished(): List<Transcript> = finishedHeaders().map(::withPayload)
     @Query("UPDATE transcripts SET sidecarPath = :path, previousSidecarPath = :previous, fileError = :error WHERE recordId = :id")
     fun fileState(id: Long, path: String, previous: String, error: String)
-    @Query("SELECT * FROM transcripts WHERE state IN ('queued', 'running') ORDER BY batch, recordId") fun pending(): List<Transcript>
+    @Query("SELECT $TRANSCRIPT_HEADER FROM transcripts WHERE state IN ('queued', 'running') ORDER BY batch, recordId")
+    fun pendingHeaders(): List<Transcript>
+    @Transaction fun pending(): List<Transcript> = pendingHeaders().map(::withPayload)
     @Upsert fun save(transcript: Transcript)
     @Update fun update(transcript: Transcript): Int
     @Query("UPDATE transcripts SET state = 'running', text = CASE WHEN sourceHash = :hash AND engineId = :engine THEN text ELSE '' END, completedSamples = CASE WHEN sourceHash = :hash AND engineId = :engine THEN completedSamples ELSE 0 END, progress = CASE WHEN sourceHash = :hash AND engineId = :engine THEN progress ELSE 0 END, alignmentJson = CASE WHEN sourceHash = :hash AND engineId = :engine THEN alignmentJson ELSE '' END, sourceHash = :hash, engineId = :engine, error = '' WHERE recordId = :id AND state = 'queued'")

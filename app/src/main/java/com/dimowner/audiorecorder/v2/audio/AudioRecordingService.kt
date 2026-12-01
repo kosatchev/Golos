@@ -50,7 +50,6 @@ import com.dimowner.audiorecorder.v2.analytics.ANALYTICS_VALUE_UNKNOWN_NUMBER
 import com.dimowner.audiorecorder.v2.analytics.AnalyticsTracker
 import com.dimowner.audiorecorder.v2.analytics.RecordingStartFailure
 import com.dimowner.audiorecorder.v2.analytics.RecordingStartFailureReason
-import com.dimowner.audiorecorder.v2.DefaultValues
 import com.dimowner.audiorecorder.v2.app.HomeActivity
 import com.dimowner.audiorecorder.v2.app.getNewRecordName
 import com.dimowner.audiorecorder.v2.data.FileDataSource
@@ -61,7 +60,6 @@ import com.dimowner.audiorecorder.v2.data.RecordsDataSource
 import com.dimowner.audiorecorder.v2.data.model.AudioSource
 import com.dimowner.audiorecorder.v2.data.model.Record
 import com.dimowner.audiorecorder.v2.data.model.RecordingFormat
-import com.dimowner.audiorecorder.v2.data.model.convertToRecordingFormat
 import com.dimowner.audiorecorder.v2.data.model.isSystemAudioCaptureSupported
 import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
 import com.dimowner.audiorecorder.v2.di.qualifiers.IoDispatcher
@@ -129,6 +127,8 @@ class AudioRecordingService : Service() {
 
     private lateinit var audioRecorder: RecorderV2
     private val sessions = RecordingSessions()
+    private var configuration: RecordingConfiguration? = null
+    @Inject lateinit var recordingOwnership: RecordingOwnership
     private val finalizer by lazy { RecordingFinalizer(recordsDataSource, library) }
 
     @Inject
@@ -255,10 +255,13 @@ class AudioRecordingService : Service() {
         when (intent?.action) {
             ACTION_START_RECORDING -> {
                 val session = sessions.begin() ?: return START_NOT_STICKY
-                audioRecorder = audioRecorderDelegate.provideAudioRecorder()
+                recordingOwnership.begin(this)
+                val settings = RecordingConfiguration.capture(prefs)
+                configuration = settings
+                audioRecorder = audioRecorderDelegate.provideAudioRecorder(settings.format)
                 subscribeRecorderEvents()
                 stopPlaybackBeforeRecording()
-                val systemAudio = prefs.settingAudioSource.isSystemAudio
+                val systemAudio = settings.source.isSystemAudio
                 if (systemAudio && (!isSystemAudioCaptureSupported() || !intent.hasProjectionConsent())) {
                     showProjectionDenied(); stopForegroundService(); return START_NOT_STICKY
                 }
@@ -307,6 +310,7 @@ class AudioRecordingService : Service() {
         serviceJob.cancel()
         stopNotificationUpdates()
         notificationManager = null
+        recordingOwnership.end(this)
     }
 
     fun getCurrentProgress(): Long {
@@ -556,15 +560,13 @@ class AudioRecordingService : Service() {
      * System audio needs a projection granted for *this* start. Both entry points collect that
      * consent before starting the service, so a missing projection here means the token could not
      * be redeemed (it is single-use from Android 14) rather than a user choice. The recording
-     * falls back to the microphone instead of failing outright, and the stored preference is left
-     * alone so the next attempt still tries system audio.
+     * rejects the attempt when the projection is unavailable.
      *
      * When a recording is split on [prefs].maxRecordingDurationMills the next part comes through
      * here again with no new intent; it reuses the same live projection, which stays valid until
      * the service releases it.
      */
-    private fun resolveAudioInput(): AudioInput {
-        val source = prefs.settingAudioSource
+    private fun resolveAudioInput(source: AudioSource): AudioInput {
         if (!source.isSystemAudio) {
             return AudioInput.Mic(source.value)
         }
@@ -582,17 +584,12 @@ class AudioRecordingService : Service() {
     private suspend fun handleStartRecording(recordName: String, session: RecordingSession): Long? {
         if (sessions.current()?.id != session.id) return null
         if (sessions.current()?.phase == RecordingPhase.FINALIZING) { stopForegroundService(); return null }
-        val audioInput = resolveAudioInput()
-        val rawFormat = prefs.settingRecordingFormat
-        val format = if (rawFormat == RecordingFormat.ThreeGp && audioInput !is AudioInput.Mic) {
-            prefs.settingRecordingFormat = DefaultValues.DefaultRecordingFormat
-            DefaultValues.DefaultRecordingFormat
-        } else {
-            rawFormat
-        }
-        val sampleRate = prefs.settingSampleRate.value
-        val bitrate = prefs.settingBitrate.value
-        val channelCount = prefs.settingChannelCount.value
+        val settings = checkNotNull(configuration)
+        val audioInput = resolveAudioInput(settings.source)
+        val format = settings.format
+        val sampleRate = settings.sampleRate
+        val bitrate = settings.bitrate
+        val channelCount = settings.channels
 
         startingAudioSource = audioInput.analyticsLabel()
         val availableSpaceBytes = fileDataSource.getAvailableSpace()
@@ -636,7 +633,7 @@ class AudioRecordingService : Service() {
             return null
         }
         try {
-            val recordFile = fileDataSource.createRecordFile(addExtension(recordName))
+            val recordFile = fileDataSource.createRecordFile("$recordName.${format.value}")
             // Use the actual file name (without extension) in case a suffix was added to avoid collision
             val actualRecordName = recordFile.nameWithoutExtension
             val record = Record(
@@ -692,7 +689,7 @@ class AudioRecordingService : Service() {
                 channelCount = channelCount,
                 sampleRate = sampleRate,
                 bitrate = bitrate,
-                maxRecordingDurationMills = prefs.maxRecordingDurationMills,
+                maxRecordingDurationMills = settings.maxDuration,
                 audioInput = audioInput,
                 sessionId = session.id,
             )
@@ -964,6 +961,8 @@ class AudioRecordingService : Service() {
             stopNotificationUpdates()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+            configuration = null
+            recordingOwnership.end(this)
         }
         // A new Start cannot enter between releasing ownership and stopping this service.
         if (ending != null) sessions.finish(ending.id, ::cleanup) else cleanup()
@@ -1066,10 +1065,6 @@ class AudioRecordingService : Service() {
             .setDefaults(0)
             .setSound(null)
             .build()
-    }
-
-    private fun addExtension(name: String): String {
-        return "$name.${prefs.settingRecordingFormat.value}"
     }
 
     private fun getPartName(baseName: String, partCounter: Int): String {

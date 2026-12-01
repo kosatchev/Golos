@@ -62,7 +62,7 @@ class RecordingSessionServiceTest {
         val files = mockk<FileDataSource>(relaxed = true)
         every { files.getAvailableSpace() } returns 10_000_000L
         every { files.createRecordFile(any()) } answers {
-            temporary.newFile("record-${started.size}.wav")
+            temporary.newFile(firstArg<String>())
         }
         recorder = mockk(relaxed = true)
         every { recorder.subscribeRecorderEvents() } returns events
@@ -91,17 +91,48 @@ class RecordingSessionServiceTest {
         every { ContextCompat.startForegroundService(any(), any()) } just Runs
         service = Robolectric.buildService(AudioRecordingService::class.java).get()
         service.ioDispatcher = Dispatchers.Unconfined
+        service.recordingOwnership = RecordingOwnership()
         service.prefs = prefs
         service.library = library
         service.fileDataSource = files
         service.recordsDataSource = RecordsDataSourceImpl(prefs, db.recordDao(), files, BrokenRecordRestorer(), library)
-        service.audioRecorderDelegate = mockk { every { provideAudioRecorder() } returns recorder }
+        service.audioRecorderDelegate = mockk { every { provideAudioRecorder(any()) } returns recorder }
         service.audioPlayer = mockk(relaxed = true)
         service.analyticsTracker = mockk(relaxed = true)
     }
     @After fun close() { service.onDestroy(); db.close(); screenWidth.setFloat(null, previousScreenWidth); unmockkAll() }
     private fun start() = service.onStartCommand(Intent().setAction("com.dimowner.audiorecorder.ACTION_START_RECORDING"), 0, started.size + 1)
     private fun finish(session: Long) = runBlocking { events.emit(RecorderEvent.OnStopRecording.forSession(session)) }
+
+    @Test fun allPartsUseTheOriginalCaptureConfigurationEvenIfPreferencesChange() {
+        prefs.settingAudioSource = AudioSource.MIC
+        val rate = prefs.settingSampleRate.value
+        val channels = prefs.settingChannelCount.value
+        val limit = prefs.maxRecordingDurationMills
+        start()
+        assertTrue(service.recordingOwnership.active.value)
+        val first = started.single()
+        prefs.settingRecordingFormat = RecordingFormat.M4a
+        prefs.settingAudioSource = AudioSource.SYSTEM_AUDIO
+        prefs.settingSampleRate = com.dimowner.audiorecorder.v2.data.model.SampleRate.SR8000
+        prefs.settingChannelCount = com.dimowner.audiorecorder.v2.data.model.ChannelCount.Mono
+        prefs.maxRecordingDurationMills = 10_000
+        running = false
+        runBlocking { events.emit(RecorderEvent.OnMaxDurationReached.forSession(first)) }
+        assertEquals(2, started.size)
+        assertTrue(service.recordingOwnership.active.value)
+        val next = db.recordDao().getRecordById(prefs.recordedRecordId)!!
+        assertEquals("wav", next.format)
+        assertTrue(next.path.endsWith(".wav"))
+        assertEquals(rate, next.sampleRate)
+        assertEquals(channels, next.channelCount)
+        verify(exactly = 1) { service.audioRecorderDelegate.provideAudioRecorder(RecordingFormat.Wav) }
+        verify(exactly = 2) { recorder.startRecording(any(), channels, rate, any(), limit, match { it is AudioInput.Mic }, any()) }
+        service.stopRecording()
+        assertTrue(service.recordingOwnership.active.value)
+        finish(started.last())
+        assertFalse(service.recordingOwnership.active.value)
+    }
 
     @Test fun aShortcutStartCancelsPlaybackThatIsStillPreparing() {
         every { service.audioPlayer.isPlaying() } returns false
@@ -176,12 +207,14 @@ class RecordingSessionServiceTest {
     fun stopDuringQueuedStartupNeverOpensTheRecorder() = kotlinx.coroutines.test.runTest {
         service.ioDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
         start()
+        assertTrue(service.recordingOwnership.active.value)
         service.stopRecording()
         testScheduler.runCurrent()
         assertTrue(started.isEmpty())
         assertTrue(db.recordDao().getAllRecords().isEmpty())
         assertEquals(-1L, prefs.recordedRecordId)
         assertTrue(shadowOf(service).isStoppedBySelf)
+        assertFalse(service.recordingOwnership.active.value)
     }
 
     @Test fun maxDurationFinishesItsOwnPartAndKeepsTheNextSessionSubscribed() {

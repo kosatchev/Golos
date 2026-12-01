@@ -249,7 +249,7 @@ class LibraryRepository @Inject constructor(
             output.fd.sync()
         } }
         val text = if (database.transcriptDao().get(id)?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE)
-            File(directory, audio.nameWithoutExtension + ".txt").apply { writeText(transcriptFiles.read(id), Charsets.UTF_8) } else null
+            File(directory, audio.nameWithoutExtension + ".txt").apply { writeText(transcriptFiles.read(id, hash), Charsets.UTF_8) } else null
         checkCancelled()
         if (storage.digest(source, checkCancelled) != hash || storage.digest(audio.path, checkCancelled) != hash)
             throw RecordOperationRejected(RecordFailure.SOURCE_CHANGED)
@@ -308,7 +308,7 @@ class LibraryRepository @Inject constructor(
                 folders = folders,
                 message = if (failedRoots > 0) context.getString(R.string.library_unavailable) else "",
             ) }
-            for (transcript in database.transcriptDao().finished()) {
+            for (transcript in database.transcriptDao().finishedHeaders()) {
                 try { transcriptFiles.ensure(transcript.recordId) } catch (error: Exception) { transcriptFiles.failed(transcript.recordId, error) }
             }
         } finally {

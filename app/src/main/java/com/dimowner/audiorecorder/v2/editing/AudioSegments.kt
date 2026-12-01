@@ -1,6 +1,10 @@
 package com.dimowner.audiorecorder.v2.editing
 
 import com.google.gson.Gson
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
@@ -129,9 +133,41 @@ fun List<AudioSegment>.sourcePosition(position: Long): Long {
     return last().end
 }
 object AudioSegments {
-    fun encode(segments: List<AudioSegment>): String = Gson().toJson(segments)
-    fun decode(json: String, duration: Long): List<AudioSegment> {
-        require(json.length <= 256 * 1024)
+    private const val COMPRESSED = "golos-segments-gzip-v1:"
+    private const val MAX_ENCODED = 256 * 1024
+    private const val MAX_JSON = 8 * 1024 * 1024
+
+    /** SavedState and service intents both travel through Binder. Keep their plans compact. */
+    fun encode(segments: List<AudioSegment>): String {
+        val json = Gson().toJson(segments)
+        require(json.length <= MAX_JSON) { "Audio edit plan is too large" }
+        val encoded = if (json.length <= 32 * 1024) json else {
+            val output = ByteArrayOutputStream()
+            GZIPOutputStream(output).bufferedWriter(Charsets.UTF_8).use { it.write(json) }
+            COMPRESSED + Base64.getEncoder().encodeToString(output.toByteArray())
+        }
+        require(encoded.length <= MAX_ENCODED) { "Audio edit plan is too large" }
+        return encoded
+    }
+
+    fun decode(encoded: String, duration: Long): List<AudioSegment> {
+        // Read old JSON drafts too, including the oversized drafts written before compression.
+        require(encoded.length <= MAX_JSON)
+        val json = if (!encoded.startsWith(COMPRESSED)) encoded else {
+            require(encoded.length <= MAX_ENCODED)
+            val bytes = Base64.getDecoder().decode(encoded.substring(COMPRESSED.length))
+            GZIPInputStream(bytes.inputStream()).bufferedReader(Charsets.UTF_8).use { input ->
+                val output = StringBuilder()
+                val buffer = CharArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    require(output.length + count <= MAX_JSON) { "Audio edit plan is too large" }
+                    output.append(buffer, 0, count)
+                }
+                output.toString()
+            }
+        }
         return Gson().fromJson(json, Array<AudioSegment>::class.java).toList().validateSegments(duration)
     }
 }

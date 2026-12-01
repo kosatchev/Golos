@@ -30,6 +30,8 @@ import org.robolectric.annotation.Config
 class HomePlaybackStartTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val records = mockk<RecordsDataSource>(relaxed = true)
+    private val engine = mockk<PlayerContractNew.Player>(relaxed = true)
+    private val controller = PlaybackController(engine)
     private val starts = mutableListOf<Intent>()
     private val bindings = mutableListOf<ServiceConnection>()
     private var activeId = 1L
@@ -56,7 +58,7 @@ class HomePlaybackStartTest {
             every { bluetoothMicState } returns MutableStateFlow(BluetoothMicState())
         }
         vm = HomeViewModel(records, mockk(relaxed = true), prefs,
-            PlaybackController(mockk<PlayerContractNew.Player>(relaxed = true)), helper,
+            controller, helper,
             mockk(relaxed = true), dispatcher, dispatcher, app)
     }
     @After fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain(); unmockkAll() }
@@ -107,5 +109,65 @@ class HomePlaybackStartTest {
         coEvery { records.getActiveRecord() } returns row()
         vm.onAction(HomeScreenAction.OnPlayClick); runCurrent()
         assertEquals(listOf(AudioPlaybackService::class.java.name), starts.map { it.component!!.className })
+    }
+
+    private suspend fun submitPlay(): Intent {
+        coEvery { records.getActiveRecord() } returns row()
+        vm.handlePlayClick()
+        return starts.last()
+    }
+    private fun deliver(vararg intents: Intent, before: () -> Unit = {}) {
+        val service = org.robolectric.Robolectric.buildService(AudioPlaybackService::class.java).get()
+        service.audioPlayer = controller
+        try { before(); intents.forEachIndexed { index, intent -> service.onStartCommand(intent, 0, index + 1) }
+        } finally { service.onDestroy() }
+    }
+    @Test fun stopRejectsAnAlreadySubmittedPlaybackCommand() = runTest(dispatcher) {
+        val intent = submitPlay()
+        vm.handlePlaybackStopClick()
+        deliver(intent)
+        verify(exactly = 0) { engine.play(any()) }
+    }
+    @Test fun pauseRejectsAnAlreadySubmittedPlaybackCommand() = runTest(dispatcher) {
+        val intent = submitPlay()
+        vm.handlePlaybackPauseClick()
+        deliver(intent)
+        verify(exactly = 0) { engine.play(any()) }
+    }
+    @Test fun onlyTheLatestCommandStartsAndItCannotBeReplayed() = runTest(dispatcher) {
+        val first = submitPlay()
+        val second = submitPlay()
+        deliver(first, second, second, first)
+        verify(exactly = 1) { engine.play("/old.wav") }
+    }
+    @Test fun recordingStopInvalidatesSubmittedPlaybackEvenWithoutTheHomeScreen() = runTest(dispatcher) {
+        val intent = submitPlay()
+        deliver(intent) { controller.stop() }
+        verify(exactly = 0) { engine.play(any()) }
+    }
+    @Test fun anUncancelledSubmittedCommandStillStarts() = runTest(dispatcher) {
+        deliver(submitPlay())
+        verify(exactly = 1) { engine.play("/old.wav") }
+    }
+    @Test fun anOldCommandDoesNotStopTheNewTrackWhileItPrepares() = runTest(dispatcher) {
+        val first = submitPlay()
+        val second = submitPlay()
+        val service = org.robolectric.Robolectric.buildService(AudioPlaybackService::class.java).get()
+        service.audioPlayer = controller
+        try {
+            service.onStartCommand(second, 0, 2)
+            service.onStartCommand(first, 0, 3)
+            assertFalse(org.robolectric.Shadows.shadowOf(service).isStoppedBySelf)
+            verify(exactly = 1) { engine.play("/old.wav") }
+        } finally { service.onDestroy() }
+    }
+    @Test fun commandsFromAnEarlierProcessCannotStartInANewController() = runTest(dispatcher) {
+        val intent = submitPlay()
+        val service = org.robolectric.Robolectric.buildService(AudioPlaybackService::class.java).get()
+        service.audioPlayer = PlaybackController(engine)
+        try {
+            service.onStartCommand(intent, 0, 1)
+            verify(exactly = 0) { engine.play(any()) }
+        } finally { service.onDestroy() }
     }
 }

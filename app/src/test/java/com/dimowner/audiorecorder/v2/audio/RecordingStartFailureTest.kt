@@ -20,6 +20,7 @@ class RecordingStartFailureTest {
     @Test fun insufficientDiskMustStopTheForegroundRecordingService() {
         val service = Robolectric.buildService(AudioRecordingService::class.java).get()
         service.ioDispatcher = Dispatchers.Unconfined
+        service.recordingOwnership = RecordingOwnership()
         service.prefs = mockk(relaxed = true) {
             every { settingAudioSource } returns AudioSource.MIC
             every { settingRecordingFormat } returns RecordingFormat.Wav
@@ -31,7 +32,7 @@ class RecordingStartFailureTest {
         val recorder = mockk<RecorderV2>(relaxed = true) {
             every { subscribeRecorderEvents() } returns MutableSharedFlow<RecorderEvent>()
         }
-        service.audioRecorderDelegate = mockk { every { provideAudioRecorder() } returns recorder }
+        service.audioRecorderDelegate = mockk { every { provideAudioRecorder(any()) } returns recorder }
         service.audioPlayer = mockk(relaxed = true)
         service.recordsDataSource = mockk(relaxed = true)
         service.fileDataSource = mockk { every { getAvailableSpace() } returns 0L }
@@ -42,6 +43,7 @@ class RecordingStartFailureTest {
             verify { service.analyticsTracker.trackRecordingStartFailed(match { it.reason == RecordingStartFailureReason.NOT_ENOUGH_SPACE }) }
             verify(exactly = 0) { recorder.startRecording(any(), any(), any(), any(), any(), any()) }
             assertTrue("Recording was rejected, but the foreground recording service was left running", shadowOf(service).isStoppedBySelf)
+            assertFalse(service.recordingOwnership.active.value)
         } finally { service.onDestroy() }
     }
 }

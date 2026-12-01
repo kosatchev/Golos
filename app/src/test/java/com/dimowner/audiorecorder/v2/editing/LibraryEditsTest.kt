@@ -47,6 +47,20 @@ class LibraryEditsTest {
         edits = LibraryEdits(context, db, SafStorage(context))
     }
     @After fun close() { db.close() }
+    @Test fun compactLargePlanSavesAndRestoresTheOriginalAudio() {
+        val original = source.readBytes()
+        val curves = List(12) { GainEnvelope(listOf(GainPoint(0.0, 1.0), GainPoint(1.0, 0.99), GainPoint(8.0, 0.99), GainPoint(10.0, 1.0))) }
+        val timeline = List(300) { AudioSegment(it * 10L, it * 10L + 10, envelopes = curves) }
+        assertTrue(Gson().toJson(timeline).length > 256 * 1024)
+        val plan = AudioSegments.encode(timeline)
+        assertTrue(plan.length < 256 * 1024)
+        val preview = temporary.newFile("large-preview.wav")
+        PcmEdits.render(source, preview, timeline) {}
+        edits.apply(id, 0, AudioEditAction.KEEP_RANGE, end = 3000, segments = plan) {}
+        assertArrayEquals(preview.readBytes(), File(db.recordDao().getRecordById(id)!!.path).readBytes())
+        edits.apply(id, 0, AudioEditAction.RESTORE) {}
+        assertArrayEquals(original, File(db.recordDao().getRecordById(id)!!.path).readBytes())
+    }
     @Test fun restoringOriginalAlsoRestoresItsTimedTokensAndDocument() {
         val hash = SafStorage(context).digest(source.path)
         val document = com.dimowner.audiorecorder.v2.transcription.TimedTranscript(text="Речь",

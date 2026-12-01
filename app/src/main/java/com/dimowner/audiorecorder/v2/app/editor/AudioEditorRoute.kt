@@ -107,7 +107,7 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
                     }
                     name.substringBeforeLast('.') + "." + extension
                 }, 0,
-                if (it.action == AudioEditAction.RESTORE) null else AudioSegments.encode(it.segments)) }
+                if (it.action == AudioEditAction.RESTORE) null else it.encodedSegments) }
         })
 }
 

@@ -54,13 +54,15 @@ class AudioPlaybackService : Service() {
         const val EXTRA_FILE_PATH = "extra_file_path"
         const val EXTRA_FILE_NAME = "extra_file_name"
         const val EXTRA_DURATION = "extra_duration"
+        private const val EXTRA_START_REQUEST = "start_request"
 
-        fun startServiceForeground(context: Context, name: String, path: String, durationMills: Long) {
+        fun startServiceForeground(context: Context, name: String, path: String, durationMills: Long, request: String) {
             val intent = Intent(context, AudioPlaybackService::class.java)
             intent.setAction(ACTION_START_PLAYBACK)
             intent.putExtra(EXTRA_FILE_PATH, path)
             intent.putExtra(EXTRA_FILE_NAME, name)
             intent.putExtra(EXTRA_DURATION, durationMills)
+            intent.putExtra(EXTRA_START_REQUEST, request)
             context.startForegroundService(intent)
         }
     }
@@ -68,7 +70,7 @@ class AudioPlaybackService : Service() {
     private val binder = ServiceBinder()
 
     @Inject
-    lateinit var audioPlayer: PlayerContractNew.Player
+    lateinit var audioPlayer: com.dimowner.audiorecorder.v2.audio.PlaybackController
 
     private val notificationHandler = Handler(Looper.getMainLooper())
     private var notificationManager: NotificationManager? = null
@@ -97,7 +99,7 @@ class AudioPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START_PLAYBACK -> handleStartServiceAction(intent)
+            ACTION_START_PLAYBACK -> handleStartServiceAction(intent, startId)
             ACTION_PAUSE_RESUME_PLAYBACK -> handlePlayPauseAction()
             ACTION_STOP_PLAYBACK -> handleStopAction()
         }
@@ -107,9 +109,9 @@ class AudioPlaybackService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         Timber.d("AudioPlaybackService onTaskRemoved: stopping playback")
-        if (audioPlayer.isPlaying() || audioPlayer.isPaused()) {
-            audioPlayer.stop()
-        }
+        // Preparing playback reports neither playing nor paused. It still belongs to this
+        // service and must not start later after its foreground notification is removed.
+        audioPlayer.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -119,9 +121,7 @@ class AudioPlaybackService : Service() {
         stopNotificationUpdates()
         playerCallback?.let(audioPlayer::removePlayerCallback)
         playerCallback = null
-        if (audioPlayer.isPlaying() || audioPlayer.isPaused()) {
-            audioPlayer.stop()
-        }
+        audioPlayer.stop()
         notificationManager = null
     }
 
@@ -177,6 +177,7 @@ class AudioPlaybackService : Service() {
             }
 
             override fun onStopPlay() {
+                currentFilePath = null
                 _playbackState.value = _playbackState.value.copy(
                     isPlaying = false,
                     isPaused = false,
@@ -190,6 +191,7 @@ class AudioPlaybackService : Service() {
             }
 
             override fun onError(throwable: AppException) {
+                currentFilePath = null
                 Timber.e(throwable)
                 _playbackState.value = _playbackState.value.copy(
                     isPlaying = false,
@@ -249,13 +251,19 @@ class AudioPlaybackService : Service() {
 
     fun isPaused(): Boolean = audioPlayer.isPaused()
 
-    private fun handleStartServiceAction(intent: Intent) {
+    private fun handleStartServiceAction(intent: Intent, startId: Int) {
         val filePath = intent.getStringExtra(EXTRA_FILE_PATH)
         val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: getString(R.string.app_name)
         val duration = intent.getLongExtra(EXTRA_DURATION, 0L)
 
-        if (filePath != null) {
+        val accepted = filePath != null && audioPlayer.startIfCurrent(intent.getStringExtra(EXTRA_START_REQUEST)) {
             play(filePath, fileName, duration)
+        }
+        if (!accepted && currentFilePath == null) {
+            // A rejected startForegroundService command still owes Android a promotion.
+            startForegroundWithNotification()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelfResult(startId)
         }
     }
 

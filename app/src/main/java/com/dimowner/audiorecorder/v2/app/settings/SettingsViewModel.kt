@@ -35,7 +35,7 @@ import com.dimowner.audiorecorder.v2.app.formatRecordingFormat
 import com.dimowner.audiorecorder.v2.app.formatSampleRate
 import com.dimowner.audiorecorder.v2.app.recordingSettingsCombinedText
 import com.dimowner.audiorecorder.v2.app.removeOutdatedTrashRecords
-import com.dimowner.audiorecorder.v2.audio.AudioRecorderDelegate
+import com.dimowner.audiorecorder.v2.audio.RecordingOwnership
 import com.dimowner.audiorecorder.v2.analytics.AnalyticsTracker
 import com.dimowner.audiorecorder.v2.data.FileDataSource
 import com.dimowner.audiorecorder.v2.data.PrefsV2
@@ -64,11 +64,11 @@ internal class SettingsViewModel @Inject constructor(
     private val recordsDataSource: RecordsDataSource,
     private val fileDataSource: FileDataSource,
     private val audioPlayer: PlayerContractNew.Player,
-    private val audioRecorderDelegate: AudioRecorderDelegate,
     private val analyticsTracker: AnalyticsTracker,
     @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext context: Context,
+    private val recordingOwnership: RecordingOwnership = RecordingOwnership(),
 ) : ViewModel() {
 
     private val decimalFormat: DecimalFormat
@@ -93,13 +93,21 @@ internal class SettingsViewModel @Inject constructor(
 
     val state: State<SettingsState> = _state
 
+    init {
+        viewModelScope.launch(mainDispatcher) {
+            recordingOwnership.active.collect { active ->
+                _state.value = _state.value.copy(isRecordingSettingEditable = !active)
+            }
+        }
+    }
+
     private fun createDefaultState(context: Context): SettingsState {
         return SettingsState(
             isDynamicColors = prefs.isDynamicTheme,
             isDarkTheme = prefs.isDarkTheme,
             isKeepScreenOn = prefs.isKeepScreenOn,
             isShowRenameDialog = prefs.askToRenameAfterRecordingStopped,
-            isRecordingSettingEditable = true,
+            isRecordingSettingEditable = !recordingOwnership.active.value,
             selectedNameFormat = prefs.settingNamingFormat.toNameFormatItem(prefs.customNameFormat),
             nameFormats = makeNameFormats(prefs.customNameFormat),
             recordingSettings = RecordingFormat.entries.toList().mapIndexed { index, format ->
@@ -170,7 +178,7 @@ internal class SettingsViewModel @Inject constructor(
             )
             withContext(mainDispatcher) {
                 _state.value = _state.value.copy(
-                    isRecordingSettingEditable = !audioRecorderDelegate.provideAudioRecorder().isRecording,
+                    isRecordingSettingEditable = !recordingOwnership.active.value,
                     totalRecordCount = recordsCount,
                     totalRecordDuration = recordsDuration,
                     availableSpaceMills = availableTimeMills,
@@ -185,6 +193,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun setAudioSource(audioSource: AudioSource) {
+        if (recordingOwnership.active.value) return
         if (audioSource !in supportedAudioSources()) return
         _state.value = _state.value.copy(selectedAudioSource = audioSource)
         prefs.settingAudioSource = audioSource
@@ -257,6 +266,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun resetRecordingSettings() {
+        if (recordingOwnership.active.value) return
         prefs.settingRecordingFormat = DefaultValues.DefaultRecordingFormat
         prefs.settingSampleRate = DefaultValues.DefaultSampleRate
         prefs.settingBitrate = DefaultValues.DefaultBitRate
@@ -290,6 +300,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun selectRecordingFormat(value: RecordingFormat) {
+        if (recordingOwnership.active.value) return
         prefs.settingRecordingFormat = value
         // The mirror of validateFormatForAudioSource(): 3GP has no AudioRecord-backed recorder,
         // so picking it gives up system audio capture.
@@ -356,6 +367,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun selectSampleRate(value: SampleRate) {
+        if (recordingOwnership.active.value) return
         prefs.settingSampleRate = value
         _state.value = _state.value.copy(
             recordingSettings = _state.value.recordingSettings.map { formatSetting ->
@@ -373,6 +385,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun selectBitrate(value: BitRate) {
+        if (recordingOwnership.active.value) return
         prefs.settingBitrate = value
         _state.value = _state.value.copy(
             recordingSettings = _state.value.recordingSettings.map { formatSetting ->
@@ -390,6 +403,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun selectChannelCount(value: ChannelCount) {
+        if (recordingOwnership.active.value) return
         prefs.settingChannelCount = value
         _state.value = _state.value.copy(
             recordingSettings = _state.value.recordingSettings.map { formatSetting ->
@@ -407,6 +421,7 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     fun setMaxRecordingDuration(durationMinutes: Int) {
+        if (recordingOwnership.active.value) return
         if (durationMinutes in 1..MAX_DURATION_MINUTES) {
             prefs.maxRecordingDurationMills = durationMinutes * 60 * 1000
             _state.value = _state.value.copy(maxRecordingDurationMinutes = durationMinutes)

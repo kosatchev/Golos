@@ -97,7 +97,6 @@ class SettingsViewModelAdjustFormatTest {
             recordsDataSource = recordsDataSource,
             fileDataSource = fileDataSource,
             audioPlayer = audioPlayer,
-            audioRecorderDelegate = audioRecorderDelegate,
             analyticsTracker = analyticsTracker,
             mainDispatcher = Dispatchers.Unconfined,
             ioDispatcher = Dispatchers.Unconfined,

@@ -9,6 +9,7 @@ import com.dimowner.audiorecorder.audio.AudioDecodingListener
 import io.mockk.*
 import java.nio.ByteBuffer
 import org.junit.*
+import org.junit.Assert.*
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,6 +42,33 @@ class AudioDecoderLifetimeTest {
     private fun codecFailure(): MediaCodec.CodecException = MediaCodec.CodecException::class.java
         .getDeclaredConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
         .apply { isAccessible = true }.newInstance(1100, 0, "Synthetic codec failure")
+
+    private fun decodedPeaks(channels: Int, samples: ShortArray): IntArray {
+        val format = MediaFormat.createAudioFormat("audio/raw", 8000, channels)
+            .apply { setLong(MediaFormat.KEY_DURATION, 1_000_000) }
+        every { anyConstructed<MediaExtractor>().getTrackFormat(0) } returns format
+        val data = ByteBuffer.allocate(samples.size * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        samples.forEach { data.putShort(it) }
+        every { codec.getOutputBuffer(0) } returns data
+        val gains = slot<IntArray>()
+        every { listener.onFinishProcessing(capture(gains), any()) } just Runs
+        decode()
+        callbacks.single().onOutputBufferAvailable(codec, 0,
+            MediaCodec.BufferInfo().apply { set(0, data.capacity(), 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM) })
+        return gains.captured
+    }
+
+    @Test fun oppositeStereoChannelsRetainTheirPeaksInFullAndPartialFrames() {
+        val peaks = decodedPeaks(2, ShortArray(16002) { if (it % 2 == 0) 24000 else -24000 })
+        assertTrue(peaks.size > 1)
+        assertTrue(peaks.all { it == kotlin.math.sqrt(24000.0).toInt() })
+    }
+    @Test fun negativeOnlyMonoIncludesTheMinimumPcm16Sample() {
+        assertArrayEquals(intArrayOf(181), decodedPeaks(1, shortArrayOf(Short.MIN_VALUE, -24000, 0)))
+    }
+    @Test fun silenceRemainsSilent() {
+        assertArrayEquals(intArrayOf(0), decodedPeaks(2, shortArrayOf(0, 0)))
+    }
 
     @Test fun rejectedInputReleasesExtractorBeforeReportingFailure() {
         every { anyConstructed<MediaExtractor>().trackCount } returns 0

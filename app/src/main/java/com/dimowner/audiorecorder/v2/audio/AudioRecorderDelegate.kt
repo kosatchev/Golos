@@ -13,8 +13,10 @@ class AudioRecorderDelegate @Inject constructor(
     private val wavRecorder: WavRecorderV2,
 ) {
 
-    fun provideAudioRecorder(): RecorderV2 {
-        return when (prefs.settingRecordingFormat) {
+    fun provideAudioRecorder(): RecorderV2 = provideAudioRecorder(prefs.settingRecordingFormat)
+
+    fun provideAudioRecorder(format: RecordingFormat): RecorderV2 {
+        return when (format) {
             RecordingFormat.M4a -> m4aRecorder
             RecordingFormat.Wav -> wavRecorder
             RecordingFormat.ThreeGp -> threeGpRecorder

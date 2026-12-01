@@ -61,6 +61,7 @@ class SettingsViewModelAudioSourceTest {
     private lateinit var audioRecorderDelegate: AudioRecorderDelegate
     private lateinit var analyticsTracker: AnalyticsTracker
     private lateinit var context: Context
+    private val recordingOwnership = com.dimowner.audiorecorder.v2.audio.RecordingOwnership()
 
     @Before
     fun setup() {
@@ -101,11 +102,11 @@ class SettingsViewModelAudioSourceTest {
             recordsDataSource = recordsDataSource,
             fileDataSource = fileDataSource,
             audioPlayer = audioPlayer,
-            audioRecorderDelegate = audioRecorderDelegate,
             analyticsTracker = analyticsTracker,
             mainDispatcher = Dispatchers.Unconfined,
             ioDispatcher = Dispatchers.Unconfined,
             context = context,
+            recordingOwnership = recordingOwnership,
         )
     }
 
@@ -114,6 +115,38 @@ class SettingsViewModelAudioSourceTest {
         val viewModel = createViewModel()
 
         assertTrue(viewModel.state.value.audioSourceOptions.contains(AudioSource.SYSTEM_AUDIO))
+    }
+
+    @Test fun `ownership disables settings immediately and updates an already open screen`() {
+        val vm = createViewModel()
+        assertTrue(vm.state.value.isRecordingSettingEditable)
+        recordingOwnership.begin(this)
+        assertFalse(vm.state.value.isRecordingSettingEditable)
+        recordingOwnership.end(this)
+        assertTrue(vm.state.value.isRecordingSettingEditable)
+        recordingOwnership.begin(this)
+        assertFalse(createViewModel().state.value.isRecordingSettingEditable)
+    }
+
+    @Test fun `recording ownership rejects stale setting actions until finalization ends`() {
+        val vm = createViewModel(format = RecordingFormat.Wav, audioSource = AudioSource.MIC)
+        recordingOwnership.begin(this)
+        vm.selectRecordingFormat(RecordingFormat.ThreeGp)
+        vm.selectSampleRate(SampleRate.SR8000)
+        vm.selectBitrate(BitRate.BR96)
+        vm.selectChannelCount(ChannelCount.Mono)
+        vm.setAudioSource(AudioSource.SYSTEM_AUDIO)
+        vm.resetRecordingSettings()
+        vm.setMaxRecordingDuration(10)
+        assertEquals(RecordingFormat.Wav, prefs.settingRecordingFormat)
+        assertEquals(SampleRate.SR44100, prefs.settingSampleRate)
+        assertEquals(BitRate.BR128, prefs.settingBitrate)
+        assertEquals(ChannelCount.Stereo, prefs.settingChannelCount)
+        assertEquals(AudioSource.MIC, prefs.settingAudioSource)
+        io.mockk.verify(exactly = 0) { prefs.maxRecordingDurationMills = any() }
+        recordingOwnership.end(this)
+        vm.selectRecordingFormat(RecordingFormat.M4a)
+        assertEquals(RecordingFormat.M4a, prefs.settingRecordingFormat)
     }
 
     @Test
