@@ -59,7 +59,7 @@ android {
     compileSdk = 37
     compileSdkMinor = 1
     ndkVersion = "28.2.13676358"
-    val localNdk = rootProject.file(".toolchains/android-ndk-r28c")
+    val localNdk = rootProject.file(".cache/toolchains/android-ndk-r28c")
     if (localNdk.exists()) ndkPath = localNdk.absolutePath
 
     externalNativeBuild {
@@ -167,15 +167,15 @@ android {
 }
 
 val prepareParakeetModel by tasks.registering(Exec::class) {
-    inputs.file(rootProject.file("scripts/fetch-parakeet-model.py"))
+    inputs.file(rootProject.file("tools/fetch-parakeet-model.py"))
     outputs.file(file("src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf"))
-    commandLine("python3", rootProject.file("scripts/fetch-parakeet-model.py").absolutePath)
+    commandLine("python3", rootProject.file("tools/fetch-parakeet-model.py").absolutePath)
 }
 val prepareGigaamModel by tasks.registering(Exec::class) {
-    inputs.file(rootProject.file("scripts/fetch-gigaam-model.py"))
+    inputs.file(rootProject.file("tools/fetch-gigaam-model.py"))
     outputs.files(file("src/gigaam/assets/models/gigaam-v3-e2e-rnnt-Q8_0.gguf"),
         file("src/gigaam/assets/models/gigaam-v3-LICENSE.txt"), file("src/gigaam/assets/models/gigaam-v3-NOTICE.txt"))
-    commandLine("python3", rootProject.file("scripts/fetch-gigaam-model.py").absolutePath)
+    commandLine("python3", rootProject.file("tools/fetch-gigaam-model.py").absolutePath)
 }
 tasks.named("preBuild").configure { dependsOn(prepareParakeetModel, prepareGigaamModel) }
 

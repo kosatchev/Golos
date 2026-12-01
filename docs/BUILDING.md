@@ -22,8 +22,8 @@ The first build downloads model weights from the network, about 1 GB combined.
 `preBuild` invokes both download scripts regardless of model selection. They check size and SHA-256. Only the selected model is packaged. You can prepare them explicitly:
 
 ```sh
-python3 scripts/fetch-gigaam-model.py
-python3 scripts/fetch-parakeet-model.py
+python3 tools/fetch-gigaam-model.py
+python3 tools/fetch-parakeet-model.py
 ```
 
 Debug APK: `app/build/outputs/apk/debugConfig/debug/`, ARM64 only, application ID `com.dimowner.audiorecorder.debug`. Both model sources remain in the repository.
@@ -44,17 +44,21 @@ Use the existing Golos key. Preserving the package ID alone does not ensure upda
 
 A release includes both APKs with four ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. ARM64 also includes the Vulkan runtime. On a memory-constrained host, compile, run R8 and assemble sequentially in separate JVMs:
 
-```bash
-set -e
-mkdir -p app/build/outputs/releases
-for model in gigaam parakeet; do
-  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:compileReleaseConfigReleaseKotlin :app:compileReleaseConfigReleaseJavaWithJavac
-  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:minifyReleaseConfigReleaseWithR8
-  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:assembleReleaseConfigRelease
-  cp app/build/outputs/apk/releaseConfig/release/*.apk "app/build/outputs/releases/golos-${model}-release-universal.apk"
-  cp app/build/outputs/mapping/releaseConfigRelease/mapping.txt "app/build/outputs/releases/golos-${model}-release-universal-mapping.txt"
-done
+```sh
+python3 tools/release_ci.py release
 ```
+
+This command uses the same bounded Gradle invocations as GitHub: compilation,
+release lint, R8 and assembly run sequentially for both models. Each APK is
+verified before the next build. The ready bundle is `artifacts/<version>/`;
+reports are `artifacts/reports/<version>/<model>/`.
+Individual APKs still use `:app:assembleReleaseConfigRelease` with
+`-PspeechModel=gigaam` or `-PspeechModel=parakeet`. The shared tool exports the
+actual `output-metadata.json` entry rather than collecting arbitrary old APKs.
+For a historical checkout, set `GOLOS_SOURCE_DIRECTORY`; the controller exports
+to its own root `artifacts/`. `GOLOS_ARTIFACTS_DIR` explicitly selects a different
+output root. `GOLOS_GRADLE_OFFLINE=1` is available when the local cache is complete.
+
 
 The next model build can clear variant directories; preserve each APK and mapping immediately. Do not apply debug ARM64-only settings to releases. Release ID: `com.dimowner.audiorecorder`. Version and code come from `app/build.gradle.kts`.
 
@@ -86,9 +90,9 @@ For a memory-constrained host:
 Requires CMake, Ninja and GCC/Clang on `PATH`, plus the prepared Parakeet model:
 
 ```sh
-cmake -S scripts/native-check -B .toolchains/parakeet-host -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build .toolchains/parakeet-host --target transcribe-cli recorder-native-check --parallel 1
-.toolchains/parakeet-host/bin/recorder-native-check app/src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf third_party/transcribe.cpp/samples/jfk.wav third_party/transcribe.cpp/samples/fleurs-ru.wav
+cmake -S tools/native-check -B .cache/native/parakeet-host -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-native-check --parallel 1
+.cache/native/parakeet-host/bin/recorder-native-check app/src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf third_party/transcribe.cpp/samples/jfk.wav third_party/transcribe.cpp/samples/fleurs-ru.wav
 ```
 
 This checks the host CPU path, not GPU support or all Android ABIs.

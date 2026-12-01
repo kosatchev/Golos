@@ -30,6 +30,8 @@ captures/
 .externalNativeBuild/
 .cxx/
 .toolchains/
+/.cache/
+/artifacts/
 /.signing/
 /signing/
 __pycache__/

@@ -1,6 +1,6 @@
 // Optional bounded verification profile for memory-constrained shared hosts.
 gradle.projectsEvaluated {
-    def runtimeTemp = new File(rootProject.rootDir, '.toolchains/robolectric-tmp')
+    def runtimeTemp = new File(rootProject.rootDir, '.cache/tests/robolectric-tmp')
     runtimeTemp.mkdirs()
     rootProject.allprojects { p ->
         p.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {

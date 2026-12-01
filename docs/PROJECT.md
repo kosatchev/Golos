@@ -9,7 +9,12 @@
 | `app/src/gigaam/`, `app/src/parakeet/` | Assets for the build-selected model |
 | `app/src/test/`, `app/src/androidTest/` | Unit and device tests |
 | `gradle/` | Wrapper, version catalog and auxiliary Gradle scripts |
-| `scripts/` | Model fetchers, licenses and release controller |
+| `tools/` | Model fetchers, licenses and release controller |
+| `tools/tests/` | Build and publication tool tests |
+| `config/` | Public empty configuration templates |
+| `artifacts/<version>/` | Ready APKs, mappings, sources, metadata and checksums (ignored) |
+| `artifacts/reports/<version>/` | Separate verification reports (ignored) |
+| `.cache/<purpose>/` | Local caches, logs, audits and scratch checkouts (ignored) |
 | `third_party/` | Pinned third-party sources and attribution |
 | `licenses/` | Versioned license inventory and retained notices |
 | `docs/releases/` | Bilingual version notes |
@@ -19,8 +24,12 @@
 and `app/build.gradle.kts` app variants and Android assembly. Source packages
 and application IDs are retained for compatibility.
 
-`local.properties`, `.signing/`, `.toolchains/`, `.gradle/`, `.cxx/` and `build/`
+`local.properties`, `.signing/`, `.cache/`, `.gradle/`, `.cxx/` and `build/`
 contain local settings, optional tools and outputs excluded from Git. Persistent
 keys and passwords belong outside the repository; configuration inputs are in
 [Building](BUILDING.md). Keep engine sources and models in their configured
 source sets: the build selects assets and includes JNI through these paths.
+
+Shared tools are selected through the environment; persistent secrets stay outside the repository. Local journals and scratch checkouts are separate from product documentation.
+
+Immutable older tag workflows use the compatibility entry `scripts/release_ci.py`. It delegates all logic to `tools/` and aliases the legacy output path to the same `artifacts/<version>/`; there is no separate build implementation or APK copy.

@@ -22,8 +22,8 @@
 `preBuild` запускает оба скрипта загрузки независимо от выбора модели. Скрипты проверяют размер и SHA-256. В APK попадает только выбранная модель. Их можно подготовить заранее:
 
 ```sh
-python3 scripts/fetch-gigaam-model.py
-python3 scripts/fetch-parakeet-model.py
+python3 tools/fetch-gigaam-model.py
+python3 tools/fetch-parakeet-model.py
 ```
 
 Debug APK: `app/build/outputs/apk/debugConfig/debug/`, только ARM64, идентификатор `com.dimowner.audiorecorder.debug`. Исходники обеих моделей остаются в репозитории.
@@ -44,17 +44,21 @@ export GOLOS_RELEASE_PROPERTIES="/absolute/private/directory/release.properties"
 
 Релиз включает оба APK с четырьмя ABI: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. ARM64 также содержит Vulkan runtime. На хосте с ограниченной памятью компилируйте, запускайте R8 и собирайте последовательно в отдельных JVM:
 
-```bash
-set -e
-mkdir -p app/build/outputs/releases
-for model in gigaam parakeet; do
-  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:compileReleaseConfigReleaseKotlin :app:compileReleaseConfigReleaseJavaWithJavac
-  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:minifyReleaseConfigReleaseWithR8
-  ./gradlew --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC' -Pkotlin.compiler.execution.strategy=in-process -PspeechModel="$model" :app:assembleReleaseConfigRelease
-  cp app/build/outputs/apk/releaseConfig/release/*.apk "app/build/outputs/releases/golos-${model}-release-universal.apk"
-  cp app/build/outputs/mapping/releaseConfigRelease/mapping.txt "app/build/outputs/releases/golos-${model}-release-universal-mapping.txt"
-done
+```sh
+python3 tools/release_ci.py release
 ```
+
+Эта команда использует те же ограниченные по памяти Gradle-вызовы, что и GitHub:
+компиляция, release Lint, R8 и сборка выполняются последовательно для обеих моделей.
+Каждый APK проверяется до следующей сборки. Готовый комплект находится в
+`artifacts/<version>/`; отчёты — в `artifacts/reports/<version>/<model>/`.
+Отдельные APK по-прежнему собираются задачей `:app:assembleReleaseConfigRelease`
+с `-PspeechModel=gigaam` или `-PspeechModel=parakeet`; общий инструмент
+экспортирует результаты по `output-metadata.json`, не выбирая случайные старые APK.
+Для исторического checkout задайте `GOLOS_SOURCE_DIRECTORY`; контроллер экспортирует
+комплект в свой корневой `artifacts/`. `GOLOS_ARTIFACTS_DIR` позволяет явно выбрать
+другой корень результатов. `GOLOS_GRADLE_OFFLINE=1` допустим при полном локальном кеше.
+
 
 Следующая модель может очистить variant-каталоги; сохраняйте APK и mapping сразу. Не применяйте ARM64-only настройки debug к релизу. Release ID: `com.dimowner.audiorecorder`. Версия и код берутся из `app/build.gradle.kts`.
 
@@ -86,9 +90,9 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 Нужны CMake, Ninja и GCC/Clang в `PATH`, а также подготовленная модель Parakeet:
 
 ```sh
-cmake -S scripts/native-check -B .toolchains/parakeet-host -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build .toolchains/parakeet-host --target transcribe-cli recorder-native-check --parallel 1
-.toolchains/parakeet-host/bin/recorder-native-check app/src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf third_party/transcribe.cpp/samples/jfk.wav third_party/transcribe.cpp/samples/fleurs-ru.wav
+cmake -S tools/native-check -B .cache/native/parakeet-host -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-native-check --parallel 1
+.cache/native/parakeet-host/bin/recorder-native-check app/src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf third_party/transcribe.cpp/samples/jfk.wav third_party/transcribe.cpp/samples/fleurs-ru.wav
 ```
 
 Это проверка CPU на хосте, она не заменяет проверку GPU и всех Android ABI.

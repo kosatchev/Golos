@@ -24,6 +24,9 @@ class ReleaseCiTest(unittest.TestCase):
         self.root = Path(self.temporary.name) / 'repo'
         self.root.mkdir()
         (self.root / 'app').mkdir()
+        output_override = patch.object(ci, 'ARTIFACTS_ROOT', self.root / 'artifacts')
+        output_override.start()
+        self.addCleanup(output_override.stop)
         self.der = b'public test certificate bytes'
         self.cert = hashlib.sha256(self.der).hexdigest()
         override = patch.object(ci, 'EXPECTED_CERT', self.cert)
@@ -413,7 +416,7 @@ class ReleaseCiTest(unittest.TestCase):
                        sha256=ci.checksum(apk), abis=sorted(ci.ABIS), signature_verified=True)
             (output / (stem + '-build.json')).write_text(json.dumps(row))
         reports = self.root / 'app/build/reports'
-        reports.mkdir()
+        reports.mkdir(parents=True)
         (reports / 'lint-results-releaseConfigRelease.xml').write_text('<issues/>')
         with patch.object(ci, 'build_tools', return_value={'runtime': {'java': '21'}}):
             ci.finish(self.root)
@@ -424,6 +427,20 @@ class ReleaseCiTest(unittest.TestCase):
         self.assertTrue((reports / 'lint-results-releaseConfigRelease.xml').is_file())
         self.assertIn('build.json', (output / 'SHA256SUMS').read_text())
         self.assertEqual('21', manifest['tools']['runtime']['java'])
+
+    def test_legacy_source_tools_remain_supported(self):
+        old = self.root / 'scripts/fetch-gigaam-model.py'
+        old.parent.mkdir()
+        old.write_text('SIZE = 1\n')
+        self.assertEqual(old, ci.source_tool(self.root, old.name))
+        new = self.root / 'tools' / old.name
+        new.parent.mkdir(exist_ok=True)
+        new.write_text('SIZE = 2\n')
+        self.assertEqual(new, ci.source_tool(self.root, old.name))
+
+    def test_historical_source_exports_to_controller_artifacts(self):
+        self.assertEqual(self.root / 'artifacts' / self.version, ci.release_directory(self.root))
+        self.assertNotIn('app/build', str(ci.release_directory(self.root)))
 
 
 if __name__ == '__main__':

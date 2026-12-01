@@ -34,7 +34,7 @@ tag such as `v3.0.0-beta.1`. Pushing a tag containing the workflow is also suppo
 Such a tag starts publication after successful verification.
 
 An existing tag determines the source. For a missing tag, previous versions use
-full SHAs from the [catalog](../scripts/release-history.json); the current untagged
+full SHAs from the [catalog](../tools/release-history.json); the current untagged
 version uses the exact controller checkout. A new tag is created after verification.
 Published releases are never overwritten; a draft for the same source SHA can resume.
 
@@ -51,7 +51,7 @@ than disabling a gate to release. Device checks remain separate.
 Alphas contain one `Golos-<version>.apk` without speech models. Beta and RC
 contain `golos-gigaam-release-universal.apk` and
 `golos-parakeet-release-universal.apk`, each with four ABIs and one model.
-Preserve each APK and R8 mapping in `app/build/outputs/releases/` before
+Preserve each APK and R8 mapping in `artifacts/<version>/` before
 building the next model.
 
 The set also includes signature reports, R8 mappings,
@@ -79,3 +79,5 @@ full source/controller SHAs, trigger and attempt, stage outcomes, APK variants,
 ABIs, signatures and checksums. The release link appears only after publication
 and remote-file verification succeed. A successful build alone does not mean
 publication; device tests are not part of this workflow.
+
+Immutable older tag workflows use the compatibility entry `scripts/release_ci.py`. It delegates all logic to `tools/` and aliases the legacy output path to the same `artifacts/<version>/`; there is no separate build implementation or APK copy.

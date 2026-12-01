@@ -7,7 +7,7 @@ Source archive SHA-256: `0f95abaac418faec34c5aa5c30b318071a84637cc3055385b0a1a30
 
 The archive hash identifies the original upstream input, before local changes.
 This repository retains the Android runtime, its build dependencies, the small
-native CLI examples and the two audio fixtures used by `scripts/native-check`.
+native CLI examples and the two audio fixtures used by `tools/native-check`.
 Runtime license texts, attribution and ggml patch provenance are included.
 
 Local changes:

@@ -1,0 +1,45 @@
+// Shared signing bridge for local builds, CI and immutable historical sources.
+// Only signed release invocations load private settings. Debug checks need no key.
+import java.util.Properties
+import java.security.KeyStore
+import java.security.MessageDigest
+
+gradle.beforeProject { project ->
+    project.plugins.withId('com.android.application') {
+        project.androidComponents.finalizeDsl { android ->
+            android.buildTypes.getByName('debug').signingConfig = android.signingConfigs.getByName('debug')
+            if (System.getenv('CI_SIGNED_BUILD') == 'true') {
+                def settings = new Properties()
+                def configPath = gradle.startParameter.projectProperties['releaseSigningProperties'] ?:
+                    System.getenv('GOLOS_RELEASE_PROPERTIES') ?: '.signing/release.properties'
+                def config = project.rootProject.file(configPath)
+                if (config.isFile()) config.withInputStream { settings.load(it) }
+                def value = { name, variable -> System.getenv(variable) ?: settings.getProperty(name) }
+                def fileName = value('storeFile', 'GOLOS_RELEASE_STORE_FILE')
+                def password = value('storePassword', 'GOLOS_RELEASE_STORE_PASSWORD')
+                def alias = value('keyAlias', 'GOLOS_RELEASE_KEY_ALIAS')
+                def keyPassword = value('keyPassword', 'GOLOS_RELEASE_KEY_PASSWORD')
+                if (!fileName || !password || !alias || !keyPassword) {
+                    throw new GradleException('Configure private release properties or GOLOS_RELEASE_* before building a release.')
+                }
+                def keyFile = project.rootProject.file(fileName)
+                def keys = KeyStore.getInstance(settings.getProperty('storeType', 'PKCS12'))
+                keyFile.withInputStream { keys.load(it, password.toCharArray()) }
+                if (!keys.isKeyEntry(alias)) throw new GradleException('Release alias has no private key.')
+                keys.getKey(alias, keyPassword.toCharArray())
+                def fingerprint = MessageDigest.getInstance('SHA-256').digest(keys.getCertificate(alias).encoded)
+                    .collect { String.format('%02x', it & 0xff) }.join('')
+                if (fingerprint != 'cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a') {
+                    throw new GradleException('Release certificate does not match Golos.')
+                }
+                def signing = android.signingConfigs.maybeCreate('ciRelease')
+                signing.storeFile = keyFile
+                signing.storePassword = password
+                signing.keyAlias = alias
+                signing.keyPassword = keyPassword
+                signing.storeType = settings.getProperty('storeType', 'PKCS12')
+                android.buildTypes.getByName('release').signingConfig = signing
+            }
+        }
+    }
+}
