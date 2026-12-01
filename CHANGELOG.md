@@ -4,6 +4,14 @@
 
 Dates below identify source snapshots, not publication dates.
 
+## 3.0.0-rc.1 — 2026-12-01
+
+- Refined recording, library, bookmark and transcription controls.
+- More reliable recording sessions, audio exports and library recovery.
+- Fixes for transcript persistence, editor drafts and stale query results.
+
+[Release notes](docs/releases/3.0.0-rc.1.md)
+
 ## 3.0.0-beta.2 — 2026-11-30
 
 - Recording and library service lifecycle improvements.

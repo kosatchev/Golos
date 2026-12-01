@@ -91,6 +91,14 @@ For a memory-constrained host:
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testGigaamDebugUnitTest
 ```
 
+The controller keeps Gradle temporary files and resolved license inventories under
+its own `.cache/build/sources/<checkout>/`, and test temporary files under
+`.cache/tests/<checkout>/`. Each source checkout has a separate directory, so
+building a historical tag does not create untracked caches in its sources.
+For direct Gradle invocations, `-Dgolos.test.tmpdir=/path/on/disk` selects an
+external test directory for the bounded profile; its default remains
+`.cache/tests/robolectric-tmp` in the current project.
+
 ## Native host checks
 
 Requires CMake, Ninja and GCC/Clang on `PATH`, plus the prepared Parakeet model:

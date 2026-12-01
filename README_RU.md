@@ -1,13 +1,25 @@
 [English](README.md)
 
+<p align="center"><img src="docs/images/golos.svg" width="96" height="96" alt="Значок Golos"></p>
+
 # Golos
 
 Запись, редактирование и расшифровка аудио на Android.
 
-**3.0.0-beta.2** · Android 8.0 и новее (API 26).
+**3.0.0-rc.1** · Android 8.0 и новее (API 26).
 
 Golos — форк [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 Дмитрия Пономаренко (Dmytro Ponomarenko).
+
+## Скриншоты
+
+<p align="center">
+  <img src="docs/images/player.png" width="250" alt="Диктофон и проигрыватель с расшифровкой">
+  <img src="docs/images/library.png" width="250" alt="Список записей с раскрытой английской расшифровкой">
+  <img src="docs/images/editor.png" width="250" alt="Редактор с согласованным выделением A–B на волне и в расшифровке">
+</p>
+
+Примеры записей: [басни Эзопа в исполнении добровольцев LibriVox](https://librivox.org/aesops-fables-volume-1-fables-1-25/).
 
 ## Возможности
 
@@ -17,6 +29,8 @@ Golos — форк [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 - Расшифровка записей на устройстве с GigaAM или Parakeet.
 - Чтение расшифровок с временными метками, поиск текста и синхронизация с плеером.
 - Закладки и действия с несколькими записями.
+- Отправка и экспорт аудио и расшифровок; светлая и тёмная темы.
+- Запись системного звука с новым разрешением Android там, где захват разрешён.
 
 ## Установка и обновление
 
@@ -24,8 +38,8 @@ Golos — форк [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 
 | APK | Модель | Вес модели | Лицензия модели |
 | --- | --- | --- | --- |
-| `golos-gigaam-release-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, русский язык | около 274 МБ | MIT |
-| `golos-parakeet-release-universal.apk` | Parakeet Ultra Q8_0, многоязычная | около 740 МБ | CC BY 4.0 |
+| `golos-3.0.0-rc.1-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, русский язык | около 274 МБ | MIT |
+| `golos-3.0.0-rc.1-parakeet-universal.apk` | Parakeet Ultra Q8_0, многоязычная | около 740 МБ | CC BY 4.0 |
 
 Размеры в таблице относятся к модели, а не ко всему APK. Модель выбирается при сборке; переключателя внутри приложения нет. Два APK содержат одно приложение и заменяют друг друга. Универсальные релизные APK включают `arm64-v8a`, `armeabi-v7a`, `x86_64` и `x86`.
 
@@ -64,4 +78,4 @@ JDK 21, Android SDK 37.1, NDK 28.2.13676358, CMake 3.22.1 и Python 3.11+. Ис�
 
 Copyright 2019 Dmytro Ponomarenko. Golos сохраняет авторство upstream; приложение распространяется по [Apache 2.0](LICENCE). Нативные компоненты и модели сохраняют собственные лицензии. См. [сторонние компоненты и атрибуцию](THIRD_PARTY_NOTICES.md).
 
-[История изменений](CHANGELOG_RU.md) · [Описание версии](docs/releases/3.0.0-beta.2.md)
+[История изменений](CHANGELOG_RU.md) · [Описание версии](docs/releases/3.0.0-rc.1.md)

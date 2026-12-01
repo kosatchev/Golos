@@ -29,8 +29,8 @@
     }
   ],
   "application": "Golos",
-  "versionName": "3.0.0-beta.2",
-  "versionCode": 956,
+  "versionName": "3.0.0-rc.1",
+  "versionCode": 957,
   "components": [
     {
       "component": "androidx.activity:activity-compose:1.13.0",

@@ -91,6 +91,14 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testGigaamDebugUnitTest
 ```
 
+Контроллер хранит временные файлы Gradle и resolved-инвентари лицензий в своём
+`.cache/build/sources/<checkout>/`, а временные файлы тестов — в
+`.cache/tests/<checkout>/`. У каждого checkout отдельный каталог, поэтому сборка
+исторического тега не создаёт неотслеживаемые кеши среди его исходников.
+При прямом вызове Gradle параметр `-Dgolos.test.tmpdir=/путь/на/диске` задаёт
+внешний каталог тестов для bounded-профиля; по умолчанию он использует
+`.cache/tests/robolectric-tmp` в текущем проекте.
+
 ## Нативные проверки на хосте
 
 Нужны CMake, Ninja и GCC/Clang в `PATH`, а также подготовленная модель Parakeet:
