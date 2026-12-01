@@ -33,9 +33,17 @@ branch. In **Actions → Release → Run workflow**, select that branch and a fu
 tag such as `v3.0.0-beta.1`. Pushing a tag containing the workflow is also supported.
 Such a tag starts publication after successful verification.
 
-An existing tag determines the source. For a missing tag, previous versions use
-full SHAs from the [catalog](../tools/release-history.json); the current untagged
-version uses the exact controller checkout. A new tag is created after verification.
+For a manual run, set `publish=false` to build and verify both required APKs,
+sources and metadata without creating a tag or GitHub Release. The signed bundle
+stays in the Actions artifact; reports remain separate. The default is `true`.
+Tag-push runs retain their existing publication policy. The public build summary
+records whether publication was requested. All controller tool tests are run;
+application/device checks retain the documented project-specific scope.
+
+
+An existing tag determines the exact sources. Both trigger modes require that
+tag before the build. The historical catalog remains a tag-preparation aid;
+it does not replace the selected tag in the workflow.
 Published releases are never overwritten; a draft for the same source SHA can resume.
 
 Before restoring the key, the controller runs unit tests, debug lint and the
@@ -48,9 +56,9 @@ than disabling a gate to release. Device checks remain separate.
 
 ## Files and notes
 
-Alphas contain one `Golos-<version>.apk` without speech models. Beta and RC
-contain `golos-gigaam-release-universal.apk` and
-`golos-parakeet-release-universal.apk`, each with four ABIs and one model.
+Historical alphas contain one `Golos-<version>.apk` without speech models.
+Current flavor sources produce `golos-<version>-gigaam-universal.apk` and
+`golos-<version>-parakeet-universal.apk`, each with four ABIs and one model.
 Preserve each APK and R8 mapping in `artifacts/<version>/` before
 building the next model.
 
@@ -93,3 +101,13 @@ in separate Actions artifacts. Signed release preparation and publication remain
 the separate tag-triggered or manually dispatched Release workflow.
 
 Immutable older tag workflows use the compatibility entry `scripts/release_ci.py`. It delegates all logic to `tools/` and aliases the legacy output path to the same `artifacts/<version>/`; there is no separate build implementation or APK copy.
+
+Current sources use Gradle model flavors. Historical tags keep their original
+artifact names; current model APKs use versioned filenames. See
+[direct Gradle commands](BUILDING.md#direct-gradle-commands).
+
+Manual runs accept `variant=all` (the default) or one flavor/full variant name.
+The signed subset and its metadata live in `artifacts/<version>-<selection>/`;
+the release notes identify the selected set. Pushes of tags always build all.
+A subset is not evidence that the other variant was built. Existing published
+releases are not replaced or incrementally extended by this workflow.

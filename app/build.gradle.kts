@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonOutput
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
@@ -14,11 +16,6 @@ plugins {
 
 jacoco {
     toolVersion = "0.8.12"
-}
-
-val selectedSpeechModel = providers.gradleProperty("speechModel").orElse("gigaam").get()
-require(selectedSpeechModel in setOf("gigaam", "parakeet")) {
-    "speechModel must be gigaam or parakeet"
 }
 
 // Keep private signing material outside version control; CI may supply the same keys via env.
@@ -56,8 +53,8 @@ val validateGolosReleaseSigning by tasks.registering {
 
 android {
     namespace = "com.dimowner.audiorecorder"
-    compileSdk = 37
-    compileSdkMinor = 1
+    compileSdk = providers.gradleProperty("app.compileSdk").get().toInt()
+    compileSdkMinor = providers.gradleProperty("app.compileSdkMinor").get().toInt()
     ndkVersion = "28.2.13676358"
     val localNdk = rootProject.file(".cache/toolchains/android-ndk-r28c")
     if (localNdk.exists()) ndkPath = localNdk.absolutePath
@@ -71,12 +68,11 @@ android {
     androidResources { noCompress += "gguf" }
 
     defaultConfig {
-        applicationId = "com.dimowner.audiorecorder"
-        minSdk = 26
-        targetSdk = 37
-        versionCode = 956
-        versionName = "3.0.0-beta.2"
-        buildConfigField("String", "SPEECH_MODEL", "\"$selectedSpeechModel\"")
+        applicationId = providers.gradleProperty("app.applicationId").get()
+        minSdk = providers.gradleProperty("app.minSdk").get().toInt()
+        targetSdk = providers.gradleProperty("app.targetSdk").get().toInt()
+        versionCode = providers.gradleProperty("app.versionCode").get().toInt()
+        versionName = providers.gradleProperty("app.versionName").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -98,6 +94,7 @@ android {
 
     buildTypes {
         getByName("release") {
+            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder")
             signingConfig = signingConfigs.getByName("production")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") }
             isMinifyEnabled = true
@@ -113,6 +110,8 @@ android {
         // Debug runs on ARM64 devices; release retains all four ABIs, including ChromeOS.
         @Suppress("ChromeOsAbiSupport")
         getByName("debug") {
+            applicationIdSuffix = ".debug"
+            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder.debug")
             // AGP's build-type default also signed the existing debug installations.
             signingConfig = signingConfigs.getByName("debug")
             ndk { abiFilters += "arm64-v8a" }
@@ -122,24 +121,22 @@ android {
         }
     }
 
-    flavorDimensions += listOf("default")
+    // Models are ordinary Android variants, with independent APKs and caches.
+    flavorDimensions += "speechModel"
     productFlavors {
-        create("debugConfig") {
-            dimension = "default"
-            applicationId = "com.dimowner.audiorecorder.debug"
-            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder.debug")
+        create("gigaam") {
+            dimension = "speechModel"
+            buildConfigField("String", "SPEECH_MODEL", "\"gigaam\"")
         }
-        create("releaseConfig") {
-            dimension = "default"
-            applicationId = "com.dimowner.audiorecorder"
-            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder")
+        create("parakeet") {
+            dimension = "speechModel"
+            buildConfigField("String", "SPEECH_MODEL", "\"parakeet\"")
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    sourceSets.getByName("main").assets.srcDir("src/$selectedSpeechModel/assets")
     buildFeatures {
         viewBinding = false
         buildConfig = true
@@ -177,13 +174,21 @@ val prepareGigaamModel by tasks.registering(Exec::class) {
         file("src/gigaam/assets/models/gigaam-v3-LICENSE.txt"), file("src/gigaam/assets/models/gigaam-v3-NOTICE.txt"))
     commandLine("python3", rootProject.file("tools/fetch-gigaam-model.py").absolutePath)
 }
-tasks.named("preBuild").configure { dependsOn(prepareParakeetModel, prepareGigaamModel) }
-
-// Recreate APKs when switching large model assets; incremental ZIPs can retain freed space.
+// Asset merging and each flavor's Lint tasks consume the generated model files.
+// Native tasks are shared between flavors and must not trigger unrelated downloads.
 tasks.configureEach {
-    if (name.startsWith("pre") && name.endsWith("ReleaseBuild")) dependsOn(validateGolosReleaseSigning)
-    if (name.startsWith("package") && (name.endsWith("Debug") || name.endsWith("Release"))) {
-        inputs.property("speechModel", selectedSpeechModel)
+    val isLintTask = name.contains("lint", ignoreCase = true)
+    if (name == "mergeGigaamDebugAssets" || name == "mergeGigaamReleaseAssets" ||
+        (isLintTask && name.contains("Gigaam"))) {
+        dependsOn(prepareGigaamModel)
+    }
+    if (name == "mergeParakeetDebugAssets" || name == "mergeParakeetReleaseAssets" ||
+        (isLintTask && name.contains("Parakeet"))) {
+        dependsOn(prepareParakeetModel)
+    }
+    // Lint and unit tests do not require the private signing key.
+    if (name.startsWith("validateSigning") && name.endsWith("Release")) {
+        dependsOn(validateGolosReleaseSigning)
     }
 }
 
@@ -239,14 +244,14 @@ val jacocoExcludes = listOf(
 // Read compiler output providers so coverage follows AGP's built-in Kotlin layout.
 val jacocoClassDirectories = objects.fileCollection()
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    if (name == "compileDebugConfigDebugKotlin") {
+    if (name == "compileGigaamDebugKotlin") {
         jacocoClassDirectories.from(destinationDirectory.map { directory ->
             directory.asFileTree.matching { exclude(jacocoExcludes) }
         })
     }
 }
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-    if (name == "compileDebugConfigDebugJavaWithJavac") {
+    if (name == "compileGigaamDebugJavaWithJavac") {
         jacocoClassDirectories.from(destinationDirectory.map { directory ->
             directory.asFileTree.matching { exclude(jacocoExcludes) }
         })
@@ -256,17 +261,17 @@ tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
 val jacocoSourceDirectories = files("src/main/java")
 
 val jacocoUnitTestData = fileTree(layout.buildDirectory) {
-    include("outputs/unit_test_code_coverage/debugConfigDebugUnitTest/**/*.exec")
+    include("outputs/unit_test_code_coverage/gigaamDebugUnitTest/**/*.exec")
 }
 
 val jacocoFullExecutionData = fileTree(layout.buildDirectory) {
-    include("outputs/unit_test_code_coverage/debugConfigDebugUnitTest/**/*.exec")
-    include("outputs/code_coverage/debugConfigDebugAndroidTest/connected/**/*.ec")
+    include("outputs/unit_test_code_coverage/gigaamDebugUnitTest/**/*.exec")
+    include("outputs/code_coverage/gigaamDebugAndroidTest/connected/**/*.ec")
 }
 
 // Unit-test-only report (fast, no device needed)
 tasks.register<JacocoReport>("jacocoTestReport") {
-    dependsOn("testDebugConfigDebugUnitTest")
+    dependsOn("testGigaamDebugUnitTest")
 
     reports {
         html.required.set(true)
@@ -282,8 +287,8 @@ tasks.register<JacocoReport>("jacocoTestReport") {
 
 // Combined unit + androidTest report (requires a connected device/emulator)
 tasks.register<JacocoReport>("jacocoFullReport") {
-    dependsOn("testDebugConfigDebugUnitTest")
-    dependsOn("connectedDebugConfigDebugAndroidTest")
+    dependsOn("testGigaamDebugUnitTest")
+    dependsOn("connectedGigaamDebugAndroidTest")
 
     reports {
         html.required.set(true)
@@ -384,4 +389,106 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.junit)
+}
+
+
+// Public build information and APK exports. Keep this block local and editable.
+val publicCatalog = extensions.getByType<org.gradle.api.artifacts.VersionCatalogsExtension>().named("libs")
+val appSlug = providers.gradleProperty("app.slug").get()
+val appVersion = providers.gradleProperty("app.versionName").get()
+val artifactsDirectory = providers.gradleProperty("app.artifactsDir").getOrElse("artifacts")
+val modulePath = path
+val buildInformation = mutableListOf<() -> Map<String, Any?>>()
+val exportGroups = listOf("debug", "release").associateWith { mode ->
+    tasks.register("export${mode.replaceFirstChar { it.uppercase() }}") {
+        group = "distribution"
+        description = "Build and export all $mode APK variants."
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val mode = requireNotNull(variant.buildType)
+    val title = variant.name.replaceFirstChar { it.uppercase() }
+    val flavor = variant.productFlavors.joinToString("-") { it.second }
+    val suffix = providers.gradleProperty("app.${mode}FileSuffix").getOrElse("")
+    val stem = listOf(appSlug, appVersion, flavor, if (mode == "debug") "debug" else "", suffix)
+        .filter { it.isNotEmpty() }.joinToString("-")
+    val apkDirectory = variant.artifacts.get(SingleArtifact.APK)
+    val minified = android.buildTypes.getByName(mode).isMinifyEnabled
+    val mapping = if (minified) variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE) else null
+    val assembleTask = "$modulePath:assemble$title"
+    val exportName = if (variant.name == mode) "export${title}Apk" else "export$title"
+    val category = providers.provider {
+        if (mode == "release") "" else if (variant.applicationId.get().endsWith(".qa")) "qa/" else "debug/"
+    }
+    val exportDirectory = category.map { "$artifactsDirectory/$it$appVersion" }
+    val export = tasks.register<Copy>(exportName) {
+        group = "distribution"
+        description = "Build and export ${variant.name}."
+        dependsOn(assembleTask)
+        from(apkDirectory) { include("*.apk"); rename { "$stem.apk" } }
+        if (mapping != null) from(mapping) { rename { "$stem-mapping.txt" } }
+        into(exportDirectory.map { rootProject.file(it) })
+    }
+    exportGroups.getValue(mode).configure { dependsOn(export) }
+    buildInformation += {
+        fun relative(file: java.io.File) = file.relativeTo(rootProject.projectDir).invariantSeparatorsPath
+        mapOf(
+            "name" to variant.name,
+            "buildType" to mode,
+            "flavors" to variant.productFlavors.toMap(),
+            "applicationId" to variant.applicationId.get(),
+            "versionName" to variant.outputs.single().versionName.get(),
+            "versionCode" to variant.outputs.single().versionCode.get(),
+            "minSdk" to variant.minSdk.apiLevel,
+            "assembleTask" to assembleTask,
+            "exportTask" to "$modulePath:export$title",
+            "compileTasks" to listOf("compile${title}Kotlin", "compile${title}JavaWithJavac")
+                .filter { tasks.findByName(it) != null }.map { "$modulePath:$it" },
+            "unitTestTask" to "test${title}UnitTest".takeIf { tasks.findByName(it) != null }?.let { "$modulePath:$it" },
+            "androidTestTask" to "assemble${title}AndroidTest".takeIf { tasks.findByName(it) != null }?.let { "$modulePath:$it" },
+            "lintTask" to "$modulePath:lint$title",
+            "minifyTask" to "minify${title}WithR8".takeIf { minified }?.let { "$modulePath:$it" },
+            "apkDirectory" to relative(apkDirectory.get().asFile),
+            "mappingFile" to mapping?.let { relative(it.get().asFile) },
+            "artifactStem" to stem,
+            "artifactDirectory" to exportDirectory.get()
+        )
+    }
+}
+
+tasks.register("writeBuildInfo") {
+    group = "help"
+    description = "Write public identity, SDK and actual Android variants to build-info.json."
+    val destination = layout.buildDirectory.file("reports/build-info.json")
+    outputs.file(destination)
+    outputs.upToDateWhen { false }
+    doLast {
+        val payload = mapOf(
+            "schema" to 1,
+            "slug" to appSlug,
+            "versionName" to android.defaultConfig.versionName,
+            "versionCode" to android.defaultConfig.versionCode,
+            "applicationId" to android.defaultConfig.applicationId,
+            "namespace" to android.namespace,
+            "sdk" to mapOf(
+                "compile" to "${android.compileSdk}.${android.compileSdkMinor ?: 0}",
+                "min" to android.defaultConfig.minSdk,
+                "target" to android.defaultConfig.targetSdk,
+                "buildTools" to android.buildToolsVersion,
+                "ndk" to android.ndkVersion,
+                "cmake" to android.externalNativeBuild.cmake.version,
+                "jvmTarget" to android.compileOptions.targetCompatibility.toString()
+            ),
+            "tools" to mapOf("gradle" to gradle.gradleVersion,
+                "agp" to publicCatalog.findVersion("androidGradlePlugin").get().requiredVersion,
+                "kotlin" to publicCatalog.findVersion("kotlin").get().requiredVersion),
+            "runtimeDependenciesTask" to "writeRuntimeDependencies".takeIf { tasks.findByName(it) != null }?.let { "$modulePath:$it" },
+            "variants" to buildInformation.map { it() }.sortedBy { it["name"].toString() }
+        )
+        val file = destination.get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(payload)) + "\n")
+        println("Build information: ${file.relativeTo(rootProject.projectDir)}")
+    }
 }

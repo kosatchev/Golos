@@ -39,7 +39,7 @@ Start a recording and grant microphone access. After stopping, open the recordin
 
 ## Limitations
 
-- Recognition runs locally; building requires network access for dependencies and both models.
+- Recognition runs locally; a first build needs network access for dependencies and the selected models.
 - The model is bundled in the APK. Speed and available memory depend on the device; transcripts can contain errors.
 - System-audio capture depends on Android and the playback app allowing capture.
 - Debug builds support ARM64 only.
@@ -49,10 +49,10 @@ Start a recording and grant microphone access. After stopping, open the recordin
 Use JDK 21, Android SDK 37.1, NDK 28.2.13676358, CMake 3.22.1 and Python 3.11+. Use the checked-in wrapper and set `ANDROID_HOME`.
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
 ```
 
-Use `-PspeechModel=parakeet` for Parakeet. Before building, Gradle downloads and verifies **both** models, then packages only the selected one.
+Use `:app:assembleParakeetDebug` for Parakeet or `:app:assembleDebug` for both. Gradle prepares only the requested model variants. The shared `exportDebug` / `exportRelease` tasks copy ready APKs to root `artifacts/`; flavored export tasks select one variant.
 
 [Build, signing and checks](docs/BUILDING.md) · [Publishing](docs/RELEASING.md).
 

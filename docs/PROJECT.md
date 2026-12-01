@@ -33,3 +33,8 @@ source sets: the build selects assets and includes JNI through these paths.
 Shared tools are selected through the environment; persistent secrets stay outside the repository. Local journals and scratch checkouts are separate from product documentation.
 
 Immutable older tag workflows use the compatibility entry `scripts/release_ci.py`. It delegates all logic to `tools/` and aliases the legacy output path to the same `artifacts/<version>/`; there is no separate build implementation or APK copy.
+
+Public app/version/SDK inputs live in `gradle.properties`; plugin and dependency
+pins stay in `gradle/libs.versions.toml`. The inline `writeBuildInfo` and APK
+export tasks belong to `app/build.gradle.kts`; their generated JSON is under
+`app/build/reports/`. Local tools and GitHub consume the same variant definitions.

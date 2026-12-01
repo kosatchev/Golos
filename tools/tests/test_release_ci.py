@@ -23,6 +23,7 @@ class ReleaseCiTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / 'repo'
         self.root.mkdir()
+        self.enterContext(patch.dict(os.environ, ANDROID_BUILD_VARIANT='all'))
         (self.root / 'app').mkdir()
         output_override = patch.object(ci, 'ARTIFACTS_ROOT', self.root / 'artifacts')
         output_override.start()
@@ -145,10 +146,12 @@ class ReleaseCiTest(unittest.TestCase):
         self.assertTrue(other.is_dir())
 
     def test_known_private_and_agent_paths_rejected(self):
-        for path in ['signing/release.p12', '.signing/404Reader.p12', 'other/key.jks', 'docs/AGENTS.md', '.claude/settings.json', '.aws/credentials', 'tools/__pycache__/test.pyc', 'local.properties']:
+        for path in ['signing/release.p12', '.signing/404Reader.p12', 'other/key.jks', 'docs/AGENTS.md', '.claude/settings.json', '.aws/credentials', 'tools/__pycache__/test.pyc', 'local.properties',
+                     'local/plans/work.md', 'local/notes/screenshots/SCREENSHOTS_RC1.md', 'local/audits/verification.json']:
             self.assertTrue(ci.private_source_path(path), path)
         self.assertFalse(ci.private_source_path('third_party/library/LICENSE'))
         self.assertFalse(ci.private_source_path('app/src/main/cpp/native.c'))
+        self.assertFalse(ci.private_source_path('app/src/main/java/example/local/Helper.kt'))
 
     @staticmethod
     def elf(alignment):
@@ -391,6 +394,18 @@ class ReleaseCiTest(unittest.TestCase):
         with patch.object(ci.subprocess, 'check_output', return_value=json.dumps(release)), patch.object(ci, 'run', side_effect=download), self.assertRaisesRegex(ValueError, 'Downloaded published asset'):
             ci.verify_published_release(self.tag, {'application.apk'}, output, 'owner/project')
 
+    def test_source_selection_failure_still_produces_a_safe_summary(self):
+        destination = self.root / 'failed-selection-summary.md'
+        env = {'GITHUB_STEP_SUMMARY': str(destination), 'SUMMARY_SOURCE': 'failure',
+               'SUMMARY_JOB': 'failure', 'RELEASE_PUBLISH': 'false',
+               'SIGNING_PASSWORD': 'never-copy-this-secret'}
+        ci.write_summary('build', self.root / 'checkout-not-created', env)
+        content = destination.read_text()
+        self.assertIn('failure', content)
+        self.assertIn('Publication requested: `false`', content)
+        self.assertNotIn('never-copy-this-secret', content)
+        self.assertNotIn('[Published release]', content)
+
     def test_failed_summary_does_not_claim_qa_or_publication(self):
         destination = self.root / 'summary.md'
         env = {'GITHUB_STEP_SUMMARY': str(destination), 'SUMMARY_BUILD': 'failure',
@@ -402,6 +417,33 @@ class ReleaseCiTest(unittest.TestCase):
         self.assertIn('Publication has not been confirmed', content)
         self.assertNotIn('[Published release]', content)
         self.assertNotIn('never-copy-this-secret', content)
+
+    def test_flavor_release_packages_distinct_versioned_apks_in_one_manifest(self):
+        self.initialize_history()
+        with self.build_path.open('a') as source:
+            source.write('\nproductFlavors { create("gigaam") { dimension = "speechModel" }; create("parakeet") { dimension = "speechModel" } }\n')
+        self.local_git('add', '.')
+        self.local_git('commit', '-qm', 'Declare model flavors')
+        self.current = self.local_git('rev-parse', 'HEAD')
+        output = ci.release_directory(self.root)
+        output.mkdir(parents=True)
+        expected = set()
+        for model in ['gigaam', 'parakeet']:
+            name = 'golos-' + self.version + '-' + model + '-universal.apk'
+            expected.add(name)
+            apk = output / name
+            apk.write_bytes(('APK fixture for ' + model).encode())
+            row = dict(ci.identity(self.root), source_commit=self.current,
+                       controller_commit=self.current, model=model, apk=name,
+                       sha256=ci.checksum(apk), abis=sorted(ci.ABIS), signature_verified=True)
+            (output / (name[:-4] + '-build.json')).write_text(json.dumps(row))
+        with patch.object(ci, 'build_tools', return_value={'runtime': {'java': '21'}}):
+            ci.finish(self.root)
+        manifest = json.loads((output / 'build.json').read_text())
+        self.assertEqual(expected, {item['apk'] for item in manifest['artifacts']})
+        self.assertEqual({'gigaam', 'parakeet'}, {item['model'] for item in manifest['artifacts']})
+        self.assertTrue((output / 'SHA256SUMS').is_file())
+        self.assertEqual([], list(output.glob('*-build.json')))
 
     def test_model_release_has_one_manifest_and_separate_lint_reports(self):
         self.initialize_history()
@@ -453,11 +495,91 @@ class HistoricalVerificationProfileTest(unittest.TestCase):
             (source / 'gradle').mkdir()
             historical = source / 'gradle/bounded-tests.gradle'
             historical.write_text('// Historical repository overrides must not be loaded.\n')
-            with patch.object(ci, 'run'), patch.object(ci, 'gradle') as gradle:
+            with (
+                patch.dict(os.environ, {'ANDROID_BUILD_VARIANT': 'all'}),
+                patch.object(ci, 'run'),
+                patch.object(ci, 'gradle') as gradle,
+            ):
                 ci.checks(source)
             expected = ci.CONTROL_ROOT / 'gradle/bounded-tests.gradle'
             self.assertEqual(['--init-script', expected], gradle.call_args_list[0].kwargs['extra'])
             self.assertNotIn(historical, gradle.call_args_list[0].kwargs['extra'])
+
+
+class ControllerCacheIsolationTest(unittest.TestCase):
+    def test_checks_keep_historical_checkout_clean_without_a_cache_ignore(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            controller = Path(temporary) / 'controller'
+            source = Path(temporary) / 'historical'
+            (controller / 'gradle').mkdir(parents=True)
+            (controller / 'gradle/bounded-tests.gradle').write_text('// Controller profile.\n')
+            (source / 'app').mkdir(parents=True)
+            (source / 'app/build.gradle.kts').write_text('compileSdk = 37\nversionName = "1.0"\nversionCode = 1\n')
+            (source / '.gitignore').write_text('.gradle/\nbuild/\n')
+            (source / 'tools').mkdir()
+            (source / 'tools/verify-licenses.py').write_text('# Historical verifier.\n')
+            (source / 'gradle').mkdir()
+            (source / 'gradle/license-inventory.gradle').write_text('// Historical inventory task.\n')
+            git = ['git', '-C', str(source)]
+            for args in [['init', '-q'], ['config', 'user.name', 'Release fixture'],
+                         ['config', 'user.email', 'fixture@example.invalid'],
+                         ['add', '.'], ['commit', '-qm', 'Historical source']]:
+                subprocess.run(git + args, check=True)
+
+            def simulate_tools(command, **kwargs):
+                args = [str(value) for value in command]
+                if 'golosLicenseInventory' in args:
+                    path = Path(next(value.split('=', 1)[1] for value in args if value.startswith('-Dgolos.inventory.output=')))
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text('{"components": []}\n')
+                return subprocess.CompletedProcess(command, 0)
+
+            with (patch.object(ci, 'CONTROL_ROOT', controller),
+                  patch.dict(os.environ, {'ANDROID_BUILD_VARIANT': 'all'}),
+                  patch.object(ci, 'run', side_effect=simulate_tools) as run):
+                ci.checks(source)
+            calls = [call for call in run.call_args_list if call.args[0][0] == source / 'gradlew']
+            self.assertEqual(3, len(calls))
+            for call in calls:
+                temp = Path(call.kwargs['env']['TMPDIR'])
+                self.assertTrue(temp.is_relative_to(controller / '.cache/build'))
+                self.assertTrue(temp.is_dir())
+                test_arg = next(str(value) for value in call.args[0] if str(value).startswith('-Dgolos.test.tmpdir='))
+                self.assertTrue(Path(test_arg.split('=', 1)[1]).is_relative_to(controller / '.cache/tests'))
+            inventory = next(controller.glob('.cache/build/sources/*/licenses/inventory.json'))
+            self.assertTrue(inventory.is_file())
+            self.assertFalse((source / '.cache').exists())
+            self.assertEqual('', subprocess.check_output(git + ['status', '--porcelain'], text=True))
+
+    def test_bounded_profile_uses_the_external_test_directory(self):
+        controller = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / 'source'
+            source.mkdir()
+            external = Path(temporary) / 'external-tests'
+            (source / 'settings.gradle').write_text("rootProject.name = 'bounded-temp-fixture'\n")
+            (source / 'build.gradle').write_text("""
+plugins { id 'java' }
+tasks.register('testTempReport') {
+    doLast {
+        def prefix = '-Djava.io.tmpdir='
+        def option = tasks.named('test').get().allJvmArgs.find { it.startsWith(prefix) }
+        println('TEST_TEMP=' + option?.substring(prefix.length()))
+    }
+}
+""")
+            command = [str(controller / 'gradlew'), '--project-dir', str(source),
+                       '--no-daemon', '--max-workers=1', '--offline', '--quiet',
+                       '-Dorg.gradle.jvmargs=-Xmx384m -XX:+UseSerialGC -XX:ActiveProcessorCount=1',
+                       '-Dgolos.test.tmpdir=' + str(external),
+                       '--init-script', str(controller / 'tools/gradle/repositories.init.gradle'),
+                       '--init-script', str(controller / 'tools/gradle/lint-policy.init.gradle'),
+                       '--init-script', str(controller / 'gradle/bounded-tests.gradle'), 'testTempReport']
+            result = subprocess.run(command, cwd=source, capture_output=True, text=True, check=True)
+            actual = next(line.split('=', 1)[1] for line in result.stdout.splitlines() if line.startswith('TEST_TEMP='))
+            self.assertEqual(str(external), actual)
+            self.assertTrue(external.is_dir())
+            self.assertFalse((source / '.cache').exists())
 
 
 class GradleRepositoryPolicyTest(unittest.TestCase):
@@ -528,3 +650,68 @@ tasks.register('repositoryPolicyReport') {
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SelectedBuildTest(unittest.TestCase):
+    """The controller must not invoke or export an unrequested variant."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.enterContext(patch.dict(os.environ, ANDROID_BUILD_VARIANT='parakeet'))
+        rows = []
+        for flavor in ['gigaam', 'parakeet']:
+            for mode in ['debug', 'release']:
+                name = flavor + mode.title()
+                title = name[0].upper() + name[1:]
+                rows.append(dict(name=name, buildType=mode, flavors={'speechModel': flavor},
+                    applicationId='app.example' + ('.debug' if mode == 'debug' else ''),
+                    versionName='1.2.3', versionCode=12, assembleTask=':app:assemble' + title,
+                    compileTasks=[':app:compile' + title + 'Kotlin'], lintTask=':app:lint' + title,
+                    minifyTask=':app:minify' + title + 'WithR8' if mode == 'release' else None,
+                    apkDirectory='app/build/outputs/apk/' + flavor + '/' + mode,
+                    artifactStem='example-1.2.3-' + flavor + '-' + mode))
+        self.info = {'versionName': '1.2.3', 'variants': rows}
+        self.enterContext(patch.object(ci, 'refresh_build_info', return_value=self.info))
+        self.gradle = self.enterContext(patch.object(ci, 'gradle'))
+        self.collect = self.enterContext(patch.object(ci, 'collect'))
+        self.enterContext(patch.object(ci, 'save_reports'))
+
+    def test_single_release_build_only_invokes_selected_tasks(self):
+        ci.build_from_info(self.root, 'release')
+        calls = [call.args[1] for call in self.gradle.call_args_list]
+        self.assertEqual([
+            [':app:compileParakeetReleaseKotlin'], [':app:lintParakeetRelease'],
+            [':app:minifyParakeetReleaseWithR8'], [':app:assembleParakeetRelease']], calls)
+        self.assertEqual('parakeetRelease', self.collect.call_args.kwargs['chosen']['name'])
+        self.assertEqual(1, self.collect.call_count)
+
+    def test_all_releases_build_and_collect_each_variant_once(self):
+        with patch.dict(os.environ, ANDROID_BUILD_VARIANT='all'):
+            ci.build_from_info(self.root, 'release')
+        self.assertEqual(['gigaamRelease', 'parakeetRelease'],
+                         [call.kwargs['chosen']['name'] for call in self.collect.call_args_list])
+        self.assertEqual(2, sum('assemble' in call.args[1][0] for call in self.gradle.call_args_list))
+
+    def test_unknown_variant_does_not_start_a_build(self):
+        with patch.dict(os.environ, ANDROID_BUILD_VARIANT='typo'), self.assertRaises(ValueError):
+            ci.build_from_info(self.root, 'release')
+        self.gradle.assert_not_called()
+        self.collect.assert_not_called()
+
+    def test_single_debug_copies_only_selected_versioned_apk(self):
+        row = next(row for row in self.info['variants'] if row['name'] == 'parakeetDebug')
+        apk_dir = self.root / row['apkDirectory']
+        apk_dir.mkdir(parents=True)
+        (apk_dir / 'app.apk').write_bytes(b'selected debug APK')
+        (apk_dir / 'output-metadata.json').write_text(json.dumps(dict(
+            applicationId=row['applicationId'], elements=[dict(outputFile='app.apk',
+            versionName=row['versionName'], versionCode=row['versionCode'])])))
+        artifacts = self.root / 'artifacts'
+        with patch.dict(os.environ, READER_ARTIFACTS_DIR=str(artifacts)), patch.object(ci, 'ARTIFACTS_ROOT', artifacts, create=True):
+            ci.build_from_info(self.root, 'debug')
+        files = [path for path in artifacts.rglob('*.apk')]
+        self.assertEqual([artifacts / 'debug/1.2.3-parakeet/example-1.2.3-parakeet-debug.apk'], files)
+        self.assertEqual(b'selected debug APK', files[0].read_bytes())
+        self.assertEqual([[':app:assembleParakeetDebug']], [call.args[1] for call in self.gradle.call_args_list])
+        self.collect.assert_not_called()

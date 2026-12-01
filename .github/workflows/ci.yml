@@ -1,5 +1,5 @@
 name: CI
-run-name: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
+run-name: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}${{ inputs.variant && inputs.variant != 'all' && format(' · {0}', inputs.variant) || '' }}"
 
 on:
   push:
@@ -7,21 +7,27 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      variant:
+        description: all, a flavor, or a full debug/release variant name
+        type: string
+        default: gigaam
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ inputs.variant || 'default' }}
   cancel-in-progress: true
 
 env:
+  ANDROID_BUILD_VARIANT: ${{ inputs.variant || 'gigaam' }}
   GOLOS_ARTIFACTS_DIR: ${{ github.workspace }}/artifacts
   CMAKE_BUILD_PARALLEL_LEVEL: '1'
 
 jobs:
   check:
-    name: Check and build debug APK
+    name: Check and build debug APKs
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -39,10 +45,10 @@ jobs:
       - name: Run tool tests, application unit tests, lint and license checks
         id: checks
         run: python3 tools/release_ci.py checks
-      - name: Assemble ARM64 debug APK
+      - name: Assemble ARM64 debug APKs
         id: debug
-        run: python3 tools/release_ci.py debug --model gigaam
-      - name: Upload debug APK
+        run: python3 tools/release_ci.py debug
+      - name: Upload debug APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-debug-${{ steps.version.outputs.version }}-${{ github.run_id }}

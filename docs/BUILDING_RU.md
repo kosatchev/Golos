@@ -14,19 +14,25 @@
 
 ## Модели и debug
 
+Product flavors `gigaam` и `parakeet` сочетаются с build types `debug` и `release`.
+Например:
+
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=parakeet
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleParakeetDebug
 ```
 
-`preBuild` запускает оба скрипта загрузки независимо от выбора модели. Скрипты проверяют размер и SHA-256. В APK попадает только выбранная модель. Их можно подготовить заранее:
+Выбранный вариант подготавливает свою модель перед объединением assets.
+Скрипты загрузки проверяют размер и SHA-256; их можно вызвать отдельно:
 
 ```sh
 python3 tools/fetch-gigaam-model.py
 python3 tools/fetch-parakeet-model.py
 ```
 
-Debug APK: `app/build/outputs/apk/debugConfig/debug/`, только ARM64, идентификатор `com.dimowner.audiorecorder.debug`. Исходники обеих моделей остаются в репозитории.
+Debug APK лежат в `app/build/outputs/apk/<flavor>/debug/`, только ARM64, с прежним
+Android-ID `com.dimowner.audiorecorder.debug`. Исходники обеих моделей остаются
+в репозитории; каждый APK включает только модель своего flavor.
 
 ## Подпись релиза
 
@@ -52,15 +58,15 @@ python3 tools/release_ci.py release
 компиляция, release Lint, R8 и сборка выполняются последовательно для обеих моделей.
 Каждый APK проверяется до следующей сборки. Готовый комплект находится в
 `artifacts/<version>/`; отчёты — в `artifacts/reports/<version>/<model>/`.
-Отдельные APK по-прежнему собираются задачей `:app:assembleReleaseConfigRelease`
-с `-PspeechModel=gigaam` или `-PspeechModel=parakeet`; общий инструмент
-экспортирует результаты по `output-metadata.json`, не выбирая случайные старые APK.
+Отдельные APK собираются задачами `:app:assembleGigaamRelease` и
+`:app:assembleParakeetRelease`. Общий инструмент экспортирует фактический элемент
+`output-metadata.json`, а не случайные старые APK.
 Для исторического checkout задайте `GOLOS_SOURCE_DIRECTORY`; контроллер экспортирует
 комплект в свой корневой `artifacts/`. `GOLOS_ARTIFACTS_DIR` позволяет явно выбрать
 другой корень результатов. `GOLOS_GRADLE_OFFLINE=1` допустим при полном локальном кеше.
 
 
-Следующая модель может очистить variant-каталоги; сохраняйте APK и mapping сразу. Не применяйте ARM64-only настройки debug к релизу. Release ID: `com.dimowner.audiorecorder`. Версия и код берутся из `app/build.gradle.kts`.
+У текущих flavors отдельные variant-каталоги. Исторические сборки могут повторно использовать один каталог, поэтому контроллер сразу сохраняет каждый APK и mapping. Не применяйте ARM64-only настройки debug к релизу. Release ID: `com.dimowner.audiorecorder`. Версия и код берутся из публичных `app.*` в `gradle.properties`.
 
 ## Проверки перед публикацией
 
@@ -71,9 +77,9 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 ```
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:testDebugConfigDebugUnitTest
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:lintDebugConfigDebug
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:connectedDebugConfigDebugAndroidTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:testGigaamDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:lintGigaamDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:connectedGigaamDebugAndroidTest
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle jacocoTestReport
 ```
 
@@ -82,7 +88,7 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 Для хоста с ограниченной памятью:
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testGigaamDebugUnitTest
 ```
 
 ## Нативные проверки на хосте
@@ -96,6 +102,13 @@ cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-nativ
 ```
 
 Это проверка CPU на хосте, она не заменяет проверку GPU и всех Android ABI.
+
+## Учёт лицензий
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/license-inventory.gradle golosLicenseInventory
+python3 tools/verify-licenses.py --resolved .cache/licenses/inventory.json
+```
 
 [Структура репозитория](PROJECT_RU.md)
 
@@ -112,7 +125,7 @@ Gradle Plugin Portal и специальные репозитории проек
 Для прямого запуска Gradle явно подключите тот же профиль:
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
 ```
 
 `-PandroidMavenCentralUrl=https://your-mirror.example/maven2` явно выбирает другой
@@ -129,3 +142,82 @@ HTTPS-адрес одновременно для Gradle и Robolectric. Исто
 уведомлениями об обновлениях зависимостей и не блокируют сборку. Версии остаются
 закреплёнными. Остальные уровни Lint и политика ошибок проекта сохраняются.
 Этот профиль отделён от репозиториев, подписи и ограничения ресурсов.
+
+## Прямые команды Gradle
+
+Сборка использует Kotlin DSL. Публичные версия, Android-ID и SDK задаются в
+`gradle.properties` (`app.*`); версии плагинов и зависимостей — в
+`gradle/libs.versions.toml`. Настройки Android, подпись, flavors и небольшой блок
+задач экспорта/метаданных остаются в `app/build.gradle.kts`. Это обычные файлы
+для ручной правки; внешний шаблон или общий build-плагин для сборки не нужен.
+
+При прямом запуске wrapper подключайте те же профили репозиториев и lint:
+
+```sh
+. tools/env.sh  # необязательно: существующая среда dev-tools владельца
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleRelease
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportRelease
+```
+
+| Задача | Результат |
+| --- | --- |
+| `:app:build` | Все варианты и стандартные проверки Gradle |
+| `:app:assembleDebug` / `:app:assembleRelease` | Все APK этого типа в `app/build/outputs/apk/` |
+| `:app:assemble<Flavor>Debug` / `:app:assemble<Flavor>Release` | Один flavor и тип сборки |
+| `:app:exportDebug` / `:app:exportRelease` | Собрать и скопировать все APK этого типа в корневой `artifacts/` |
+| `:app:export<Flavor>Debug` / `:app:export<Flavor>Release` | Собрать и скопировать один вариант |
+| `:app:writeBuildInfo` | `app/build/reports/build-info.json` без компиляции APK |
+| `:app:tasks --all` | Список действующих задач |
+
+`assemble` — быстрая команда получения APK; `build` также запускает связанные
+проверки. `export` зависит от сборки: отдельный запуск `assemble` перед ним не
+нужен. Gradle повторно использует неизменившиеся результаты; для обычной сборки
+не запускайте `clean`. Release требует существующую внешнюю конфигурацию подписи.
+Gradle экспортирует APK и используемые R8 mappings; контроллер добавляет
+исходники, публичные подписи, `build.json` и `SHA256SUMS`. Debug экспортируется в
+`artifacts/debug/<version>/`, изолированный пакет `.qa` — в `artifacts/qa/<version>/`,
+release — в `artifacts/<version>/`. `-Papp.artifactsDir=/absolute/path` выбирает
+другой корень экспорта, не перемещая промежуточные файлы Gradle.
+
+`writeBuildInfo` записывает реальные Android-ID, версию, SDK, задачи вариантов,
+пути APK и mappings. Контроллер читает JSON вместо разбора Kotlin DSL. Публичные
+входы `app.*` также позволяют CI выбрать установленный SDK до запуска Gradle.
+Секретных параметров подписи в этих файлах нет.
+
+### Все варианты или один
+
+У Golos есть flavors `gigaam` и `parakeet`. Например:
+
+```sh
+# Все debug-варианты / один debug-вариант
+python3 tools/release_ci.py debug --variant all
+python3 tools/release_ci.py debug --variant parakeet
+# Все release-варианты / один release-вариант
+python3 tools/release_ci.py release --variant all
+python3 tools/release_ci.py release --variant gigaam
+# Прямой Gradle: те же init-профили, что выше
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportParakeetDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportGigaamRelease
+```
+
+Подготавливается только выбранная модель. Release остаётся универсальным
+(четыре ABI), debug — ARM64. Команда контроллера `release` не публикует релиз.
+`checks` запускает unit/debug lint/проверку лицензий; release-сборка также запускает
+release lint. Автоматический CI push/PR выбирает `gigaam` для экономии времени;
+в ручном CI можно выбрать `all`.
+
+По умолчанию используется `--variant all`. Имя flavor или полное имя варианта
+Gradle выбирает один вариант; для соответствующих проверок используется его
+debug/release-пара. Неизвестное имя останавливает сборку, а не включает все
+варианты. Неполный комплект сохраняется в `artifacts/<version>-<selection>/`
+(такой же суффикс используется внутри `debug/` и `qa/`) и не заменяет полный.
+Метаданные перечисляют выбранный набор. Исторические теги без `writeBuildInfo`
+сохраняют прежний договор контроллера и используют `--variant all`.
+
+В ручных формах CI и Release на GitHub есть такой же вход `variant`. Push тега
+выбирает `all`; `publish=false` собирает проверенный комплект без публикации.
+Тесты приложения и телефона запускаются отдельно; получение APK не означает
+запуск телефонных тестов. На маломощном хосте контроллер по-прежнему разделяет
+компиляцию, lint, R8 и упаковку по Gradle-процессам с ограничением памяти.

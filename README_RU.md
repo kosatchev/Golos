@@ -39,7 +39,7 @@ Golos — форк [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 
 ## Ограничения
 
-- Распознавание работает локально; сборке нужен интернет для загрузки зависимостей и обеих моделей.
+- Распознавание работает локально; первой сборке нужен интернет для зависимостей и выбранных моделей.
 - Модель встроена в APK. Скорость и доступная память зависят от устройства; текст может содержать ошибки.
 - Захват системного звука зависит от версии Android и разрешений воспроизводящего приложения.
 - Debug-сборки поддерживают только ARM64.
@@ -49,10 +49,10 @@ Golos — форк [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 JDK 21, Android SDK 37.1, NDK 28.2.13676358, CMake 3.22.1 и Python 3.11+. Используйте wrapper из репозитория; задайте `ANDROID_HOME`.
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
 ```
 
-Для Parakeet используйте `-PspeechModel=parakeet`. Перед сборкой Gradle загружает и проверяет **обе** модели, но в APK включает только выбранную.
+Для Parakeet используйте `:app:assembleParakeetDebug`, для обеих моделей — `:app:assembleDebug`. Gradle подготавливает только запрошенные варианты моделей. Общие `exportDebug` / `exportRelease` копируют готовые APK в корневой `artifacts/`; задачи экспорта с именем flavor выбирают один вариант.
 
 [Сборка, подпись и проверки](docs/BUILDING_RU.md) · [Публикация](docs/RELEASING_RU.md).
 

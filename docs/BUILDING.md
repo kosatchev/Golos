@@ -14,19 +14,25 @@ The first build downloads model weights from the network, about 1 GB combined.
 
 ## Models and debug
 
+The `gigaam` and `parakeet` product flavors combine with `debug` and `release`.
+For example:
+
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=parakeet
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleParakeetDebug
 ```
 
-`preBuild` invokes both download scripts regardless of model selection. They check size and SHA-256. Only the selected model is packaged. You can prepare them explicitly:
+The requested variant prepares its model before merging assets. Download scripts
+verify size and SHA-256; they can also be invoked explicitly:
 
 ```sh
 python3 tools/fetch-gigaam-model.py
 python3 tools/fetch-parakeet-model.py
 ```
 
-Debug APK: `app/build/outputs/apk/debugConfig/debug/`, ARM64 only, application ID `com.dimowner.audiorecorder.debug`. Both model sources remain in the repository.
+Debug APKs are in `app/build/outputs/apk/<flavor>/debug/`, ARM64 only, with the
+existing `com.dimowner.audiorecorder.debug` application ID. Both model sources
+remain in the repository; each APK packages only its flavor's model.
 
 ## Release signing
 
@@ -42,7 +48,7 @@ Use the existing Golos key. Preserving the package ID alone does not ensure upda
 
 ## Two universal release APKs
 
-A release includes both APKs with four ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. ARM64 also includes the Vulkan runtime. On a memory-constrained host, compile, run R8 and assemble sequentially in separate JVMs:
+By default a release includes both APKs with four ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. ARM64 also includes the Vulkan runtime. On a memory-constrained host, compile, run R8 and assemble sequentially in separate JVMs:
 
 ```sh
 python3 tools/release_ci.py release
@@ -52,15 +58,15 @@ This command uses the same bounded Gradle invocations as GitHub: compilation,
 release lint, R8 and assembly run sequentially for both models. Each APK is
 verified before the next build. The ready bundle is `artifacts/<version>/`;
 reports are `artifacts/reports/<version>/<model>/`.
-Individual APKs still use `:app:assembleReleaseConfigRelease` with
-`-PspeechModel=gigaam` or `-PspeechModel=parakeet`. The shared tool exports the
-actual `output-metadata.json` entry rather than collecting arbitrary old APKs.
+Individual APKs use `:app:assembleGigaamRelease` and `:app:assembleParakeetRelease`.
+The shared tool exports the actual `output-metadata.json` entry rather than
+collecting arbitrary old APKs.
 For a historical checkout, set `GOLOS_SOURCE_DIRECTORY`; the controller exports
 to its own root `artifacts/`. `GOLOS_ARTIFACTS_DIR` explicitly selects a different
 output root. `GOLOS_GRADLE_OFFLINE=1` is available when the local cache is complete.
 
 
-The next model build can clear variant directories; preserve each APK and mapping immediately. Do not apply debug ARM64-only settings to releases. Release ID: `com.dimowner.audiorecorder`. Version and code come from `app/build.gradle.kts`.
+Current flavors have separate variant directories. Historical source builds may reuse a directory, so the controller preserves each APK and mapping immediately. Do not apply debug ARM64-only settings to releases. Release ID: `com.dimowner.audiorecorder`. Version and code come from public `app.*` inputs in `gradle.properties`.
 
 ## Checks before publishing
 
@@ -71,9 +77,9 @@ cb541223dd0cc27fe623123f04afaa599a894cdfc860ca3849407479c3ba032a
 ```
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:testDebugConfigDebugUnitTest
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:lintDebugConfigDebug
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:connectedDebugConfigDebugAndroidTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:testGigaamDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:lintGigaamDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:connectedGigaamDebugAndroidTest
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle jacocoTestReport
 ```
 
@@ -82,7 +88,7 @@ Device checks require a device or emulator. Use owned test data and preserve use
 For a memory-constrained host:
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testDebugConfigDebugUnitTest
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/bounded-tests.gradle --max-workers=1 :app:testGigaamDebugUnitTest
 ```
 
 ## Native host checks
@@ -96,6 +102,13 @@ cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-nativ
 ```
 
 This checks the host CPU path, not GPU support or all Android ABIs.
+
+## License inventory
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/license-inventory.gradle golosLicenseInventory
+python3 tools/verify-licenses.py --resolved .cache/licenses/inventory.json
+```
 
 [Repository layout](PROJECT.md)
 
@@ -112,7 +125,7 @@ Signing and memory profiles do not configure repository addresses.
 For a direct Gradle invocation, pass the same profile explicitly:
 
 ```sh
-./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebugConfigDebug -PspeechModel=gigaam
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
 ```
 
 `-PandroidMavenCentralUrl=https://your-mirror.example/maven2` explicitly selects
@@ -129,3 +142,81 @@ from the current controller, including builds of historical sources.
 dependency-update notices and do not fail the build. Dependency versions stay
 pinned. Other lint severities and the project's error policy are preserved.
 This profile is separate from repository routing, signing and resource limits.
+
+## Direct Gradle commands
+
+The build uses Kotlin DSL. Public version, application ID and SDK inputs are in
+`gradle.properties` (`app.*`); plugin/dependency versions are in
+`gradle/libs.versions.toml`. Android behavior, signing, flavors and the small
+export/metadata task block remain in `app/build.gradle.kts`. Edit these normal
+files directly; no shared build plugin or external template is needed to build.
+
+Use the same repository/lint profiles for direct wrapper commands:
+
+```sh
+. tools/env.sh  # optional: the owner's existing dev-tools installation
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleRelease
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportRelease
+```
+
+| Task | Result |
+| --- | --- |
+| `:app:build` | All variants and their normal Gradle verification tasks |
+| `:app:assembleDebug` / `:app:assembleRelease` | All APK variants of that build type in `app/build/outputs/apk/` |
+| `:app:assemble<Flavor>Debug` / `:app:assemble<Flavor>Release` | One flavor and build type |
+| `:app:exportDebug` / `:app:exportRelease` | Build and copy all APKs of that type into root `artifacts/` |
+| `:app:export<Flavor>Debug` / `:app:export<Flavor>Release` | Build and copy one variant |
+| `:app:writeBuildInfo` | `app/build/reports/build-info.json`, without compiling APKs |
+| `:app:tasks --all` | List the actual tasks |
+
+`assemble` is the quick APK command; `build` also runs the attached checks.
+`export` depends on assembly, so a separate `assemble` command is unnecessary.
+Gradle reuses unchanged outputs; do not run `clean` for ordinary repeated builds.
+Release tasks require the existing external signing configuration. Gradle exports
+APKs and any R8 mappings, while the controller adds sources, public signatures,
+`build.json` and `SHA256SUMS`. Debug exports go to
+`artifacts/debug/<version>/`; an isolated `.qa` package uses `artifacts/qa/<version>/`.
+Release exports go to `artifacts/<version>/`. `-Papp.artifactsDir=/absolute/path`
+selects another export root without moving Gradle's intermediate files.
+
+`writeBuildInfo` records actual application/version/SDK values and variant task,
+APK and mapping paths. The controller consumes this JSON instead of parsing
+Kotlin DSL. The small public `app.*` inputs also let CI select an installed SDK
+before Gradle starts. Neither file contains signing credentials.
+
+### All variants or one
+
+Golos has `gigaam` and `parakeet` flavors. For example:
+
+```sh
+# All debug variants / one debug variant
+python3 tools/release_ci.py debug --variant all
+python3 tools/release_ci.py debug --variant parakeet
+# All release variants / one release variant
+python3 tools/release_ci.py release --variant all
+python3 tools/release_ci.py release --variant gigaam
+# Direct Gradle: keep the same init profiles as above
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportParakeetDebug
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:exportGigaamRelease
+```
+
+Only the selected model is prepared. Release APKs are universal (four ABIs);
+debug APKs remain ARM64. Controller `release` does not publish. Use `checks`
+for unit/debug lint/license checks; release builds also run release lint.
+Automatic push/PR CI selects `gigaam` to save time; manual CI can select `all`.
+
+`--variant all` is the default. A flavor or full Gradle variant name selects one
+variant; its debug/release counterpart is used for the corresponding checks.
+An unknown name fails rather than silently building everything. A subset bundle
+uses `artifacts/<version>-<selection>/` (and the same suffix under `debug/` or
+`qa/`), so it does not replace a complete bundle. The receipt names the selected
+set. Historical tags without `writeBuildInfo` keep their original controller
+contract and use `--variant all`.
+
+GitHub's manual CI and Release forms expose the same `variant` input. Release tag
+pushes select `all`; `publish=false` builds a verified bundle without publication.
+Application/device tests are separate commands; building APKs does not run device
+tests. Small-memory hosts can still use the documented controller to split
+compilation, lint, R8 and packaging into bounded Gradle processes.

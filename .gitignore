@@ -60,11 +60,9 @@ __pycache__/
 /app/src/parakeet/assets/models/*.download
 
 # Local plans, reports, artwork and unused upstream tooling
+/local/
 /art/
 /fastlane/
-/docs/bookmarks/
-/docs/refactoring/
-/docs/ui-motion/
 /third_party/transcribe.cpp/.cargo/
 /third_party/transcribe.cpp/.github/
 /third_party/transcribe.cpp/bindings/
@@ -91,10 +89,6 @@ __pycache__/
 /third_party/SPIRV-Headers/tests/
 /third_party/SPIRV-Headers/tools/
 /app/key/
-/BOOKMARKS_AND_MARKERS_PLAN.md
-/REFACTORING_PLAN.md
-/STORAGE_AND_TRANSCRIPTION_PLAN.md
-/SYNCHRONIZED_TRANSCRIPT_PLAN.md
 /third_party/transcribe.cpp/.git-blame-ignore-revs
 /third_party/transcribe.cpp/CMakePresets.json
 /third_party/transcribe.cpp/CONTRIBUTING.md

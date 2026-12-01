@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Build provenance, isolated signing inputs and verified GitHub release artifacts."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 import argparse
+import build_info as bi
 import ast
 import base64
 import hashlib
@@ -57,6 +61,9 @@ def source_tool(root, name):
 
 
 def identity(root=ROOT):
+    public = bi.bootstrap(root)
+    if public is not None:
+        return bi.apply_identity(public, '404reader' if PROJECT == 'reader404' else 'Golos', EXPECTED_CERT)
     build = (root / 'app/build.gradle.kts').read_text()
     version = re.search(r'versionName\s*=\s*"([^"]+)"', build)[1]
     code = int(re.search(r'versionCode\s*=\s*(\d+)', build)[1])
@@ -201,11 +208,11 @@ def verify_apk(apk, model=None, root=ROOT, sdk=None):
 
 
 def release_directory(root=ROOT):
-    return ARTIFACTS_ROOT / identity(root)['version']
+    return ARTIFACTS_ROOT / bi.bundle_name(identity(root)['version'])
 
 
 def save_reports(root=ROOT, scope='checks'):
-    destination = ARTIFACTS_ROOT / 'reports' / identity(root)['version'] / scope
+    destination = ARTIFACTS_ROOT / 'reports' / bi.bundle_name(identity(root)['version']) / scope
     for name in ('reports', 'test-results'):
         source = root / 'app/build' / name
         if source.is_dir():
@@ -214,6 +221,17 @@ def save_reports(root=ROOT, scope='checks'):
 
 
 def build_tools(root=ROOT):
+    result = historical_build_tools(root)
+    if bi.bootstrap(root) is not None:
+        data = bi.load(root)
+        sdk = data['sdk']
+        result['declared'].update(gradle=data['tools']['gradle'], agp=data['tools']['agp'],
+            kotlin=data['tools']['kotlin'], compile_sdk=sdk['compile'], min_sdk=sdk['min'],
+            target_sdk=sdk['target'], ndk=sdk['ndk'], cmake=sdk['cmake'], jvm_target=sdk['jvmTarget'])
+    return result
+
+
+def historical_build_tools(root=ROOT):
     """Record declared build inputs separately from the tools actually running CI."""
     build = (root / 'app/build.gradle.kts').read_text()
     wrapper = (root / 'gradle/wrapper/gradle-wrapper.properties').read_text()
@@ -251,9 +269,39 @@ def build_tools(root=ROOT):
     }
 
 
-def collect(model=None, root=ROOT):
+def model_flavors(root=ROOT):
+    return bool(re.search(r'create\s*\(\s*"gigaam"\s*\)', (root / 'app/build.gradle.kts').read_text()))
+
+
+def variant(root, model=None, build_type='release'):
+    """Describe AGP's ordinary task/output names for this selected source tree."""
+    if model_flavors(root):
+        if model not in profile(root)['models']:
+            raise ValueError('Select one of the declared model flavors')
+        name = model + build_type.capitalize()
+        directory = model + '/' + build_type
+    else:
+        # Historical tags used config flavors and a per-invocation model property.
+        name = ('releaseConfig' if build_type == 'release' else 'debugConfig') + build_type.capitalize()
+        directory = ('releaseConfig' if build_type == 'release' else 'debugConfig') + '/' + build_type
+    return {'name': name, 'task': name[0].upper() + name[1:],
+            'apk_directory': root / 'app/build/outputs/apk' / directory,
+            'mapping': root / 'app/build/outputs/mapping' / name / 'mapping.txt'}
+
+
+def artifact_stem(root, model=None):
+    version = identity(root)['version']
+    if model and model_flavors(root):
+        return 'golos-' + version + '-' + model + '-universal'
+    return 'golos-' + model + '-release-universal' if model else 'Golos-' + version
+
+
+def collect(model=None, root=ROOT, chosen=None):
     info = identity(root)
-    base = root / 'app/build/outputs/apk/releaseConfig/release'
+    if chosen:
+        model = chosen['flavors'].get('speechModel')
+    selected = {'apk_directory': root / chosen['apkDirectory'], 'mapping': root / chosen['mappingFile']} if chosen else variant(root, model)
+    base = selected['apk_directory']
     metadata = json.loads((base / 'output-metadata.json').read_text())
     if metadata['applicationId'] != info['package'] or len(metadata['elements']) != 1:
         raise ValueError('Unexpected APK outputs')
@@ -266,17 +314,17 @@ def collect(model=None, root=ROOT):
     signature = verify_apk(apk, model, root)
     output = release_directory(root)
     output.mkdir(parents=True, exist_ok=True)
-    stem = ('golos-' + model + '-release-universal') if model else ('Golos-' + info['version'])
+    stem = chosen['artifactStem'] if chosen else artifact_stem(root, model)
     destination = output / (stem + '.apk')
     if destination.exists():
         raise ValueError('Release artifact already exists: ' + destination.name)
     shutil.copy2(apk, destination)
     (output / (stem + '-signature.txt')).write_text(signature)
-    shutil.copy2(root / 'app/build/outputs/mapping/releaseConfigRelease/mapping.txt', output / (stem + '-mapping.txt'))
+    shutil.copy2(selected['mapping'], output / (stem + '-mapping.txt'))
     with zipfile.ZipFile(apk) as archive:
         abis = sorted({name.split('/')[1] for name in archive.namelist()
                        if name.startswith('lib/') and name.endswith('.so')})
-    receipt = dict(info, source_commit=git(root, 'rev-parse', 'HEAD'), controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'), model=model,
+    receipt = dict(info, source_commit=git(root, 'rev-parse', 'HEAD'), controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'), model=model, variant=chosen['name'] if chosen else None,
                    apk=destination.name, sha256=checksum(destination), abis=abis, signature_verified=True)
     (output / (stem + '-build.json')).write_text(json.dumps(receipt, indent=2) + '\n')
     print('Verified release:', destination.name)
@@ -284,7 +332,7 @@ def collect(model=None, root=ROOT):
 
 def private_source_path(name):
     path = Path(name)
-    return ((path.parts and path.parts[0] == 'artifacts') or any(part in {'.git', '.signing', 'signing', '.toolchains', '.agents', '.codex', '.claude', '.cursor', '.gemini', '.opencode', '.aws', '.cache', '.gradle', '.kotlin', '__pycache__'} for part in path.parts)
+    return ((path.parts and path.parts[0] in {'artifacts', 'local'}) or any(part in {'.git', '.signing', 'signing', '.toolchains', '.agents', '.codex', '.claude', '.cursor', '.gemini', '.opencode', '.aws', '.cache', '.gradle', '.kotlin', '__pycache__'} for part in path.parts)
             or path.name in {'AGENTS.md', 'CLAUDE.md', 'CODEX.md', 'GEMINI.md', 'SKILL.md', 'local.properties', 'release.properties', 'signing.properties', 'keystore.properties'}
             or path.suffix in {'.p12', '.pfx', '.jks', '.keystore'}
             or path.name == '.env' or (path.name.startswith('.env.') and path.name != '.env.example'))
@@ -293,8 +341,8 @@ def private_source_path(name):
 def finish(root=ROOT):
     output = release_directory(root)
     info = identity(root)
-    expected = (['golos-' + model + '-release-universal.apk' for model in profile(root)['models']]
-                if profile(root)['models'] else ['Golos-' + info['version'] + '.apk'])
+    expected = ([row['artifactStem'] + '.apk' for row in requested_release_variants(root)] if bi.bootstrap(root) else
+                ([artifact_stem(root, model) + '.apk' for model in profile(root)['models']] if profile(root)['models'] else ['Golos-' + info['version'] + '.apk']))
     if sorted(p.name for p in output.glob('*.apk')) != sorted(expected):
         raise ValueError('Release is missing required APKs')
     baseline = lint_baseline(root)
@@ -305,7 +353,11 @@ def finish(root=ROOT):
     if not profile(root)['models']:
         for report in sorted((root / 'app/build/reports').glob('lint-results-*.xml')):
             shutil.copy2(report, output / ('Golos-' + info['version'] + '-' + report.name))
-    package_sources(output, root)
+    dirty = bool(git(root, 'status', '--porcelain'))
+    if dirty:
+        bi.archive_working_sources(root, output / (info['project'] + '-' + info['version'] + '-sources.zip'), private_source_path)
+    else:
+        package_sources(output, root)
     for source in output.glob('*-sources.zip'):
         with zipfile.ZipFile(source) as archive:
             if any(private_source_path(name) for name in archive.namelist()):
@@ -317,9 +369,9 @@ def finish(root=ROOT):
     files = [{'name': p.name, 'bytes': p.stat().st_size, 'sha256': checksum(p)}
              for p in sorted(output.iterdir()) if p.is_file() and p not in internal_receipts
              and p.name not in {'build.json', 'SHA256SUMS'}]
-    (output / 'build.json').write_text(json.dumps(dict(info, schema=2, tag='v' + info['version'],
+    (output / 'build.json').write_text(json.dumps(dict(info, schema=2, source_kind='working-tree' if dirty else 'commit', tag='v' + info['version'],
         source_commit=git(root, 'rev-parse', 'HEAD'), controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'),
-        tools=build_tools(root), artifacts=rows, files=files), indent=2) + '\n')
+        tools=build_tools(root), artifacts=rows, files=files, variant_selection=bi.selection()), indent=2) + '\n')
     for receipt in internal_receipts:
         receipt.unlink()
     files = sorted(p for p in output.iterdir() if p.is_file() and p.name != 'SHA256SUMS')
@@ -353,6 +405,8 @@ def verify_published_release(tag, names, output, repo):
 
 
 def publish(tag, root=ROOT, allow_new=False):
+    if json.loads((release_directory(root) / 'build.json').read_text()).get('source_kind', 'commit') != 'commit':
+        raise ValueError('Working-tree bundles cannot be published as tagged releases')
     info = validate_tag(tag, root, allow_new=allow_new)
     output = release_directory(root)
     receipt = json.loads((output / 'build.json').read_text())
@@ -390,6 +444,8 @@ def publish(tag, root=ROOT, allow_new=False):
         raise ValueError('Remote tag changed after build')
     marker = '<!-- ci-release-source:' + info['source_commit'] + ' -->'
     body = release_notes(info['version']) + '\n\n' + marker
+    if receipt.get('variant_selection', 'all') != 'all':
+        body += '\n\nBuilt variant / Собранный вариант: `' + receipt['variant_selection'] + '`.'
     existing = subprocess.run(['gh', 'release', 'view', tag, '--json', 'isDraft,body'], capture_output=True, text=True)
     if existing.returncode == 0:
         release = json.loads(existing.stdout)
@@ -428,8 +484,9 @@ def write_summary(phase, root=ROOT, env=None):
         if re.fullmatch(r'[0-9a-f]{40}', sha or '') and re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
             return '[' + sha + '](' + server + '/' + repo + '/commit/' + sha + ')'
         return 'not selected'
-    report = release_directory(root) / 'build.json'
-    receipt = json.loads(report.read_text()) if report.is_file() else {}
+    version = env.get('RELEASE_VERSION', '')
+    report = ARTIFACTS_ROOT / bi.bundle_name(version, env.get('ANDROID_BUILD_VARIANT', 'all')) / 'build.json' if re.fullmatch(r'\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?', version) else None
+    receipt = json.loads(report.read_text()) if report is not None and report.is_file() else {}
     lines = ['## ' + ('CI' if phase == 'ci' else 'Release ' + phase), '',
              '- Repository: `' + repo + '`',
              '- Tag: `' + env.get('RELEASE_TAG', '') + '`',
@@ -439,6 +496,10 @@ def write_summary(phase, root=ROOT, env=None):
              '- Controller: ' + commit_link(env.get('RELEASE_CONTROLLER_COMMIT', receipt.get('controller_commit', ''))),
              '- Trigger: `' + env.get('GITHUB_EVENT_NAME', '') + '`; attempt `' + env.get('GITHUB_RUN_ATTEMPT', '') + '`',
              '- Job outcome before summary: `' + env.get('SUMMARY_JOB', 'unknown') + '`', '']
+    if phase != 'ci':
+        requested = env.get('RELEASE_PUBLISH', '')
+        lines += ['- Publication requested: `' + (requested if requested in {'true', 'false'} else 'not specified') + '`', '']
+    lines += ['- Variant selection: `' + bi.selection(env.get('ANDROID_BUILD_VARIANT', 'all')) + '`', '']
     statuses = [('Source selection', 'SUMMARY_SOURCE'), ('Signing configuration', 'SUMMARY_PREFLIGHT'),
                 ('Unit tests / lint / licenses', 'SUMMARY_CHECKS'),
                 ('Signing key verification', 'SUMMARY_SIGNING'), ('Build / APK verification', 'SUMMARY_BUILD'),
@@ -462,7 +523,7 @@ def write_summary(phase, root=ROOT, env=None):
     elif phase != 'ci':
         lines += ['', 'Publication has not been confirmed by this job.']
     if phase == 'ci':
-        lines += ['', '- Debug variant: `debugConfigDebug / gigaam / arm64-v8a`.',
+        lines += ['', '- Debug variants follow the explicit selection; ABI checks use the project profile.',
                   'No release key is available to this workflow. Release assembly and publication use the separate Release workflow.']
     lines += ['', 'Device tests are not part of this workflow. APK inspection does not prove GPU operation or runtime on every ABI.', '']
     with open(env['GITHUB_STEP_SUMMARY'], 'a') as destination:
@@ -471,6 +532,12 @@ def write_summary(phase, root=ROOT, env=None):
 
 def profile(root=ROOT):
     """Read the build contract from the selected snapshot, never from its label."""
+    public = bi.bootstrap(root)
+    if public is not None:
+        models = []
+        if (root / 'app/build/reports/build-info.json').is_file():
+            models = sorted({v['flavors']['speechModel'] for v in bi.load(root)['variants'] if 'speechModel' in v['flavors']})
+        return dict(sdk=public['compileSdk'] + '.' + public['compileSdkMinor'], models=models, native=public['native'])
     build = (root / ('app/build.gradle' if PROJECT == 'reader404' else 'app/build.gradle.kts')).read_text()
     if PROJECT == 'reader404':
         api = re.search(r'compileSdk\s+(\d+)', build)
@@ -483,7 +550,7 @@ def profile(root=ROOT):
     if api is None:
         raise ValueError('Cannot determine compile SDK from source')
     sdk = api[1] + ('.' + minor[1] if minor and minor[1] != '0' else '')
-    models = ['gigaam', 'parakeet'] if PROJECT == 'golos' and 'val selectedSpeechModel' in build else []
+    models = ['gigaam', 'parakeet'] if PROJECT == 'golos' and ('val selectedSpeechModel' in build or model_flavors(root)) else []
     return {'sdk': sdk, 'models': models}
 
 
@@ -536,7 +603,7 @@ def prepare_source(tag, root=ROOT, controller=CONTROL_ROOT, allow_new=False):
     if entry is not None and actual['code'] != entry['code']:
         raise ValueError('Source versionCode differs from release catalog')
     details = profile(root)
-    result = dict(actual, controller_commit=info['controller_commit'], sdk=details['sdk'])
+    result = dict(actual, controller_commit=info['controller_commit'], sdk=details['sdk'], bundle_name=bi.bundle_name(actual['version']))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
             for key, value in result.items():
@@ -557,10 +624,20 @@ def lint_baseline(root):
         raise ValueError('Lint baseline differs from the selected source')
     return path
 
+def source_cache(root):
+    """Keep generated controller data outside immutable historical checkouts."""
+    key = hashlib.sha256(str(Path(root).resolve()).encode()).hexdigest()[:16]
+    return CONTROL_ROOT / '.cache/build/sources' / key
+
+
 def gradle(root, tasks, signed=False, model=None, extra=()):
+    if bi.bootstrap(root) is None and bi.selection() != 'all':
+        raise ValueError('Historical tags use --variant all; individual selection requires writeBuildInfo')
     env = dict(os.environ)
     env['CI_SIGNED_BUILD'] = 'true' if signed else 'false'
-    temporary = root / '.cache/tmp'
+    cache = source_cache(root)
+    temporary = cache / 'tmp'
+    test_temporary = CONTROL_ROOT / '.cache/tests' / cache.name / 'robolectric-tmp'
     temporary.mkdir(parents=True, exist_ok=True)
     env['TMPDIR'] = str(temporary)
     env.setdefault('CMAKE_BUILD_PARALLEL_LEVEL', '1')
@@ -571,6 +648,7 @@ def gradle(root, tasks, signed=False, model=None, extra=()):
     lint_baseline(root)
     args = [root / 'gradlew', '--no-daemon', '--max-workers=1',
             '-Dorg.gradle.jvmargs=-Xmx1280m -XX:NewRatio=4 -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Djava.io.tmpdir=' + str(temporary),
+            '-Dgolos.test.tmpdir=' + str(test_temporary),
             '-Pkotlin.compiler.execution.strategy=in-process',
             '--init-script', CONTROL_ROOT / REPOSITORIES_PATH,
             '--init-script', CONTROL_ROOT / LINT_PATH,
@@ -579,53 +657,111 @@ def gradle(root, tasks, signed=False, model=None, extra=()):
         args.append('--offline')
     if env.get('GOLOS_GRADLE_INIT_SCRIPT'):
         args.extend(['--init-script', env['GOLOS_GRADLE_INIT_SCRIPT']])
-    if model:
+    if model and not model_flavors(root):
         args.append('-PspeechModel=' + model)
     args.extend(extra)
     run([*args, *tasks], cwd=root, env=env)
 
 
+def refresh_build_info(root):
+    if bi.bootstrap(root) is None:
+        if bi.selection() != 'all':
+            raise ValueError('Single-variant controller builds require the writeBuildInfo source contract; historical tags use all')
+        return None
+    gradle(root, [':app:writeBuildInfo'])
+    return bi.load(root)
+
+
+def requested_release_variants(root):
+    return bi.variants(bi.load(root), 'release')
+
+
+def build_from_info(root, mode):
+    info = refresh_build_info(root)
+    for chosen in bi.variants(info, mode):
+        if mode == 'release':
+            if chosen['compileTasks']:
+                gradle(root, chosen['compileTasks'], signed=True)
+            gradle(root, [chosen['lintTask']], signed=True)
+            if chosen['minifyTask']:
+                gradle(root, [chosen['minifyTask']], signed=True)
+        gradle(root, [chosen['assembleTask']], signed=mode == 'release')
+        if mode == 'release':
+            collect(root=root, chosen=chosen)
+            save_reports(root, chosen['flavors'].get('speechModel', chosen['name']))
+        else:
+            directory = root / chosen['apkDirectory']
+            metadata = json.loads((directory / 'output-metadata.json').read_text())
+            if metadata['applicationId'] != chosen['applicationId'] or len(metadata['elements']) != 1:
+                raise ValueError('Debug identity differs from Gradle metadata')
+            item = metadata['elements'][0]
+            if (item['versionName'], item['versionCode']) != (chosen['versionName'], chosen['versionCode']):
+                raise ValueError('Debug APK version differs from Gradle metadata')
+            apk = (directory / item['outputFile']).resolve()
+            if not apk.is_relative_to(directory.resolve()):
+                raise ValueError('Debug APK path escapes build output')
+            destination = (artifacts_root(root) if PROJECT == 'reader404' else ARTIFACTS_ROOT) / ('qa' if chosen['applicationId'].endswith('.qa') else 'debug') / bi.bundle_name(info['versionName'])
+            destination.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(apk, destination / (chosen['artifactStem'] + '.apk'))
+            print('Ready debug APK:', destination / (chosen['artifactStem'] + '.apk'))
+
+
 def checks(root=ROOT):
     # Test the controller independently of the selected app's age.
+    refresh_build_info(root)
     run(['python3', '-m', 'unittest', 'discover', '-s', CONTROL_ROOT / TEST_PATH,
-         '-p', 'test_release_ci.py'], cwd=CONTROL_ROOT)
+         ], cwd=CONTROL_ROOT)
     if PROJECT == 'reader404':
         gradle(root, [':app:testDebugUnitTest'])
         gradle(root, [':app:lintDebug'])
     else:
         bounded = CONTROL_ROOT / 'gradle/bounded-tests.gradle'
         extra = ['--init-script', bounded] if bounded.is_file() else []
-        gradle(root, [':app:testDebugConfigDebugUnitTest'], model='gigaam' if profile(root)['models'] else None, extra=extra)
-        gradle(root, [':app:lintDebugConfigDebug'], model='gigaam' if profile(root)['models'] else None)
+        if bi.bootstrap(root) is not None:
+            for row in bi.variants(bi.load(root), 'debug'):
+                if row['unitTestTask']:
+                    gradle(root, [row['unitTestTask']], extra=extra)
+                gradle(root, [row['lintTask']])
+        else:
+            model = 'gigaam' if profile(root)['models'] else None
+            debug_task = variant(root, model, 'debug')['task']
+            gradle(root, [':app:test' + debug_task + 'UnitTest'], model=model, extra=extra)
+            gradle(root, [':app:lint' + debug_task], model=model)
         verifier = source_tool(root, 'verify-licenses.py')
         if verifier.is_file():
             run(['python3', verifier], cwd=root)
             inventory = root / 'gradle/license-inventory.gradle'
             if inventory.is_file():
-                resolved = root / '.cache/licenses/inventory.json'
+                resolved = source_cache(root) / 'licenses/inventory.json'
                 gradle(root, ['golosLicenseInventory'], extra=['--init-script', inventory, '-Dgolos.inventory.output=' + str(resolved)])
                 run(['python3', verifier, '--resolved', resolved], cwd=root)
 
 
 def build(root=ROOT):
+    if bi.bootstrap(root) is not None:
+        return build_from_info(root, 'release')
     if PROJECT == 'reader404':
         gradle(root, [':app:lintRelease'], signed=True)
         gradle(root, [':app:assembleRelease'], signed=True)
         collect(root=root)
     else:
         for model in profile(root)['models'] or [None]:
-            gradle(root, [':app:compileReleaseConfigReleaseKotlin', ':app:compileReleaseConfigReleaseJavaWithJavac'], signed=True, model=model)
-            gradle(root, [':app:lintReleaseConfigRelease'], signed=True, model=model)
-            gradle(root, [':app:minifyReleaseConfigReleaseWithR8'], signed=True, model=model)
-            gradle(root, [':app:assembleReleaseConfigRelease'], signed=True, model=model)
+            task = variant(root, model)['task']
+            gradle(root, [':app:compile' + task + 'Kotlin', ':app:compile' + task + 'JavaWithJavac'], signed=True, model=model)
+            gradle(root, [':app:lint' + task], signed=True, model=model)
+            gradle(root, [':app:minify' + task + 'WithR8'], signed=True, model=model)
+            gradle(root, [':app:assemble' + task], signed=True, model=model)
             collect(model, root=root)
             save_reports(root, model or 'release')
 
 
 def debug(root=ROOT, model='gigaam'):
+    if bi.bootstrap(root) is not None:
+        return build_from_info(root, 'debug')
     selected = model if profile(root)['models'] else None
-    gradle(root, [':app:assembleDebugConfigDebug'], model=selected)
-    base = root / 'app/build/outputs/apk/debugConfig/debug'
+    debug_variant = variant(root, selected, 'debug')
+    gradle(root, [':app:assemble' + debug_variant['task']], model=selected)
+    base = debug_variant['apk_directory']
     metadata = json.loads((base / 'output-metadata.json').read_text())
     info = identity(root)
     if metadata['applicationId'] != info['package'] + '.debug' or len(metadata['elements']) != 1:
@@ -641,7 +777,7 @@ def debug(root=ROOT, model='gigaam'):
             abis = {name.split('/')[1] for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')}
             if abis != {'arm64-v8a'}:
                 raise ValueError('Debug APK must contain ARM64 only')
-    destination = ARTIFACTS_ROOT / (info['version'] + '-debug')
+    destination = ARTIFACTS_ROOT / 'debug' / info['version']
     destination.mkdir(parents=True, exist_ok=True)
     output = destination / ('golos-' + (selected + '-' if selected else '') + 'debug-' + ('arm64' if selected else 'universal') + '.apk')
     shutil.copy2(apk, output)
@@ -653,8 +789,8 @@ def describe(root=ROOT):
     result = dict(identity(root), **profile(root), source_commit=git(root, 'rev-parse', 'HEAD'),
                   controller_commit=git(CONTROL_ROOT, 'rev-parse', 'HEAD'),
                   artifacts_directory=str(release_directory(root)),
-                  debug_directory=str(ARTIFACTS_ROOT / (identity(root)['version'] + '-debug')),
-                  reports_directory=str(ARTIFACTS_ROOT / 'reports' / identity(root)['version']))
+                  debug_directory=str(ARTIFACTS_ROOT / 'debug' / bi.bundle_name(identity(root)['version'])),
+                  reports_directory=str(ARTIFACTS_ROOT / 'reports' / bi.bundle_name(identity(root)['version'])))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
             for name, value in result.items():
@@ -702,12 +838,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['prepare', 'checkout', 'checks', 'build', 'release', 'debug', 'describe', 'validate', 'preflight', 'prepare-signing', 'cleanup', 'collect', 'finish', 'publish', 'summary'])
     parser.add_argument('--phase', choices=['build', 'publish', 'ci'], default='build')
+    parser.add_argument('--variant', default=os.environ.get('ANDROID_BUILD_VARIANT', 'all'), help='all, a flavor, or a full Gradle variant name')
     parser.add_argument('--tag')
     parser.add_argument('--commit')
-    parser.add_argument('--model', choices=['gigaam', 'parakeet'])
     parser.add_argument('--directory')
     parser.add_argument('--allow-new-tag', action='store_true')
     args = parser.parse_args()
+    os.environ['ANDROID_BUILD_VARIANT'] = bi.selection(args.variant)
     if args.command == 'prepare':
         prepare_source(args.tag, allow_new=args.allow_new_tag)
     elif args.command == 'checkout':
@@ -725,7 +862,7 @@ def main():
         build()
         finish()
     elif args.command == 'debug':
-        debug(model=args.model or 'gigaam')
+        debug()
     elif args.command == 'describe':
         describe()
     elif args.command == 'validate':
@@ -748,7 +885,12 @@ def main():
         if args.directory:
             cleanup(args.directory)
     elif args.command == 'collect':
-        collect(args.model)
+        if bi.bootstrap(ROOT):
+            refresh_build_info(ROOT)
+            for row in requested_release_variants(ROOT):
+                collect(root=ROOT, chosen=row)
+        else:
+            collect(None if bi.selection() == 'all' else bi.selection())
     elif args.command == 'finish':
         finish()
     elif args.command == 'publish':
