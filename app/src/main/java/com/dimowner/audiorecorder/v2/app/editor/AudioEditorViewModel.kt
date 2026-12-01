@@ -126,7 +126,7 @@ class AudioEditorViewModel @Inject constructor(
                 // for that new version rather than applying the old cut a second time.
                 val previousHash = saved.get<String>("sourceHash")
                 val unverifiedPlan = previousHash == null && saved.contains("draftSegments")
-                if (!firstOpen && (record.path != path ||
+                if (!firstOpen && (
                         saved.get<Long>("sourceDuration")?.let { it != record.duration } == true ||
                         unverifiedPlan || previousHash?.let { it != sourceHash } == true ||
                         saved.get<Long>("sourceAdded")?.let { it != record.added } == true)) {

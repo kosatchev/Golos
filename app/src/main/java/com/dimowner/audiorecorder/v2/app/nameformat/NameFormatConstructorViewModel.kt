@@ -22,6 +22,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.model.NameFormat
 import com.dimowner.audiorecorder.v2.data.model.NameFormatToken
@@ -54,12 +55,16 @@ private const val PREVIEW_EXTENSION = ".m4a"
 @HiltViewModel
 internal class NameFormatConstructorViewModel @Inject constructor(
     private val prefs: PrefsV2,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state: MutableState<NameFormatConstructorState> =
         mutableStateOf(NameFormatConstructorState())
 
     val state: State<NameFormatConstructorState> = _state
+    private var initialized = false
+
+    init { saved.get<ArrayList<NameFormatToken>>(DRAFT_KEY)?.let(::updateTokens) }
 
     fun onAction(action: NameFormatConstructorAction) {
         when (action) {
@@ -78,6 +83,7 @@ internal class NameFormatConstructorViewModel @Inject constructor(
      * rather than starting from an empty screen.
      */
     private fun initScreen() {
+        if (initialized) return
         val format = prefs.settingNamingFormat
         updateTokens(format.presetTokens() ?: prefs.customNameFormat)
     }
@@ -119,6 +125,8 @@ internal class NameFormatConstructorViewModel @Inject constructor(
     }
 
     private fun updateTokens(tokens: List<NameFormatToken>) {
+        initialized = true
+        saved[DRAFT_KEY] = ArrayList(tokens)
         _state.value = NameFormatConstructorState(
             tokens = tokens,
             preview = tokens.toPreview(),
@@ -145,11 +153,12 @@ internal class NameFormatConstructorViewModel @Inject constructor(
         if (tokens.isEmpty()) return
         val preset = tokens.matchingPreset()
         if (preset != null) {
-            prefs.customNameFormat = emptyList()
             prefs.settingNamingFormat = preset
         } else {
             prefs.customNameFormat = tokens
             prefs.settingNamingFormat = NameFormat.Custom
         }
     }
+
+    private companion object { const val DRAFT_KEY = "nameFormat.draft" }
 }

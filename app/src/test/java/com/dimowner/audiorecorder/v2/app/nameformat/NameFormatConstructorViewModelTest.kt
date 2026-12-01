@@ -16,6 +16,7 @@
 package com.dimowner.audiorecorder.v2.app.nameformat
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.lifecycle.SavedStateHandle
 import com.dimowner.audiorecorder.util.TestARApplication
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.model.NameFormatToken
@@ -44,7 +45,7 @@ class NameFormatConstructorViewModelTest {
     }
 
     private fun viewModelWithTokens(vararg types: NameFormatTokenType): NameFormatConstructorViewModel {
-        val viewModel = NameFormatConstructorViewModel(prefs)
+        val viewModel = NameFormatConstructorViewModel(prefs, SavedStateHandle())
         types.forEach {
             viewModel.onAction(NameFormatConstructorAction.AddToken(NameFormatToken(it)))
         }
@@ -54,7 +55,7 @@ class NameFormatConstructorViewModelTest {
     private fun NameFormatConstructorViewModel.tokenTypes() = state.value.tokens.map { it.type }
 
     @Test fun oversizedUtf8TextIsRejectedBeforeItBecomesTheActiveFormat() {
-        val viewModel = NameFormatConstructorViewModel(prefs)
+        val viewModel = NameFormatConstructorViewModel(prefs, SavedStateHandle())
         val token = NameFormatToken(NameFormatTokenType.Text, "界".repeat(30))
         repeat(3) { viewModel.onAction(NameFormatConstructorAction.AddToken(token)) }
         assertEquals(2, viewModel.state.value.tokens.size)
@@ -64,7 +65,7 @@ class NameFormatConstructorViewModelTest {
     @Test fun anOlderOversizedFormatHasABoundedPreviewMatchingTheGeneratedName() {
         every { prefs.settingNamingFormat } returns NameFormat.Custom
         every { prefs.customNameFormat } returns List(3) { NameFormatToken(NameFormatTokenType.Text, "界".repeat(30)) }
-        val viewModel = NameFormatConstructorViewModel(prefs)
+        val viewModel = NameFormatConstructorViewModel(prefs, SavedStateHandle())
         viewModel.onAction(NameFormatConstructorAction.InitScreen)
         val name = prefs.settingNamingFormat.getNewRecordName(prefs)
         assertEquals(name + ".m4a", viewModel.state.value.preview)

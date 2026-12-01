@@ -23,10 +23,16 @@ internal interface ExportTarget {
 
 internal fun copyRecordingPair(audio: File, text: File, targets: List<ExportTarget>, listener: OnCopyListener?) {
     require(targets.size == 2)
+    copyRecordingFiles(listOf(audio, text), targets, listener)
+}
+
+/** Close every stream before publishing or removing an owned destination. */
+internal fun copyRecordingFiles(sources: List<File>, targets: List<ExportTarget>, listener: OnCopyListener?) {
+    require(sources.isNotEmpty() && sources.size == targets.size)
     var copied = 0L
-    val total = (audio.length() + text.length()).coerceAtLeast(1)
+    val total = sources.sumOf { it.length() }.coerceAtLeast(1)
     try {
-        listOf(audio, text).zip(targets).forEach { (source, target) ->
+        sources.zip(targets).forEach { (source, target) ->
             source.inputStream().buffered().use { input -> target.output().use { output ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {

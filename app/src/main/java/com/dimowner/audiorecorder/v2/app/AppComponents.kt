@@ -765,17 +765,16 @@ fun EditDescriptionDialog(
     onDismissClick: () -> Unit,
     initialWriteToFile: Boolean,
     isWriteToFileSupported: Boolean,
+    isSaving: Boolean = false,
 ) {
-    val currentValue = remember { mutableStateOf(initialDescription) }
-    val writeToFile = remember { mutableStateOf(initialWriteToFile) }
+    val draft = androidx.compose.runtime.saveable.rememberSaveable(saver = DescriptionDraft.Saver) { DescriptionDraft(initialDescription) }
+    val writeToFile = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialWriteToFile) }
     // 3GP and similar containers can't store a comment tag, so file-write is forced off.
     val effectiveWriteToFile = isWriteToFileSupported && writeToFile.value
     // If the description arrives after first composition (async state update),
     // populate the field as long as the user hasn't started typing yet.
     LaunchedEffect(initialDescription) {
-        if (currentValue.value != initialDescription) {
-            currentValue.value = initialDescription
-        }
+        draft.acceptInitial(initialDescription)
     }
     AlertDialog(
         title = {
@@ -794,10 +793,9 @@ fun EditDescriptionDialog(
             Column {
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
-                    value = currentValue.value,
-                    onValueChange = {
-                        if (it.length <= RECORD_DESCRIPTION_MAX_LENGTH) currentValue.value = it
-                    },
+                    value = draft.text,
+                    onValueChange = draft::edit,
+                    enabled = !isSaving,
                     placeholder = {
                         Text(text = stringResource(id = R.string.rec_description_hint))
                     },
@@ -805,7 +803,7 @@ fun EditDescriptionDialog(
                     maxLines = 9,
                     supportingText = {
                         Text(
-                            text = "${currentValue.value.length}/$RECORD_DESCRIPTION_MAX_LENGTH",
+                            text = "${draft.text.length}/$RECORD_DESCRIPTION_MAX_LENGTH",
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         )
@@ -815,7 +813,7 @@ fun EditDescriptionDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(
-                            if (isWriteToFileSupported) {
+                            if (isWriteToFileSupported && !isSaving) {
                                 Modifier.clickable { writeToFile.value = !writeToFile.value }
                             } else {
                                 Modifier
@@ -826,7 +824,7 @@ fun EditDescriptionDialog(
                     Checkbox(
                         checked = effectiveWriteToFile,
                         onCheckedChange = { writeToFile.value = it },
-                        enabled = isWriteToFileSupported,
+                        enabled = isWriteToFileSupported && !isSaving,
                     )
                     Text(
                         modifier = Modifier.align(Alignment.CenterVertically),
@@ -844,7 +842,8 @@ fun EditDescriptionDialog(
         onDismissRequest = { onDismissClick() },
         confirmButton = {
             TextButton(
-                onClick = { onAcceptClick(currentValue.value, effectiveWriteToFile) }
+                onClick = { onAcceptClick(draft.text, effectiveWriteToFile) },
+                enabled = !isSaving,
             ) {
                 Text(stringResource(id = R.string.btn_save))
             }

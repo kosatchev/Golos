@@ -63,6 +63,52 @@ class EditorSourceRecoveryTest {
             mockk(relaxed = true), library, operations).also { store.put("editor", it) }
     private fun restored(saved: SavedStateHandle) = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
 
+    @Test fun renamingOutsideTheEditorKeepsVerifiedDraftCursorUndoAndRedo() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("path" to audio.path, "recordId" to id))
+        val original = editor(saved); advanceUntilIdle()
+        original.amplify(-6f)
+        original.stageSplit(500, listOf("first.wav", "second.wav"))
+        original.undo(); original.seek(400)
+        val draft = original.state.draft
+        val source = original.state.source
+        val persisted = restored(saved)
+        assertTrue(library.renameRecord(id, "interview"))
+        val reopened = editor(persisted); advanceUntilIdle()
+        assertEquals(draft, reopened.state.draft)
+        assertEquals(source, reopened.state.source)
+        assertEquals(400L, reopened.state.position)
+        assertTrue(reopened.state.canUndo); assertTrue(reopened.state.canRedo)
+        reopened.redo()
+        assertEquals(500L, reopened.state.draft!!.splitPosition)
+        assertEquals(listOf("first.wav", "second.wav"), reopened.state.draft!!.splitNames)
+    }
+    @Test fun movingUnchangedAudioBetweenDirectoriesKeepsTheVerifiedPlan() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("path" to audio.path, "recordId" to id))
+        val original = editor(saved); advanceUntilIdle()
+        original.amplify(-6f); original.seek(400)
+        val draft = original.state.draft
+        val moved = File(temporary.newFolder("moved"), audio.name)
+        assertTrue(audio.renameTo(moved))
+        database.recordDao().updateLocation(id, moved.path)
+        val reopened = editor(restored(saved)); advanceUntilIdle()
+        assertEquals(draft, reopened.state.draft)
+        assertEquals(moved.path, reopened.state.record!!.path)
+        assertEquals(400L, reopened.state.position)
+        assertTrue(reopened.state.canUndo)
+    }
+    @Test fun relocationDoesNotMakeAChangedSourceSafeToReplay() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("path" to audio.path, "recordId" to id))
+        val original = editor(saved); advanceUntilIdle()
+        original.amplify(-6f)
+        val moved = File(temporary.newFolder("changed"), audio.name)
+        assertTrue(audio.renameTo(moved))
+        RandomAccessFile(moved, "rw").use { it.seek(60); it.writeByte(123) }
+        database.recordDao().updateLocation(id, moved.path)
+        val reopened = editor(restored(saved)); advanceUntilIdle()
+        assertFalse(reopened.state.draft!!.canSave)
+        assertFalse(reopened.state.canUndo)
+    }
+
     @Test fun aCommittedGainCannotBeReappliedFromARestoredDraftWithTheSamePathAndDuration() = runTest(dispatcher) {
         val saved = SavedStateHandle(mapOf("path" to audio.path, "recordId" to id))
         val original = editor(saved)

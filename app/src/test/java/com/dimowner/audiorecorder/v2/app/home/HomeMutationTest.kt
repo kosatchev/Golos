@@ -61,7 +61,7 @@ class HomeMutationTest {
         callback.captured.onPausePlay()
         val confirmation = CompletableDeferred<Boolean>()
         coEvery { records.moveRecordToRecycle(1) } coAnswers { confirmation.await() }
-        vm.deleteActiveRecord()
+        vm.deleteRecord(1)
         verify(exactly = 0) { engine.stop() }
         confirmation.complete(true); runCurrent()
         verify(exactly = 1) { engine.stop() }
@@ -74,7 +74,7 @@ class HomeMutationTest {
         every { engine.isPlaying() } returns false
         every { engine.isPaused() } returns false
         coEvery { records.moveRecordToRecycle(1) } returns true
-        vm.deleteActiveRecord(); runCurrent()
+        vm.deleteRecord(1); runCurrent()
         verify(exactly = 1) { engine.stop() }
         assertEquals(-1L, active)
     }
@@ -83,7 +83,7 @@ class HomeMutationTest {
         every { engine.isPlaying() } returns true
         callback.captured.onStartPlay()
         coEvery { records.moveRecordToRecycle(1) } returns false
-        vm.deleteActiveRecord(); runCurrent()
+        vm.deleteRecord(1); runCurrent()
         verify(exactly = 0) { engine.stop() }
         assertEquals(1L, active)
         assertTrue(vm.state.value.showPause)
@@ -93,7 +93,7 @@ class HomeMutationTest {
     @Test fun switchingRecordsWhileDeletionWaitsPreservesTheNewPlayerAndPosition() = runTest(dispatcher) {
         val confirmation = CompletableDeferred<Boolean>()
         coEvery { records.moveRecordToRecycle(1) } coAnswers { confirmation.await() }
-        vm.deleteActiveRecord()
+        vm.deleteRecord(1)
         active = 2
         player.play(row(2).path)
         vm.onStart(); runCurrent()
@@ -107,7 +107,7 @@ class HomeMutationTest {
 
     @Test fun cancellationReturningFromIoStillStopsTheConfirmedDeletedRecord() = runTest(dispatcher) {
         coEvery { records.moveRecordToRecycle(1) } coAnswers { vm.viewModelScope.cancel(); true }
-        vm.deleteActiveRecord(); runCurrent()
+        vm.deleteRecord(1); runCurrent()
         verify(exactly = 1) { engine.stop() }
         assertEquals(-1L, active)
         assertFalse(vm.state.value.isShowLoadingProgress)
@@ -115,9 +115,63 @@ class HomeMutationTest {
 
     @Test fun cancellationWithoutConfirmationPreservesThePlayer() = runTest(dispatcher) {
         coEvery { records.moveRecordToRecycle(1) } throws CancellationException("Cancelled")
-        vm.deleteActiveRecord(); runCurrent()
+        vm.deleteRecord(1); runCurrent()
         verify(exactly = 0) { engine.stop() }
         assertEquals(1L, active)
         assertFalse(vm.state.value.isShowLoadingProgress)
     }
+
+    @Test fun aConfirmationKeepsItsCapturedTargetAfterAnImportSelectsAnotherRecord() = runTest(dispatcher) {
+        val target = HomeRecordDialog(vm.state.value.recordId, vm.state.value.recordName, HomeRecordOperation.DELETE)
+        active = 2; player.play(row(2).path)
+        vm.onStart(); runCurrent()
+        coEvery { records.moveRecordToRecycle(1) } returns true
+        clearMocks(engine, answers = false, recordedCalls = true)
+        vm.onAction(HomeScreenAction.DeleteRecord(target.recordId)); runCurrent()
+        coVerify(exactly = 1) { records.moveRecordToRecycle(1) }
+        coVerify(exactly = 0) { records.moveRecordToRecycle(2) }
+        assertEquals(2L, active)
+        assertEquals(2L, vm.state.value.recordId)
+        verify(exactly = 0) { engine.stop() }
+    }
+
+    @Test fun renameUsesTheConfirmedIdAfterTheVisibleSelectionChanges() = runTest(dispatcher) {
+        val target = HomeRecordDialog(1, "test1", HomeRecordOperation.RENAME)
+        active = 2; vm.onStart(); runCurrent()
+        coEvery { records.renameRecord(match { it.id == 1L }, "new name") } returns true
+        vm.onAction(HomeScreenAction.RenameRecord(target.recordId, "new name")); runCurrent()
+        coVerify(exactly = 1) { records.renameRecord(match { it.id == 1L }, "new name") }
+        coVerify(exactly = 0) { records.renameRecord(match { it.id == 2L }, any()) }
+        assertEquals(2L, vm.state.value.recordId)
+        assertEquals("test2", vm.state.value.recordName)
+        assertFalse(vm.state.value.isShowLoadingProgress)
+    }
+
+    @Test fun aMissingRenameTargetDoesNotLeaveLoadingStuck() = runTest(dispatcher) {
+        coEvery { records.getRecord(1) } returns null
+        vm.renameRecord(1, "new name"); runCurrent()
+        assertFalse(vm.state.value.isShowLoadingProgress)
+        coVerify(exactly = 0) { records.renameRecord(any(), any()) }
+    }
+
+    @Test @Suppress("DEPRECATION") fun theDialogTargetSurvivesAndroidParcelRestoration() {
+        val target = HomeRecordDialog(1, "old visible name", HomeRecordOperation.RENAME)
+        val parcel = android.os.Parcel.obtain()
+        try {
+            parcel.writeParcelable(target, 0); parcel.setDataPosition(0)
+            assertEquals(target, parcel.readParcelable<HomeRecordDialog>(HomeRecordDialog::class.java.classLoader))
+        } finally { parcel.recycle() }
+    }
+
+    @Test fun exportUsesTheDialogIdEvenAfterSelectionChanges() = runTest(dispatcher) {
+        mockkObject(com.dimowner.audiorecorder.v2.app.ExportPermissionActivity.Companion)
+        every { com.dimowner.audiorecorder.v2.app.ExportPermissionActivity.requiresPermission(any()) } returns false
+        mockkStatic(androidx.core.content.ContextCompat::class)
+        val started = slot<android.content.Intent>()
+        every { androidx.core.content.ContextCompat.startForegroundService(any(), capture(started)) } just Runs
+        active = 2; vm.onStart(); runCurrent()
+        vm.onAction(HomeScreenAction.SaveRecordAs(1)); runCurrent()
+        assertArrayEquals(longArrayOf(1), started.captured.getLongArrayExtra(com.dimowner.audiorecorder.v2.audio.AudioExportService.IDS))
+    }
+
 }

@@ -27,6 +27,21 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
     private val dao get() = database.transcriptDao()
     private val storage = SafStorage(context)
 
+    private fun size(path: String, knownSize: Long): Long = if (knownSize >= 0) knownSize
+        else if (isDocumentPath(path)) storage.stat(path).size else File(path).length()
+
+    private fun readDocumentFile(path: String, knownSize: Long = -1): TimedTranscript {
+        val length = size(path, knownSize)
+        TranscriptInput.checkSize(length)
+        return TranscriptInput.reader(storage.input(path), length).use { TimedTranscript.decode(it) }
+    }
+
+    private fun readPlainText(path: String, knownSize: Long = -1): String {
+        val length = size(path, knownSize)
+        TranscriptInput.checkSize(length)
+        return TranscriptInput.text(storage.input(path), length)
+    }
+
     fun read(id: Long, audioHash: String? = null): String {
         val transcript = requireNotNull(dao.get(id))
         // A pending clear may still reference the old TXT until its empty document is published.
@@ -34,11 +49,10 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         val path = if (transcript.fileError.isNotEmpty()) transcript.previousSidecarPath else transcript.sidecarPath
         var document: TimedTranscript? = null
         val fromFile = if (path.isEmpty()) null else try {
-            val contents = storage.input(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
             if (isTimedPath(path)) {
-                document = TimedTranscript.decode(contents)
+                document = readDocumentFile(path)
                 document.text
-            } else contents
+            } else readPlainText(path)
         } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
         } catch (_: Exception) { null }
         if (fromFile == null && transcript.alignmentJson.isNotBlank()) document = TimedTranscript.decode(transcript.alignmentJson)
@@ -72,7 +86,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         val record = database.recordDao().getRecordById(id) ?: return null
         val path = transcript.sidecarPath
         val fromFile = if (path.isNotEmpty()) try {
-            if (isTimedPath(path)) storage.input(path).bufferedReader(Charsets.UTF_8).use { TimedTranscript.decode(it.readText()) } else null
+            if (isTimedPath(path)) readDocumentFile(path) else null
         } catch (_: Exception) { null } else null
         val cached = cachedDocument(transcript)
         val document = when {
@@ -128,11 +142,10 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
             it.name.substringBeforeLast('.', it.name).equals(stem, ignoreCase = true) } <= 1
         val existing = exact ?: if (uniqueStem) matchingFile(audioName, children, TimedTranscript.LEGACY_EXTENSION)
             ?: matchingFile(audioName, children, ".txt") ?: return false else return false
-        val contents = storage.input(existing.uri).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val timed = if (TimedTranscript.isDocumentName(existing.name)) TimedTranscript.decode(contents) else null
+        val timed = if (TimedTranscript.isDocumentName(existing.name)) readDocumentFile(existing.uri, existing.size) else null
         if (timed != null && (timed.durationMs != record.duration || timed.sourceHash.isEmpty() ||
                 timed.sourceHash != storage.digest(record.path))) return false
-        val text = timed?.text ?: contents
+        val text = timed?.text ?: readPlainText(existing.uri, existing.size)
         var linked = false
         database.runInTransaction {
             if (dao.get(id) == null) {
@@ -173,11 +186,10 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         if (keepExisting != null) {
             if (existing == null) throw java.io.FileNotFoundException(name)
             if (!sameFile(existing, keepExisting)) throw TranscriptFileConflict(name, existing)
-            val contents = storage.input(existing).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val timed = if (suffix == TimedTranscript.EXTENSION) TimedTranscript.decode(contents) else null
+            val timed = if (suffix == TimedTranscript.EXTENSION) readDocumentFile(existing) else null
             val hash = storage.digest(record.path)
             if (timed != null) require(timed.sourceHash == hash && timed.durationMs == record.duration)
-            val text = timed?.text ?: contents
+            val text = timed?.text ?: readPlainText(existing)
             val previous = transcript.previousSidecarPath.ifEmpty { transcript.sidecarPath }
             database.runInTransaction {
                 dao.update(transcript.copy(text = text, state = if (timed?.hasRecognition == false) Transcript.DOCUMENT else Transcript.DONE, sidecarPath = existing,
@@ -191,7 +203,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         }
         val ownsExisting = existing != null && sameFile(existing, transcript.sidecarPath)
         val savedDocument = if (suffix == TimedTranscript.EXTENSION && existing != null) try {
-            storage.input(existing).bufferedReader(Charsets.UTF_8).use { TimedTranscript.decode(it.readText()) }
+            readDocumentFile(existing)
         } catch (_: Exception) { null } else null
         val cached = cachedDocument(transcript)
         if (existing != null && suffix == TimedTranscript.EXTENSION && savedDocument == null &&
@@ -257,7 +269,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         val existing = matchingFile(audioName, children, TimedTranscript.EXTENSION)?.uri
         val hash = storage.digest(record.path)
         val fileDocument = existing?.let { path -> try {
-            storage.input(path).bufferedReader(Charsets.UTF_8).use { TimedTranscript.decode(it.readText()) }
+            readDocumentFile(path)
         } catch (_: Exception) { null } }
         val owns = existing != null && initial?.let { sameFile(existing, it.sidecarPath) } == true
         if (existing != null && fileDocument == null && (initial == null || initial.fileError.isEmpty() ||
@@ -269,7 +281,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
             throw TranscriptFileConflict(name, existing!!)
         val empty = TimedTranscript(text = "", sourceHash = hash, durationMs = record.duration, engineId = "", completedSamples = 0, tokens = emptyList())
         val linkedDocument = initial?.sidecarPath?.takeIf { it.isNotEmpty() }?.let { path -> try {
-            if (isTimedPath(path)) storage.input(path).bufferedReader(Charsets.UTF_8).use { TimedTranscript.decode(it.readText()) } else null
+            if (isTimedPath(path)) readDocumentFile(path) else null
         } catch (_: Exception) { null } }
         val bookmarkDocument = fileDocument ?: linkedDocument
         if (clearText && bookmarkDocument?.bookmarks?.isNotEmpty() == true &&

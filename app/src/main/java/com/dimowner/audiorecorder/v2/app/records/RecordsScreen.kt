@@ -95,6 +95,8 @@ import com.dimowner.audiorecorder.v2.transcription.*
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+private data class RecordsMoveRequest(val ids: List<Long>, val selectionGeneration: Long)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecordsScreen(
@@ -135,10 +137,11 @@ internal fun RecordsScreen(
         flattenRecordingTree(recordingCategories,
             if (uiState.searchQuery.isNotBlank()) emptySet() else collapsedCategories.toSet())
     }
-    var moveRecordIds by remember { mutableStateOf<List<Long>>(emptyList()) }
-    if (moveRecordIds.isNotEmpty()) moveDialog(moveRecordIds,
-        { moveRecordIds = emptyList() },
-        { onAction(RecordsScreenAction.MultiSelectCancel) })
+    var moveRequest by remember { mutableStateOf<RecordsMoveRequest?>(null) }
+    moveRequest?.let { request ->
+        moveDialog(request.ids, { moveRequest = null },
+            { onAction(RecordsScreenAction.RecordsMoved(request.selectionGeneration)) })
+    }
     if (transcriptionVm?.error?.isNotEmpty() == true) AlertDialog(onDismissRequest = transcriptionVm::dismissError,
         text = { Text(transcriptionVm.error) }, confirmButton = {
             TextButton(onClick = transcriptionVm::dismissError) { Text(stringResource(R.string.library_done)) }
@@ -310,7 +313,7 @@ internal fun RecordsScreen(
                             },
                             onDownloadClick = {
                                 if (librarySnapshot.externalMode || uiState.selectedRecords.any { isSharedRecording(it.path, privateDirectories) }) {
-                                    moveRecordIds = uiState.selectedRecords.map { it.recordId }
+                                    moveRequest = RecordsMoveRequest(uiState.selectedRecords.map { it.recordId }, uiState.selectionGeneration)
                                 } else onAction(RecordsScreenAction.MultiSelectSaveAsRequest)
                             },
                             onDeleteClick = {
@@ -555,7 +558,7 @@ internal fun RecordsScreen(
                                                     }
 
                                                     RecordDropDownMenuItemId.MOVE_TO_FOLDER -> {
-                                                        moveRecordIds = listOf(record.recordId)
+                                                        moveRequest = RecordsMoveRequest(listOf(record.recordId), uiState.selectionGeneration)
                                                     }
 
                                                     RecordDropDownMenuItemId.DELETE_TEXT -> {
@@ -661,21 +664,24 @@ internal fun RecordsScreen(
                         }
                     } else if (uiState.showEditDescriptionDialog) {
                         uiState.operationSelectedRecord?.let { record ->
-                            EditDescriptionDialog(
-                                initialDescription = record.description,
-                                initialWriteToFile = uiState.saveDescriptionToFile,
-                                isWriteToFileSupported = isDescriptionFileWriteSupported(record.format, record.path),
-                                onAcceptClick = { description, writeToFile ->
-                                    onAction(
-                                        RecordsScreenAction.SaveRecordDescription(
-                                            record.recordId, description, writeToFile
+                            androidx.compose.runtime.key(record.recordId) {
+                                EditDescriptionDialog(
+                                    initialDescription = record.description,
+                                    isSaving = uiState.isSavingDescription,
+                                    initialWriteToFile = uiState.saveDescriptionToFile,
+                                    isWriteToFileSupported = isDescriptionFileWriteSupported(record.format, record.path),
+                                    onAcceptClick = { description, writeToFile ->
+                                        onAction(
+                                            RecordsScreenAction.SaveRecordDescription(
+                                                record.recordId, description, writeToFile
+                                            )
                                         )
-                                    )
-                                },
-                                onDismissClick = {
-                                    onAction(RecordsScreenAction.OnEditDescriptionDismiss)
-                                }
-                            )
+                                    },
+                                    onDismissClick = {
+                                        onAction(RecordsScreenAction.OnEditDescriptionDismiss)
+                                    }
+                                )
+                            }
                         }
                     } else if (uiState.showMoveToRecycleMultipleDialog) {
                         val count = uiState.selectedRecords.size

@@ -11,6 +11,9 @@ import com.dimowner.audiorecorder.v2.app.isDescriptionFileWriteSupported
 internal fun RecordInfoRoute(id: Long, onBack: () -> Unit) {
     val recordInfoViewModel: RecordInfoViewModel = hiltViewModel()
     LaunchedEffect(id) { recordInfoViewModel.load(id) }
+    com.dimowner.audiorecorder.v2.app.ComposableLifecycle { _, event ->
+        if (event == androidx.lifecycle.Lifecycle.Event.ON_START) recordInfoViewModel.load(id)
+    }
     val recordInfo = recordInfoViewModel.recordInfo.value
     val resolvedAuthorName = recordInfoViewModel.authorName.value ?: ""
     val resolvedDescription = recordInfoViewModel.description.value ?: recordInfo?.description ?: ""
@@ -23,7 +26,8 @@ internal fun RecordInfoRoute(id: Long, onBack: () -> Unit) {
             description = resolvedDescription
         ),
         saveDescriptionToFile = recordInfoViewModel.saveDescriptionToFile,
-        onSaveDescription = { description, writeToFile ->
+        isSaving = recordInfoViewModel.isSaving.value,
+        onSaveDescription = { description, writeToFile, done ->
             if (recordInfo != null) {
                 recordInfoViewModel.saveDescription(
                     recordId = recordInfo.id,
@@ -31,6 +35,7 @@ internal fun RecordInfoRoute(id: Long, onBack: () -> Unit) {
                     writeToFile = writeToFile,
                     writeToFileSupported = isDescriptionFileWriteSupported(recordInfo.format, recordInfo.location),
                     onDone = { success ->
+                        done(success)
                         if (success) {
                             Toast.makeText(context, R.string.msg_saved_successfully, Toast.LENGTH_SHORT).show()
                         } else {
@@ -38,7 +43,7 @@ internal fun RecordInfoRoute(id: Long, onBack: () -> Unit) {
                         }
                     }
                 )
-            }
+            } else done(false)
         },
     )
 }

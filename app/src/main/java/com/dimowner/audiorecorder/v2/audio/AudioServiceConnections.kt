@@ -44,6 +44,7 @@ class AudioServiceConnections(
     val playback: AudioPlaybackService? get() = player.service
     fun bindAudio() { player.bind(); recorder.bind() }
     fun bindDecoder() = decoder.bind()
+    fun isDecoding(recordId: Long): Boolean = decoder.service?.hasPendingDecode(recordId) == true
     override fun close() {
         if (closed) return
         closed = true

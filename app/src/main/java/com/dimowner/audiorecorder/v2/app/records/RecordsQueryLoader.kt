@@ -15,7 +15,7 @@ data class RecordsLoadState(val query: RecordsQuery = RecordsQuery(), val record
     val hasMore: Boolean = false, val loading: Boolean = false,
     val deletedCount: Int = 0, val options: RecordsFilterOptions = RecordsFilterOptions(),
     val revision: Long = 0, val requestId: Long = 0, val errorRevision: Long = 0, val error: Exception? = null,
-    val resetPlayback: Boolean = false, val showPlayer: Boolean = false)
+    val resetPlayback: Boolean = false, val showPlayer: Boolean = false, val playerRecord: Record? = null)
 
 /** Query identity covers sorting, all filters and text. Failed pages never advance the cursor. */
 class RecordsQueryLoader(private val data: RecordsDataSource, private val scope: CoroutineScope,
@@ -26,6 +26,40 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
     private var generation = 0L
     private var page = 0
     private var job: Job? = null
+    // Only fields committed while the current read is in flight need an overlay. A later
+    // read starts after those commits and must be free to observe external changes too.
+    private val pendingFields = mutableMapOf<Long, RecordFields>()
+
+    private data class RecordFields(val flagged: Boolean? = null, val description: String? = null) {
+        fun apply(record: Record) = record.copy(isBookmarked = flagged ?: record.isBookmarked,
+            description = description ?: record.description)
+        fun merge(newer: RecordFields) = RecordFields(newer.flagged ?: flagged, newer.description ?: description)
+    }
+
+    fun updateFlag(id: Long, flagged: Boolean) = updateFields(id, RecordFields(flagged = flagged))
+    fun updateDescription(id: Long, description: String) = updateFields(id, RecordFields(description = description))
+
+    private fun updateFields(id: Long, fields: RecordFields) = synchronized(guard) {
+        val snapshot = mutable.value
+        if (snapshot.loading) pendingFields[id] = pendingFields[id]?.merge(fields) ?: fields
+        mutable.value = snapshot.copy(
+            records = snapshot.records.map { if (it.id == id) fields.apply(it) else it },
+            playerRecord = snapshot.playerRecord?.let { if (it.id == id) fields.apply(it) else it },
+            revision = snapshot.revision + 1, resetPlayback = false)
+    }
+
+    fun recordsRemoved(ids: Set<Long>) = synchronized(guard) {
+        if (ids.isEmpty()) return
+        generation++
+        job?.cancel()
+        page = 0
+        pendingFields.clear()
+        mutable.value = mutable.value.copy(
+            records = mutable.value.records.filterNot { it.id in ids },
+            playerRecord = mutable.value.playerRecord?.takeUnless { it.id in ids },
+            deletedCount = mutable.value.deletedCount.coerceAtLeast(1),
+            requestId = generation, loading = false, error = null, resetPlayback = false)
+    }
 
     private suspend fun fetch(query: RecordsQuery, page: Int) = data.getRecords(page,
         DEFAULT_PAGE_SIZE, query.sortOrder, query.filter, query.search)
@@ -34,26 +68,28 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
         val token = synchronized(guard) {
             generation++
             job?.cancel()
+            page = 0
+            pendingFields.clear()
             mutable.value = mutable.value.copy(query = query, loading = true, error = null, requestId = generation,
                 resetPlayback = resetPlayback, showPlayer = showPlayer)
             generation
         }
         start(token) {
-            val rows = mutableListOf<Record>()
-            var loadedPage = 0
-            var hasMore: Boolean
-            do {
-                val batch = fetch(query, ++loadedPage)
-                rows.addAll(batch)
-                hasMore = batch.size >= DEFAULT_PAGE_SIZE
-            } while (showPlayer && activeId > 0 && rows.none { it.id == activeId } && hasMore)
+            val rows = fetch(query, 1)
+            // Playback is independent of list filters and pagination. Searching pages for an
+            // excluded active ID would read the entire library whenever the screen resumes.
+            val playerRecord = if (showPlayer && activeId > 0)
+                (rows.find { it.id == activeId } ?: data.getRecord(activeId))?.takeUnless { it.isMovedToRecycle }
+                else null
             val deleted = data.getMovedToRecycleRecordsCount()
             val options = data.getFilterOptions()
             synchronized(guard) {
                 if (token == generation) {
-                    page = loadedPage
-                    mutable.value = mutable.value.copy(records = rows.distinctBy { it.id }, hasMore = hasMore,
-                        loading = false, deletedCount = deleted, options = options, revision = mutable.value.revision + 1)
+                    page = 1
+                    mutable.value = mutable.value.copy(records = rows.distinctBy { it.id }.map(::applyPendingFields), hasMore = rows.size >= DEFAULT_PAGE_SIZE,
+                        loading = false, deletedCount = deleted, options = options, revision = mutable.value.revision + 1,
+                        playerRecord = playerRecord?.let(::applyPendingFields), resetPlayback = resetPlayback, showPlayer = showPlayer)
+                    pendingFields.clear()
                 }
             }
         }
@@ -63,6 +99,10 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
         val request = synchronized(guard) {
             val snapshot = mutable.value
             if (snapshot.loading || !snapshot.hasMore) return
+            // A failed first-page refresh has no cursor for the new query. Retry it instead
+            // of appending an old page at an offset that may have shifted after a deletion.
+            if (page == 0) { reload(snapshot.query); return }
+            pendingFields.clear()
             mutable.value = snapshot.copy(loading = true, error = null, resetPlayback = false)
             Triple(generation, page + 1, snapshot.query)
         }
@@ -72,12 +112,15 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
                 if (request.first == generation) {
                     page = request.second
                     mutable.value = mutable.value.copy(
-                        records = (mutable.value.records + batch).associateBy { it.id }.values.toList(),
+                        records = (mutable.value.records + batch.map(::applyPendingFields)).associateBy { it.id }.values.toList(),
                         hasMore = batch.size >= DEFAULT_PAGE_SIZE, loading = false, revision = mutable.value.revision + 1)
+                    pendingFields.clear()
                 }
             }
         }
     }
+
+    private fun applyPendingFields(record: Record) = pendingFields[record.id]?.apply(record) ?: record
 
     private fun start(token: Long, work: suspend () -> Unit) {
         val next = scope.launch(dispatcher) {
@@ -85,8 +128,11 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
             } catch (cancel: CancellationException) { throw cancel
             } catch (error: Exception) {
                 synchronized(guard) {
-                    if (token == generation) mutable.value = mutable.value.copy(loading = false,
-                        error = error, errorRevision = mutable.value.errorRevision + 1)
+                    if (token == generation) {
+                        pendingFields.clear()
+                        mutable.value = mutable.value.copy(loading = false,
+                            error = error, errorRevision = mutable.value.errorRevision + 1)
+                    }
                 }
             }
         }
@@ -95,6 +141,7 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
     fun cancelPending() = synchronized(guard) {
         generation++
         job?.cancel()
+        pendingFields.clear()
         mutable.value = mutable.value.copy(loading = false)
     }
 }

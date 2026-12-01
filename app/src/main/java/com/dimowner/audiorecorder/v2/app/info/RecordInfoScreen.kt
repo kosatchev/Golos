@@ -68,13 +68,15 @@ fun RecordInfoScreen(
     onPopBackStack: () -> Unit,
     recordInfo: RecordInfoState?,
     saveDescriptionToFile: Boolean = true,
-    onSaveDescription: (description: String, writeToFile: Boolean) -> Unit = { _, _ -> },
+    onSaveDescription: (description: String, writeToFile: Boolean, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    isSaving: Boolean = false,
 ) {
     RecordInfoScreenContent(
         onPopBackStack = onPopBackStack,
         recordInfo = recordInfo,
         saveDescriptionToFile = saveDescriptionToFile,
         onSaveDescription = onSaveDescription,
+        isSaving = isSaving,
     )
 }
 
@@ -83,7 +85,8 @@ internal fun RecordInfoScreenContent(
     onPopBackStack: () -> Unit,
     recordInfo: RecordInfoState?,
     saveDescriptionToFile: Boolean = true,
-    onSaveDescription: (description: String, writeToFile: Boolean) -> Unit = { _, _ -> },
+    onSaveDescription: (description: String, writeToFile: Boolean, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    isSaving: Boolean = false,
 ) {
     val context = LocalContext.current
 
@@ -123,12 +126,15 @@ internal fun RecordInfoScreenContent(
                         InfoItem(stringResource(R.string.rec_name), recordInfo.name)
 
                         // Description section
-                        DescriptionEditor(
-                            description = recordInfo.description,
-                            initialWriteToFile = saveDescriptionToFile,
-                            isWriteToFileSupported = isDescriptionFileWriteSupported(recordInfo.format, recordInfo.location),
-                            onSave = onSaveDescription,
-                        )
+                        androidx.compose.runtime.key(recordInfo.id) {
+                            DescriptionEditor(
+                                description = recordInfo.description,
+                                initialWriteToFile = saveDescriptionToFile,
+                                isWriteToFileSupported = isDescriptionFileWriteSupported(recordInfo.format, recordInfo.location),
+                                onSave = onSaveDescription,
+                                enabled = !isSaving,
+                            )
+                        }
 
                         InfoItem(stringResource(R.string.rec_format), recordInfo.format)
                         if (recordInfo.authorName.isNotBlank()) {
@@ -199,14 +205,15 @@ private fun DescriptionEditor(
     description: String,
     initialWriteToFile: Boolean,
     isWriteToFileSupported: Boolean,
-    onSave: (description: String, writeToFile: Boolean) -> Unit,
+    onSave: (description: String, writeToFile: Boolean, done: (Boolean) -> Unit) -> Unit,
+    enabled: Boolean,
 ) {
-    var showDialog by remember { mutableStateOf(false) }
+    var showDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { showDialog = true }
+            .clickable(enabled = enabled) { showDialog = true }
     ) {
         Row(
             modifier = Modifier
@@ -217,7 +224,7 @@ private fun DescriptionEditor(
             Text(
                 modifier = Modifier
                     .padding(vertical = 8.dp)
-                    .clickable(onClick = { showDialog = true }),
+                    .clickable(enabled = enabled, onClick = { showDialog = true }),
                 text = stringResource(R.string.rec_description),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Light,
@@ -251,9 +258,9 @@ private fun DescriptionEditor(
             initialDescription = description,
             initialWriteToFile = initialWriteToFile,
             isWriteToFileSupported = isWriteToFileSupported,
+            isSaving = !enabled,
             onAcceptClick = { newDescription, writeToFile ->
-                showDialog = false
-                onSave(newDescription, writeToFile)
+                onSave(newDescription, writeToFile) { saved -> if (saved) showDialog = false }
             },
             onDismissClick = { showDialog = false },
         )

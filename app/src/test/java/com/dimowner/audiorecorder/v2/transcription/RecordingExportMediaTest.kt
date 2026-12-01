@@ -13,6 +13,7 @@ import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import com.dimowner.audiorecorder.audio.AudioDecoder
 import com.dimowner.audiorecorder.util.OnCopyListener
+import com.dimowner.audiorecorder.v2.data.export.downloadFile
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -80,6 +81,35 @@ class RecordingExportMediaTest {
         assertEquals("Keep", provider.rows.values.single().file.readText())
     }
 
+    @Test fun anInterruptedPendingAudioExportDoesNotBlockRetryOrGetOverwritten() {
+        val (audio, _) = sources()
+        val orphan = provider.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "meeting.wav")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        })
+        provider.rows.getValue(orphan).file.writeText("Interrupted copy")
+        val result = Result()
+        downloadFile(ApplicationProvider.getApplicationContext<Context>(), audio, result)
+        assertTrue(result.success); assertFalse(result.error)
+        assertEquals(2, provider.rows.size)
+        assertTrue(provider.rows.getValue(orphan).pending)
+        assertEquals("Interrupted copy", provider.rows.getValue(orphan).file.readText())
+        val complete = provider.rows.values.single { !it.pending }
+        assertEquals("meeting (1).wav", complete.name)
+        assertArrayEquals(audio.readBytes(), complete.file.readBytes())
+    }
+
+    @Test fun anExistingPublishedAudioCopyIsPreserved() {
+        val (audio, _) = sources()
+        provider.seed("meeting.wav", "Existing complete copy")
+        val result = Result()
+        downloadFile(ApplicationProvider.getApplicationContext<Context>(), audio, result)
+        assertFalse(result.success); assertTrue(result.error)
+        assertEquals(1, provider.rows.size)
+        assertEquals("Existing complete copy", provider.rows.values.single().file.readText())
+        assertFalse(provider.rows.values.single().pending)
+    }
+
     class DownloadsProvider : ContentProvider() {
         data class Row(val name: String, val file: File, var pending: Boolean)
         lateinit var directory: File
@@ -107,7 +137,11 @@ class RecordingExportMediaTest {
         }
         override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
             val columns = projection ?: arrayOf(MediaStore.MediaColumns.DISPLAY_NAME)
-            return MatrixCursor(columns).apply { rows[uri]?.let { row -> addRow(columns.map { if (it == MediaStore.MediaColumns.DISPLAY_NAME) row.name else null }) } }
+            val found = if (uri == MediaStore.Downloads.EXTERNAL_CONTENT_URI) rows.values.filter { row ->
+                (selectionArgs?.firstOrNull()?.let { row.name == it } ?: true) &&
+                    (!selection.orEmpty().contains(MediaStore.MediaColumns.IS_PENDING + " = 0") || !row.pending)
+            } else listOfNotNull(rows[uri])
+            return MatrixCursor(columns).apply { found.forEach { row -> addRow(columns.map { if (it == MediaStore.MediaColumns.DISPLAY_NAME) row.name else null }) } }
         }
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
             val row = rows[uri] ?: return 0

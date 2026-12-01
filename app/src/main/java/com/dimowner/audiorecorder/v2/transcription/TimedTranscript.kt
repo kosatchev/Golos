@@ -2,7 +2,10 @@ package com.dimowner.audiorecorder.v2.transcription
 
 import androidx.annotation.Keep
 import com.google.gson.Gson
-import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.Reader
+import java.io.StringReader
 import java.io.ByteArrayOutputStream
 
 /** Model timestamps are milliseconds; never inferred by evenly spacing the text. */
@@ -45,10 +48,10 @@ data class TimedTranscript(
     fun metadataJson(): String = copy(tokens = emptyList(), bookmarks = emptyList()).encode()
     fun validated(): TimedTranscript = apply {
         require(format == FORMAT && version in 1..2)
-        require(durationMs >= 0 && completedSamples >= 0 && text.length <= 20_000_000)
+        require(durationMs >= 0 && completedSamples >= 0 && text.length <= MAX_TEXT_CHARACTERS)
         require(sourceHash.isEmpty() || sourceHash.matches(Regex("[0-9a-f]{64}")))
-        require(tokens.size <= 2_000_000)
-        require(bookmarks.size <= 100_000 && bookmarks.map { it.id }.toSet().size == bookmarks.size)
+        require(tokens.size <= MAX_TOKENS)
+        require(bookmarks.size <= MAX_BOOKMARKS && bookmarks.map { it.id }.toSet().size == bookmarks.size)
         bookmarks.forEach { require(it.id.isNotBlank() && it.id.length <= 128 && it.timeMs in 0..durationMs && it.comment.length <= 4000) }
         var previous = 0L
         for (token in tokens) {
@@ -65,13 +68,69 @@ data class TimedTranscript(
         const val LEGACY_EXTENSION = ".golos.json"
         fun isDocumentName(name: String) = name.endsWith(EXTENSION, true) || name.endsWith(LEGACY_EXTENSION, true)
         fun fileName(audioName: String) = audioName + EXTENSION
+        internal const val MAX_TEXT_CHARACTERS = 20_000_000
+        internal const val MAX_DOCUMENT_CHARACTERS = 64 * 1024 * 1024
+        private const val MAX_TOKENS = 2_000_000
+        private const val MAX_BOOKMARKS = 100_000
+
         fun decode(json: String): TimedTranscript {
-            require(json.length <= 64 * 1024 * 1024)
-            val root = JsonParser.parseString(json).asJsonObject
-            require(listOf("format", "version", "text", "sourceHash", "durationMs", "engineId", "completedSamples", "tokens").all { root.has(it) && !root[it].isJsonNull })
-            if (!root.has("bookmarks")) root.add("bookmarks", com.google.gson.JsonArray())
-            require(!root["bookmarks"].isJsonNull)
-            return Gson().fromJson(root, TimedTranscript::class.java).validated()
+            require(json.length <= MAX_DOCUMENT_CHARACTERS)
+            return decode(StringReader(json))
+        }
+
+        /** Build the document directly, without a second JSON object tree of all tokens/text. */
+        internal fun decode(reader: Reader): TimedTranscript {
+            val input = JsonReader(TranscriptInput.json(reader))
+            val gson = Gson()
+            val tokenAdapter = gson.getAdapter(SpeechToken::class.java)
+            val bookmarkAdapter = gson.getAdapter(AudioBookmark::class.java)
+            val present = mutableSetOf<String>()
+            var format = ""; var version = 0; var text = ""; var hash = ""; var duration = 0L
+            var engine = ""; var completed = 0L
+            var tokens: List<SpeechToken> = emptyList()
+            var bookmarks: List<AudioBookmark> = emptyList()
+            input.beginObject()
+            while (input.hasNext()) {
+                val name = input.nextName()
+                when (name) {
+                    "format" -> { format = input.nextString(); present += name }
+                    "version" -> { version = input.nextInt(); present += name }
+                    "text" -> {
+                        text = input.nextString(); require(text.length <= MAX_TEXT_CHARACTERS); present += name
+                    }
+                    "sourceHash" -> { hash = input.nextString(); present += name }
+                    "durationMs" -> { duration = input.nextLong(); present += name }
+                    "engineId" -> { engine = input.nextString(); present += name }
+                    "completedSamples" -> { completed = input.nextLong(); present += name }
+                    "tokens" -> {
+                        val rows = mutableListOf<SpeechToken>()
+                        input.beginArray()
+                        while (input.hasNext()) {
+                            require(rows.size < MAX_TOKENS)
+                            val row = requireNotNull(tokenAdapter.read(input))
+                            require(row.text.length <= 4096)
+                            rows += row
+                        }
+                        input.endArray(); tokens = rows; present += name
+                    }
+                    "bookmarks" -> {
+                        val rows = mutableListOf<AudioBookmark>()
+                        input.beginArray()
+                        while (input.hasNext()) {
+                            require(rows.size < MAX_BOOKMARKS)
+                            val row = requireNotNull(bookmarkAdapter.read(input))
+                            require(row.id.length <= 128 && row.comment.length <= 4000)
+                            rows += row
+                        }
+                        input.endArray(); bookmarks = rows
+                    }
+                    else -> input.skipValue()
+                }
+            }
+            input.endObject()
+            require(input.peek() == JsonToken.END_DOCUMENT)
+            require(present.containsAll(listOf("format", "version", "text", "sourceHash", "durationMs", "engineId", "completedSamples", "tokens")))
+            return TimedTranscript(format, version, text, hash, duration, engine, completed, tokens, bookmarks).validated()
         }
     }
 }

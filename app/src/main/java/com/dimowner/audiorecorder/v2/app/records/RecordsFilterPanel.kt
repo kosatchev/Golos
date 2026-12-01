@@ -25,6 +25,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,47 +136,47 @@ fun RecordsFilterTouchPanel(
         }
     }
 
-    val dragModifier = Modifier
+    val panelModifier = Modifier
         .offset { IntOffset(0, animatableY.value.roundToInt()) }
         .onSizeChanged { panelHeight.floatValue = it.height.toFloat() }
-        .pointerInput(Unit) {
-            detectDragGestures(
-                onDragStart = {
-                    offsetY.floatValue = startY
-                    cumulativeDrag = startY
-                },
-                onDragEnd = {
-                    // Dragging up or down produces offset; dismiss past 0.3 of the height.
-                    if (offsetY.floatValue.absoluteValue > panelHeight.floatValue * 0.3f) {
-                        animateDismiss()
-                    } else {
-                        animateSpringBack()
-                    }
-                },
-                onDragCancel = {
-                    if (offsetY.floatValue.absoluteValue > panelHeight.floatValue * 0.3f) {
-                        animateDismiss()
-                    } else {
-                        animateSpringBack()
-                    }
-                },
-                onDrag = { change, dragAmount ->
-                    change.consume()
-                    cumulativeDrag += dragAmount.y
-                    // Dragging up (negative) is the dismiss direction, so the card follows the
-                    // finger 1:1 and the half-height dismiss threshold stays reachable. Dragging
-                    // down past the resting position is damped with atan so it resists elastically.
-                    offsetY.floatValue = if (cumulativeDrag < 0f) {
-                        cumulativeDrag
-                    } else {
-                        k * atan(cumulativeDrag / k)
-                    }
-                    coroutineScope.launch {
-                        animatableY.snapTo(offsetY.floatValue)
-                    }
+    val dragModifier = Modifier.pointerInput(Unit) {
+        detectDragGestures(
+            onDragStart = {
+                offsetY.floatValue = startY
+                cumulativeDrag = startY
+            },
+            onDragEnd = {
+                // Dragging up or down produces offset; dismiss past 0.3 of the height.
+                if (offsetY.floatValue.absoluteValue > panelHeight.floatValue * 0.3f) {
+                    animateDismiss()
+                } else {
+                    animateSpringBack()
                 }
-            )
-        }
+            },
+            onDragCancel = {
+                if (offsetY.floatValue.absoluteValue > panelHeight.floatValue * 0.3f) {
+                    animateDismiss()
+                } else {
+                    animateSpringBack()
+                }
+            },
+            onDrag = { change, dragAmount ->
+                change.consume()
+                cumulativeDrag += dragAmount.y
+                // Dragging up (negative) is the dismiss direction, so the card follows the
+                // finger 1:1 and the half-height dismiss threshold stays reachable. Dragging
+                // down past the resting position is damped with atan so it resists elastically.
+                offsetY.floatValue = if (cumulativeDrag < 0f) {
+                    cumulativeDrag
+                } else {
+                    k * atan(cumulativeDrag / k)
+                }
+                coroutineScope.launch {
+                    animatableY.snapTo(offsetY.floatValue)
+                }
+            }
+        )
+    }
 
     AnimatedVisibility(
         visible = visible,
@@ -187,7 +189,8 @@ fun RecordsFilterTouchPanel(
             onFilterChange = onFilterChange,
             onClear = onClear,
             onDismiss = onDismiss,
-            modifier = modifier.then(dragModifier),
+            modifier = modifier.then(panelModifier),
+            dragHandleModifier = dragModifier,
         )
     }
 }
@@ -207,6 +210,7 @@ fun RecordsFilterPanel(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    dragHandleModifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier
@@ -222,7 +226,7 @@ fun RecordsFilterPanel(
             ),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(dragHandleModifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -244,85 +248,88 @@ fun RecordsFilterPanel(
                 }
             }
 
-            // Bookmarks used to be a top bar toggle; it lives here as a filter dimension so
-            // the top bar has room for the search action.
-            FilterChip(
-                selected = filter.bookmarkedOnly,
-                onClick = {
-                    onFilterChange(filter.copy(bookmarkedOnly = !filter.bookmarkedOnly))
-                },
-                label = { Text(text = stringResource(id = R.string.file_flag_filter)) },
-                // Unlike the value chips below, this one always shows an icon: the filled
-                // vs. bordered bookmark carries the on/off state the way it did when
-                // bookmarks was a top bar toggle.
-                leadingIcon = {
-                    Icon(
-                        painter = if (filter.bookmarkedOnly) {
-                            painterResource(id = R.drawable.ic_flag)
-                        } else {
-                            painterResource(id = R.drawable.ic_flag_outline)
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                    )
-                },
-            )
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                // Bookmarks used to be a top bar toggle; it lives here as a filter dimension so
+                // the top bar has room for the search action.
+                FilterChip(
+                    selected = filter.bookmarkedOnly,
+                    onClick = {
+                        onFilterChange(filter.copy(bookmarkedOnly = !filter.bookmarkedOnly))
+                    },
+                    label = { Text(text = stringResource(id = R.string.file_flag_filter)) },
+                    // Unlike the value chips below, this one always shows an icon: the filled
+                    // vs. bordered bookmark carries the on/off state the way it did when
+                    // bookmarks was a top bar toggle.
+                    leadingIcon = {
+                        Icon(
+                            painter = if (filter.bookmarkedOnly) {
+                                painterResource(id = R.drawable.ic_flag)
+                            } else {
+                                painterResource(id = R.drawable.ic_flag_outline)
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                )
 
-            if (filterOptions.isEmpty) {
-                Text(
-                    text = stringResource(id = R.string.filter_no_options),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                if (filterOptions.isEmpty) {
+                    Text(
+                        text = stringResource(id = R.string.filter_no_options),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+
+                FilterChipsSection(
+                    title = stringResource(id = R.string.rec_format),
+                    options = filterOptions.formats,
+                    selected = filter.formats,
+                    label = { it.uppercase() },
+                    onToggle = { value ->
+                        onFilterChange(filter.copy(formats = filter.formats.toggle(value)))
+                    },
+                )
+                FilterChipsSection(
+                    title = stringResource(id = R.string.sample_rate),
+                    options = filterOptions.sampleRates,
+                    selected = filter.sampleRates,
+                    label = { stringResource(id = R.string.value_khz, it / 1000) },
+                    onToggle = { value ->
+                        onFilterChange(filter.copy(sampleRates = filter.sampleRates.toggle(value)))
+                    },
+                )
+                FilterChipsSection(
+                    title = stringResource(id = R.string.channels),
+                    options = filterOptions.channelCounts,
+                    selected = filter.channelCounts,
+                    label = { count ->
+                        when (count) {
+                            1 -> stringResource(id = R.string.mono)
+                            2 -> stringResource(id = R.string.stereo)
+                            else -> count.toString()
+                        }
+                    },
+                    onToggle = { value ->
+                        onFilterChange(filter.copy(channelCounts = filter.channelCounts.toggle(value)))
+                    },
+                )
+                FilterChipsSection(
+                    title = stringResource(id = R.string.bitrate),
+                    options = filterOptions.bitrates,
+                    selected = filter.bitrates,
+                    label = { stringResource(id = R.string.value_kbps, it / 1000) },
+                    onToggle = { value ->
+                        onFilterChange(filter.copy(bitrates = filter.bitrates.toggle(value)))
+                    },
                 )
             }
-
-            FilterChipsSection(
-                title = stringResource(id = R.string.rec_format),
-                options = filterOptions.formats,
-                selected = filter.formats,
-                label = { it.uppercase() },
-                onToggle = { value ->
-                    onFilterChange(filter.copy(formats = filter.formats.toggle(value)))
-                },
-            )
-            FilterChipsSection(
-                title = stringResource(id = R.string.sample_rate),
-                options = filterOptions.sampleRates,
-                selected = filter.sampleRates,
-                label = { stringResource(id = R.string.value_khz, it / 1000) },
-                onToggle = { value ->
-                    onFilterChange(filter.copy(sampleRates = filter.sampleRates.toggle(value)))
-                },
-            )
-            FilterChipsSection(
-                title = stringResource(id = R.string.channels),
-                options = filterOptions.channelCounts,
-                selected = filter.channelCounts,
-                label = { count ->
-                    when (count) {
-                        1 -> stringResource(id = R.string.mono)
-                        2 -> stringResource(id = R.string.stereo)
-                        else -> count.toString()
-                    }
-                },
-                onToggle = { value ->
-                    onFilterChange(filter.copy(channelCounts = filter.channelCounts.toggle(value)))
-                },
-            )
-            FilterChipsSection(
-                title = stringResource(id = R.string.bitrate),
-                options = filterOptions.bitrates,
-                selected = filter.bitrates,
-                label = { stringResource(id = R.string.value_kbps, it / 1000) },
-                onToggle = { value ->
-                    onFilterChange(filter.copy(bitrates = filter.bitrates.toggle(value)))
-                },
-            )
             // Grab handle indicates the panel can be dragged to dismiss.
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
+                    .then(dragHandleModifier)
                     .padding(top = 6.dp)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))

@@ -235,10 +235,18 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
                 val directory = File(work, "pcm").apply { kotlin.check(mkdir()) }
                 AudioFileEditor().pcm(snapshot, directory, sourceRecord.duration, check)
             }
-            val restoredText = if (action == AudioEditAction.RESTORE && original.text.isNotEmpty())
-                storage.input(original.text).bufferedReader(Charsets.UTF_8).use { it.readText() } else null
-            val restoredTimed = if (restoredText != null && TimedTranscript.isDocumentName(if (isDocumentPath(original.text)) storage.stat(original.text).name else File(original.text).name))
-                com.dimowner.audiorecorder.v2.transcription.TimedTranscript.decode(restoredText) else null
+            val restored: Pair<TimedTranscript?, String?> = if (action == AudioEditAction.RESTORE && original.text.isNotEmpty()) {
+                val path = original.text
+                val info = if (isDocumentPath(path)) storage.stat(path) else File(path).let {
+                    LibraryDocument(it.path, it.name, "", it.length(), it.lastModified())
+                }
+                com.dimowner.audiorecorder.v2.transcription.TranscriptInput.checkSize(info.size)
+                if (TimedTranscript.isDocumentName(info.name)) {
+                    com.dimowner.audiorecorder.v2.transcription.TranscriptInput.reader(storage.input(path), info.size, check)
+                        .use { TimedTranscript.decode(it) } to null
+                } else null to com.dimowner.audiorecorder.v2.transcription.TranscriptInput.text(storage.input(path), info.size, check)
+            } else null to null
+            val (restoredTimed, restoredText) = restored
             val sourceDocument = if (action == AudioEditAction.RESTORE) restoredTimed else currentDocument
                 ?: currentText?.takeIf { it.state == Transcript.DONE && it.alignmentJson.isBlank() }?.let { TimedTranscript(text = TranscriptFiles(context, db).read(id),
                     sourceHash = sourceHash, durationMs = sourceRecord.duration, engineId = Transcript.EXISTING_TEXT,

@@ -402,4 +402,40 @@ class TranscriptPersistenceTest {
         assertEquals("Edited outside the app", files.read(id))
         assertEquals("", db.transcriptDao().get(id)!!.previousSidecarPath)
     }
+
+    private fun oversized(file: File) {
+        java.io.RandomAccessFile(file, "rw").use { it.setLength(TranscriptInput.MAX_BYTES + 1) }
+    }
+
+    @Test fun oversizedDiscoveredDocumentsAreRejectedWithoutChangingAudioOrRoom() {
+        val sidecar = File(audio.path + ".golos"); oversized(sidecar)
+        assertThrows(TranscriptInputTooLarge::class.java) {
+            files.discover(id, audio.name, listOf(com.dimowner.audiorecorder.v2.library.LibraryDocument(
+                sidecar.path, sidecar.name, TimedTranscript.MIME_TYPE, sidecar.length(), 1)))
+        }
+        assertNull(db.transcriptDao().get(id))
+        assertEquals(TranscriptInput.MAX_BYTES + 1, sidecar.length())
+        assertArrayEquals(byteArrayOf(1, 2, 3), audio.readBytes())
+    }
+
+    @Test fun oversizedDiscoveredLegacyTextIsAlsoRetainedWithoutRegistration() {
+        val sidecar = File(temporary.root, "meeting.txt"); oversized(sidecar)
+        assertThrows(TranscriptInputTooLarge::class.java) {
+            files.discover(id, audio.name, listOf(com.dimowner.audiorecorder.v2.library.LibraryDocument(
+                sidecar.path, sidecar.name, "text/plain", sidecar.length(), 1)))
+        }
+        assertNull(db.transcriptDao().get(id))
+        assertEquals(TranscriptInput.MAX_BYTES + 1, sidecar.length())
+    }
+
+    @Test fun anOversizedExternalChangeKeepsTheVerifiedCachedTranscriptReadable() {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val sidecar = File(audio.path + ".golos"); oversized(sidecar)
+        assertEquals(doc.text, files.read(id))
+        assertEquals(doc, files.readTimed(id))
+        assertEquals(doc.text, db.transcriptDao().get(id)!!.text)
+        assertEquals(TranscriptInput.MAX_BYTES + 1, sidecar.length())
+        assertArrayEquals(byteArrayOf(1, 2, 3), audio.readBytes())
+    }
+
 }

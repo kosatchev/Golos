@@ -38,7 +38,8 @@ class AudioDecoderLifetimeTest {
         every { codec.getInputBuffer(0) } returns ByteBuffer.allocate(1024)
     }
     @After fun cleanup() = unmockkAll()
-    private fun decode() = AudioDecoder.decode(temporary.newFile("fixture.wav").path, listener)
+    private var fixtureId = 0
+    private fun decode() = AudioDecoder.decode(temporary.newFile("fixture-${fixtureId++}.wav").path, listener)
     private fun codecFailure(): MediaCodec.CodecException = MediaCodec.CodecException::class.java
         .getDeclaredConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
         .apply { isAccessible = true }.newInstance(1100, 0, "Synthetic codec failure")
@@ -134,4 +135,76 @@ class AudioDecoderLifetimeTest {
         verify(exactly = 1) { listener.onFinishProcessing(any(), any()) }
         verify(exactly = 0) { listener.onError(any()) }
     }
+
+    private fun decodedPcm(encoding: Int, data: ByteBuffer, inputRate: Int = 8000, outputRate: Int = inputRate): IntArray {
+        val format = MediaFormat.createAudioFormat("audio/raw", inputRate, 1).apply {
+            setLong(MediaFormat.KEY_DURATION, 1_000_000); setInteger(MediaFormat.KEY_PCM_ENCODING, encoding)
+        }
+        every { anyConstructed<MediaExtractor>().getTrackFormat(0) } returns format
+        every { codec.getOutputBuffer(0) } returns data
+        val gains = slot<IntArray>()
+        every { listener.onFinishProcessing(capture(gains), any()) } just Runs
+        decode()
+        val actualFormat = MediaFormat.createAudioFormat("audio/raw", outputRate, 1).apply {
+            setInteger(MediaFormat.KEY_PCM_ENCODING, encoding)
+        }
+        val callback = callbacks.last()
+        callback.onOutputFormatChanged(codec, actualFormat)
+        callback.onOutputBufferAvailable(codec, 0, MediaCodec.BufferInfo().apply {
+            set(0, data.capacity(), 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+        })
+        return gains.captured
+    }
+
+    @Test fun floatPcmUsesTheSameAmplitudeScaleAsPcm16() {
+        val data = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(0.25f).putFloat(-0.25f)
+        assertArrayEquals(intArrayOf(90), decodedPcm(android.media.AudioFormat.ENCODING_PCM_FLOAT, data))
+    }
+
+    @Test fun unsignedPcm8UsesIts128SilenceOffset() {
+        assertArrayEquals(intArrayOf(90), decodedPcm(android.media.AudioFormat.ENCODING_PCM_8BIT,
+            ByteBuffer.wrap(byteArrayOf(128.toByte(), 160.toByte(), 96))))
+    }
+
+    @Test fun packedPcm24UsesWholeThreeByteSamples() {
+        assertArrayEquals(intArrayOf(90), decodedPcm(android.media.AudioFormat.ENCODING_PCM_24BIT_PACKED,
+            ByteBuffer.wrap(byteArrayOf(0, 0, 32, 0, 0, (-32).toByte()))))
+    }
+
+    @Test fun pcm32UsesTheHigh16BitsOfEachSample() {
+        val data = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(536870912).putInt(-536870912)
+        assertArrayEquals(intArrayOf(90), decodedPcm(android.media.AudioFormat.ENCODING_PCM_32BIT, data))
+    }
+
+    @Test fun nonFiniteFloatSamplesDoNotCreateFalsePeaks() {
+        val data = ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putFloat(Float.NaN).putFloat(Float.POSITIVE_INFINITY).putFloat(Float.NEGATIVE_INFINITY)
+        assertArrayEquals(intArrayOf(0), decodedPcm(android.media.AudioFormat.ENCODING_PCM_FLOAT, data))
+    }
+
+    @Test fun floatSamplesOutsideThePcmRangeAreClippedBeforeDownsampling() {
+        val data = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(3f).putFloat(-3f)
+        assertArrayEquals(intArrayOf(181), decodedPcm(android.media.AudioFormat.ENCODING_PCM_FLOAT, data))
+    }
+
+    @Test fun aDifferentOutputSampleRateKeepsTheSameWaveformSamplingGeometry() {
+        fun pcm(samples: Int) = ByteBuffer.allocate(samples * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            repeat(samples) { putShort(8192) }
+        }
+        val nativeRate = decodedPcm(android.media.AudioFormat.ENCODING_PCM_16BIT, pcm(8000))
+        val changedRate = decodedPcm(android.media.AudioFormat.ENCODING_PCM_16BIT, pcm(16000), outputRate = 16000)
+        assertArrayEquals(nativeRate, changedRate)
+    }
+
+    @Test fun anUnsupportedOutputEncodingCompletesOnceAndReleasesResources() {
+        decode()
+        val callback = callbacks.single()
+        val format = MediaFormat.createAudioFormat("audio/raw", 8000, 1).apply { setInteger(MediaFormat.KEY_PCM_ENCODING, -99) }
+        callback.onOutputFormatChanged(codec, format)
+        callback.onOutputBufferAvailable(codec, 0, MediaCodec.BufferInfo())
+        verify(exactly = 1) { listener.onError(any()) }
+        verify(exactly = 1) { codec.release() }
+        verify(exactly = 0) { listener.onFinishProcessing(any(), any()) }
+    }
+
 }

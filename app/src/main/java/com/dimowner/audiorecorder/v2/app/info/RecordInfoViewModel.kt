@@ -29,6 +29,8 @@ import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.RecordsDataSource
 import com.dimowner.audiorecorder.v2.di.qualifiers.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,16 +55,29 @@ class RecordInfoViewModel @Inject constructor(
     private val _recordInfo = mutableStateOf<RecordInfoState?>(null)
     val recordInfo: State<RecordInfoState?> = _recordInfo
     private var loadedId: Long? = null
+    private var generation = 0L
+    private var descriptionRevision = 0L
+    private var loadJob: Job? = null
+    private var authorJob: Job? = null
+    private var descriptionJob: Job? = null
+
     fun load(id: Long) {
-        if (loadedId == id) return
+        if (loadedId == id && (loadJob?.isActive == true || _recordInfo.value != null)) return
         loadedId = id
-        viewModelScope.launch {
-            val record = withContext(ioDispatcher) { recordsDataSource.getRecord(id) }
-            if (loadedId != id) return@launch
-            _authorName.value = null
-            _description.value = null
-            _recordInfo.value = record?.toRecordInfoState()
-            record?.let { loadAuthorName(it.path); loadDescription(it.id, it.path, it.description) }
+        val request = ++generation
+        descriptionRevision++
+        loadJob?.cancel(); authorJob?.cancel(); descriptionJob?.cancel()
+        _recordInfo.value = null
+        _authorName.value = null
+        _description.value = null
+        loadJob = viewModelScope.launch {
+            try {
+                val record = withContext(ioDispatcher) { recordsDataSource.getRecord(id) }
+                if (generation != request) return@launch
+                _recordInfo.value = record?.toRecordInfoState()
+                record?.let { loadAuthorName(it.path); loadDescription(it.id, it.path, it.description) }
+            } catch (cancel: CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure, "Record info unavailable") }
         }
     }
 
@@ -90,18 +105,22 @@ class RecordInfoViewModel @Inject constructor(
     val isSaving: State<Boolean> = _isSaving
 
     fun loadAuthorName(filePath: String) {
-        if (_authorName.value != null) return // already loaded
-        viewModelScope.launch {
-            val name = withContext(ioDispatcher) {
+        if (_authorName.value != null) return
+        val request = generation
+        authorJob?.cancel()
+        authorJob = viewModelScope.launch {
+            val name = try { withContext(ioDispatcher) {
                 if (filePath.startsWith("content://")) {
                     val retriever = android.media.MediaMetadataRetriever()
                     try {
                         retriever.setDataSource(context, filePath.toUri())
                         retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: ""
+                    } catch (cancel: CancellationException) { throw cancel
                     } catch (_: Exception) { "" } finally { retriever.release() }
                 } else File(filePath).readAuthorName()
-            }
-            _authorName.value = name
+            } } catch (cancel: CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure, "Record author unavailable"); "" }
+            if (request == generation) _authorName.value = name
         }
     }
 
@@ -111,9 +130,12 @@ class RecordInfoViewModel @Inject constructor(
      * Synchronizes database if tag is found and DB description is blank.
      */
     fun loadDescription(recordId: Long, filePath: String, fallback: String) {
-        if (_description.value != null) return // already loaded
-        viewModelScope.launch {
-            val desc = withContext(ioDispatcher) {
+        if (_description.value != null) return
+        val request = generation
+        val revision = ++descriptionRevision
+        descriptionJob?.cancel()
+        descriptionJob = viewModelScope.launch {
+            val desc = try { withContext(ioDispatcher) {
                 val dbRecord = recordsDataSource.getRecord(recordId)
                 if (dbRecord != null && dbRecord.description.isNotBlank()) {
                     dbRecord.description
@@ -122,6 +144,7 @@ class RecordInfoViewModel @Inject constructor(
                     if (fileDesc.isNotBlank() && dbRecord != null) {
                         try {
                             recordsDataSource.cacheDescription(recordId, filePath, fileDesc)
+                        } catch (cancel: CancellationException) { throw cancel
                         } catch (e: Exception) {
                             Timber.e(e, "Failed to cache file description in DB")
                         }
@@ -130,8 +153,9 @@ class RecordInfoViewModel @Inject constructor(
                         dbRecord?.description ?: fallback
                     }
                 }
-            }
-            _description.value = desc
+            } } catch (cancel: CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure, "Record description unavailable"); fallback }
+            if (request == generation && revision == descriptionRevision) _description.value = desc
         }
     }
 
@@ -153,20 +177,32 @@ class RecordInfoViewModel @Inject constructor(
         writeToFileSupported: Boolean = true,
         onDone: (success: Boolean) -> Unit = {},
     ) {
-        if (_isSaving.value) return
+        if (_isSaving.value) { onDone(false); return }
+        val request = generation
+        val revision = ++descriptionRevision
+        descriptionJob?.cancel()
         _isSaving.value = true
-        if (writeToFileSupported) {
-            prefs.saveDescriptionToFile = writeToFile
-        }
+        if (writeToFileSupported) prefs.saveDescriptionToFile = writeToFile
         viewModelScope.launch {
-            val success = withContext(ioDispatcher) {
-                operations.description(recordId, description, writeToFile).isSuccess
+            var success = false
+            try {
+                success = withContext(ioDispatcher) {
+                    operations.description(recordId, description, writeToFile).isSuccess
+                }
+                if (success && request == generation && revision == descriptionRevision) {
+                    val saved = description.take(com.dimowner.audiorecorder.AppConstantsV2.RECORD_DESCRIPTION_MAX_LENGTH)
+                    _description.value = saved
+                    _recordInfo.value = _recordInfo.value?.copy(description = saved)
+                }
+            } catch (cancel: CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure, "Could not save description")
+            } finally { _isSaving.value = false }
+            if (request == generation) {
+                onDone(success)
+                if (!success && _description.value == null) {
+                    _recordInfo.value?.let { loadDescription(it.id, it.location, it.description) }
+                }
             }
-            if (success) {
-                _description.value = description
-            }
-            _isSaving.value = false
-            onDone(success)
         }
     }
 }

@@ -177,9 +177,10 @@ internal fun HomeScreen(
         onDismissAutomatic = bookmarksVm::dismissAutomatic)
 
     val transcribeAfterSave = remember { mutableStateOf(false) }
-    val showRenameDialog = remember { mutableStateOf(false) }
-    val showDeleteDialog = remember { mutableStateOf(false) }
-    val showSaveAsDialog = remember { mutableStateOf(false) }
+    var recordDialog by rememberSaveable { mutableStateOf<HomeRecordDialog?>(null) }
+    fun showRecordDialog(operation: HomeRecordOperation) {
+        if (uiState.recordId >= 0) recordDialog = HomeRecordDialog(uiState.recordId, uiState.recordName, operation)
+    }
 
     val context = LocalContext.current
 
@@ -357,7 +358,7 @@ internal fun HomeScreen(
                     }
 
                     HomeDropDownMenuItemId.RENAME -> {
-                        showRenameDialog.value = true
+                        showRecordDialog(HomeRecordOperation.RENAME)
                     }
 
                     HomeDropDownMenuItemId.DESCRIPTION -> {
@@ -369,11 +370,11 @@ internal fun HomeScreen(
                     }
 
                     HomeDropDownMenuItemId.SAVE_AS -> {
-                        showSaveAsDialog.value = true
+                        showRecordDialog(HomeRecordOperation.EXPORT)
                     }
 
                     HomeDropDownMenuItemId.DELETE -> {
-                        showDeleteDialog.value = true
+                        showRecordDialog(HomeRecordOperation.DELETE)
                     }
                 }
             },
@@ -495,7 +496,7 @@ internal fun HomeScreen(
             uiState.progress,
             !uiState.isRecording() && uiState.isShowWaveform,
             !uiState.isRecording() && uiState.isShowWaveform,
-            onRenameClick = { showRenameDialog.value = true },
+            onRenameClick = { showRecordDialog(HomeRecordOperation.RENAME) },
             onDescriptionClick = { onAction(HomeScreenAction.ShowDescriptionDialog) },
             onProgressChange = { onAction(HomeScreenAction.OnProgressBarStateChange(it)) },
             counter = if (!uiState.isRecording() && uiState.waveformState.durationMills > 0) ({
@@ -627,49 +628,40 @@ internal fun HomeScreen(
                 }
             }
             Column {
-                if (showDeleteDialog.value) {
-                    DeleteDialog(
-                        dialogText = stringResource(id = R.string.move_record_to_trash, uiState.recordName),
-                        onAcceptClick = {
-                            showDeleteDialog.value = false
-                            onAction(HomeScreenAction.DeleteActiveRecord)
-                        }, onDismissClick = {
-                            showDeleteDialog.value = false
+                val dialog = recordDialog
+                if (dialog != null) {
+                    androidx.compose.runtime.key(dialog) {
+                        when (dialog.operation) {
+                            HomeRecordOperation.DELETE -> DeleteDialog(
+                                dialogText = stringResource(R.string.move_record_to_trash, dialog.recordName),
+                                onAcceptClick = { recordDialog = null; onAction(HomeScreenAction.DeleteRecord(dialog.recordId)) },
+                                onDismissClick = { recordDialog = null },
+                            )
+                            HomeRecordOperation.EXPORT -> SaveAsDialog(
+                                dialogText = stringResource(R.string.record_name_will_be_copied_into_downloads, dialog.recordName),
+                                onAcceptClick = { recordDialog = null; onAction(HomeScreenAction.SaveRecordAs(dialog.recordId)) },
+                                onDismissClick = { recordDialog = null },
+                            )
+                            HomeRecordOperation.RENAME -> RenameAlertDialog(
+                                dialog.recordName,
+                                onAcceptClick = { recordDialog = null; onAction(HomeScreenAction.RenameRecord(dialog.recordId, it)) },
+                                onDismissClick = { recordDialog = null },
+                            )
                         }
-                    )
-                } else if (showSaveAsDialog.value) {
-                    SaveAsDialog(
-                        dialogText = stringResource(
-                            id = R.string.record_name_will_be_copied_into_downloads, uiState.recordName),
-                        onAcceptClick = {
-                            showSaveAsDialog.value = false
-                            onAction(HomeScreenAction.SaveActiveRecordAs)
-                        }, onDismissClick = {
-                            showSaveAsDialog.value = false
-                        }
-                    )
-                } else if (showRenameDialog.value) {
-                    RenameAlertDialog(
-                        uiState.recordName,
-                        onAcceptClick = {
-                            showRenameDialog.value = false
-                            onAction(HomeScreenAction.RenameActiveRecord(it))
-                        }, onDismissClick = {
-                            showRenameDialog.value = false
-                        }
-                    )
+                    }
                 } else if (uiState.showDescriptionDialog) {
-                    EditDescriptionDialog(
-                        initialDescription = uiState.recordDescription,
-                        initialWriteToFile = uiState.saveDescriptionToFile,
-                        isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.recordFormat, uiState.recordPath),
-                        onAcceptClick = { description, writeToFile ->
-                            onAction(HomeScreenAction.SaveActiveRecordDescription(description, writeToFile))
-                        },
-                        onDismissClick = {
-                            onAction(HomeScreenAction.DismissDescriptionDialog)
-                        }
-                    )
+                    androidx.compose.runtime.key(uiState.descriptionRecordId) {
+                        EditDescriptionDialog(
+                            initialDescription = uiState.descriptionInitialText,
+                            initialWriteToFile = uiState.saveDescriptionToFile,
+                            isWriteToFileSupported = isDescriptionFileWriteSupported(uiState.descriptionRecordFormat, uiState.descriptionRecordPath),
+                            isSaving = uiState.isSavingDescription,
+                            onAcceptClick = { description, writeToFile ->
+                                onAction(HomeScreenAction.SaveActiveRecordDescription(description, writeToFile))
+                            },
+                            onDismissClick = { onAction(HomeScreenAction.DismissDescriptionDialog) },
+                        )
+                    }
                 }
                 if (uiState.showLostRecordsDialog) {
                     LostRecordsDialog(

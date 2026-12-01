@@ -390,6 +390,8 @@ class WaveformDecodeService : Service() {
         decodeListener = listener
     }
 
+    fun hasPendingDecode(recordId: Long): Boolean = libraryReads.containsKey(recordId)
+
     class StopDecodeReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val stopIntent = Intent(context, WaveformDecodeService::class.java)

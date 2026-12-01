@@ -21,6 +21,7 @@ import android.net.Uri;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
+import android.media.AudioFormat;
 
 import com.dimowner.audiorecorder.ARApplication;
 import com.dimowner.audiorecorder.AppConstants;
@@ -52,6 +53,8 @@ public class AudioDecoder {
 
 	private int sampleRate;
 	private int channelCount;
+	private int pcmEncoding = AudioFormat.ENCODING_PCM_16BIT;
+	private int pcmSampleBytes = 2;
 	private int[] oneFrameAmps;
 	private int frameIndex = 0;
 
@@ -108,6 +111,49 @@ public class AudioDecoder {
 		int peak = 0;
 		for (int i = 0; i < count; i++) peak = Math.max(peak, Math.abs(oneFrameAmps[i]));
 		return (int) Math.sqrt(peak);
+	}
+
+	private static int pcmSampleBytes(int encoding) {
+		switch (encoding) {
+			case AudioFormat.ENCODING_PCM_8BIT: return 1;
+			case AudioFormat.ENCODING_PCM_16BIT: return 2;
+			case AudioFormat.ENCODING_PCM_24BIT_PACKED: return 3;
+			case AudioFormat.ENCODING_PCM_32BIT:
+			case AudioFormat.ENCODING_PCM_FLOAT: return 4;
+			default: throw new IllegalArgumentException("Unsupported decoder PCM encoding: " + encoding);
+		}
+	}
+
+	/** Normalize all codec output to the same PCM16 amplitude scale before downsampling. */
+	private int readPcmSample(ByteBuffer buffer) {
+		switch (pcmEncoding) {
+			case AudioFormat.ENCODING_PCM_8BIT: return ((buffer.get() & 255) - 128) * 256;
+			case AudioFormat.ENCODING_PCM_24BIT_PACKED:
+				return ((buffer.get() & 255) | ((buffer.get() & 255) << 8) | (buffer.get() << 16)) >> 8;
+			case AudioFormat.ENCODING_PCM_32BIT: return buffer.getInt() >> 16;
+			case AudioFormat.ENCODING_PCM_FLOAT:
+				float value = buffer.getFloat();
+				return Float.isFinite(value) ? Math.round(Math.max(-1f, Math.min(1f, value)) * 32768f) : 0;
+			default: return buffer.getShort();
+		}
+	}
+
+	private void outputFormat(MediaFormat format) {
+		int rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+		int channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+		if (rate <= 0 || channels <= 0) throw new IllegalArgumentException("Invalid decoder PCM format");
+		int encoding = format.containsKey(MediaFormat.KEY_PCM_ENCODING)
+				? format.getInteger(MediaFormat.KEY_PCM_ENCODING) : AudioFormat.ENCODING_PCM_16BIT;
+		int width = pcmSampleBytes(encoding);
+		if (rate != sampleRate || channels != channelCount) {
+			if (frameIndex > 0) gains.add(frameGain(frameIndex));
+			frameIndex = 0;
+			sampleRate = rate;
+			channelCount = channels;
+			oneFrameAmps = new int[Math.multiplyExact(Math.max(1, calculateSamplesPerFrame()), channels)];
+		}
+		pcmEncoding = encoding;
+		pcmSampleBytes = width;
 	}
 
 	/** One attempt owns its codec/extractor, including setup failures and late callbacks. */
@@ -184,7 +230,9 @@ public class AudioDecoder {
 
 		//TODO: Make waveform independent from dpPerSec!!!
 		dpPerSec = ARApplication.getDpPerSecond((float) duration/1000000f);
-		oneFrameAmps = new int[calculateSamplesPerFrame() * channelCount];
+		if (sampleRate <= 0 || channelCount <= 0) throw new IOException("Invalid audio sample rate or channels");
+		oneFrameAmps = new int[Math.multiplyExact(Math.max(1, calculateSamplesPerFrame()), channelCount)];
+		outputFormat(format);
 
 		String mimeType;
 		try {
@@ -235,6 +283,8 @@ public class AudioDecoder {
 
 			@Override
 			public void onOutputFormatChanged(@NonNull MediaCodec codec, @NonNull MediaFormat format) {
+				if (resources.closed.get()) return;
+				try { outputFormat(format); } catch (RuntimeException error) { fail(error, false); }
 			}
 
 			@Override
@@ -312,8 +362,10 @@ public class AudioDecoder {
 						outputBuffer.limit(info.offset + info.size);
 						outputBuffer.position(info.offset);
 						outputBuffer.order(ByteOrder.LITTLE_ENDIAN);
+						if (outputBuffer.remaining() % pcmSampleBytes != 0)
+							throw new IllegalArgumentException("Incomplete decoder PCM sample");
 						while (outputBuffer.remaining() > 0) {
-							oneFrameAmps[frameIndex] = outputBuffer.getShort();
+							oneFrameAmps[frameIndex] = readPcmSample(outputBuffer);
 							frameIndex++;
 							if (frameIndex >= oneFrameAmps.length) {
 								gains.add(frameGain(oneFrameAmps.length));

@@ -78,6 +78,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -100,12 +101,22 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val operations: RecordOperations = RecordOperations(recordsDataSource, prefs),
     private val importStatus: AudioImportStatus = AudioImportStatus(),
+    private val recordingOwnership: com.dimowner.audiorecorder.v2.audio.RecordingOwnership = com.dimowner.audiorecorder.v2.audio.RecordingOwnership(),
 ) : AndroidViewModel(context as Application), HomePresentation {
 
     @Inject lateinit var sharing: com.dimowner.audiorecorder.v2.data.export.RecordSharing
     @Inject lateinit var transcription: com.dimowner.audiorecorder.v2.transcription.TranscriptionRepository
 
-    private val externalWaveforms = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+    private data class WaveformRequest(val id: Long, val path: String, val duration: Long, val size: Long, val created: Long)
+    private val externalWaveforms = java.util.concurrent.ConcurrentHashMap.newKeySet<WaveformRequest>()
+    private val loadGeneration = java.util.concurrent.atomic.AtomicLong()
+    private var recordingUiActive = false
+    private var recordingUiId: Long? = null
+    private var recordingInfoGeneration = 0L
+    private var recordingInfoJob: Job? = null
+    private var descriptionDialogRevision = 0L
+    private var descriptionSaveJob: Job? = null
+    private var discardedRecordingId: Long? = null
     private var recordingStateJob: Job? = null
     private var recordingEventJob: Job? = null
 
@@ -120,7 +131,7 @@ class HomeViewModel @Inject constructor(
     override val event: SharedFlow<HomeScreenEvent?> = _event
 
     private var cleared = false
-    private val services = AudioServiceConnections(context.applicationContext,
+    private val services: AudioServiceConnections = AudioServiceConnections(context.applicationContext,
         onRecordingConnected = { service ->
             subscribeRecordingServiceState(service)
             subscribeRecordingServiceEvents(service)
@@ -134,7 +145,8 @@ class HomeViewModel @Inject constructor(
         },
         onDecoded = { recordId, _ ->
             viewModelScope.launch(ioDispatcher) {
-                if (recordId >= 0 && prefs.activeRecordId == recordId) updateState()
+                if (recordId >= 0 && prefs.activeRecordId == recordId)
+                    updateState(resetPlayProgress = false, requestWaveform = false)
             }
         })
     private val playbackService get() = services.playback
@@ -144,6 +156,12 @@ class HomeViewModel @Inject constructor(
         services.bindAudio()
         subscribePlayerUpdates()
         subscribeImportUpdates()
+        viewModelScope.launch {
+            recordingOwnership.active.drop(1).collect { active ->
+                loadGeneration.incrementAndGet()
+                if (!active) updateState(resetPlayProgress = false, requestWaveform = false)
+            }
+        }
 
         // Register AudioManagerHelper and subscribe to Bluetooth mic state
         _state.value = _state.value.copy(alwaysUseBluetoothMic = prefs.alwaysUseBluetoothMic)
@@ -182,6 +200,9 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun onRecordingServiceDisconnect() {
+        loadGeneration.incrementAndGet()
+        recordingInfoGeneration++
+        recordingInfoJob?.cancel()
         recordingStateJob?.cancel()
         recordingStateJob = null
         recordingEventJob?.cancel()
@@ -194,7 +215,22 @@ class HomeViewModel @Inject constructor(
             val context: Context = getApplication<Application>().applicationContext
             var lastProgressUpdate = 0L
             var initializedRecordId: Long? = null
+            var refreshAfterRecording = recordingUiActive
             service.recordingState.collect { recState ->
+                val active = recState.isRecording() || recState.recordingState == RecordingState.STARTING ||
+                    recState.recordingState == RecordingState.FINALIZING
+                val id = recState.recordId.takeIf { recState.isRecording() && it >= 0 }
+                if (active != recordingUiActive || id != recordingUiId) {
+                    loadGeneration.incrementAndGet()
+                    recordingInfoGeneration++
+                    recordingInfoJob?.cancel()
+                    recordingUiActive = active
+                    recordingUiId = id
+                    lastProgressUpdate = 0L
+                    if (active) _state.value = _state.value.copy(recordInfo = "", recordDescription = "")
+                }
+                if (active && _state.value.isShowLoadingProgress) _state.value = _state.value.copy(isShowLoadingProgress = false)
+                if (active) refreshAfterRecording = true
                 if (recState.recordingState == RecordingState.STARTING || recState.recordingState == RecordingState.FINALIZING) {
                     _state.value = _state.value.copy(bottomBarState = BottomBarState.FINALIZING,
                         keepScreenOn = false, waveformState = _state.value.waveformState.copy(isRecording = false))
@@ -249,13 +285,6 @@ class HomeViewModel @Inject constructor(
                                 recordDescription = "",
                                 keepScreenOn = prefs.isKeepScreenOn,
                             )
-                            withContext(ioDispatcher) {
-                                recordsDataSource.getRecord(prefs.recordedRecordId)?.let {
-                                    _state.value = state.value.copy(
-                                        recordInfo = it.toInfoCombinedText(context)
-                                    )
-                                }
-                            }
                         }
                         isResumed -> {
                             // Recording resumed from pause – update BottomBar state without resetting waveform
@@ -292,14 +321,6 @@ class HomeViewModel @Inject constructor(
                         )
                     }
 
-                    // Refresh record info (file size, etc.) at a slower interval to avoid IO churn
-                    val now = System.currentTimeMillis()
-                    if (now - lastProgressUpdate >= RECORDING_PROGRESS_UPDATE_INTERVAL) {
-                        lastProgressUpdate = now
-                        withContext(ioDispatcher) {
-                            updateRecordingProgressInfo()
-                        }
-                    }
                 } else {
                     initializedRecordId = null
                     // Covers STOPPED and IDLE (e.g. after stopForegroundService resets state,
@@ -316,6 +337,16 @@ class HomeViewModel @Inject constructor(
                             keepScreenOn = false,
                         )
                     }
+                }
+                // Metadata I/O must never stall pause/stop/progress delivery from StateFlow.
+                val now = System.currentTimeMillis()
+                if (id != null && now - lastProgressUpdate >= RECORDING_PROGRESS_UPDATE_INTERVAL) {
+                    lastProgressUpdate = now
+                    refreshRecordingInfo(id)
+                }
+                if (recState.recordingState == RecordingState.IDLE && refreshAfterRecording) {
+                    refreshAfterRecording = false
+                    viewModelScope.launch { updateState(resetPlayProgress = false) }
                 }
             }
         }
@@ -385,12 +416,19 @@ class HomeViewModel @Inject constructor(
     internal suspend fun handleRecordingStopped(recordedRecordId: Long, recordName: String?) {
         withContext(ioDispatcher) {
             if (recordedRecordId >= 0) {
-                if (_state.value.isDeleteRecordingProgressRequested) {
+                if (discardedRecordingId == recordedRecordId) {
+                    discardedRecordingId = null
                     moveRecordToRecycle(recordedRecordId, false)
                 } else if (prefs.askToRenameAfterRecordingStopped) {
                     updateState()
                     val record = recordsDataSource.getRecord(recordedRecordId)
                     withContext(mainDispatcher) {
+                        val live = recordingService?.recordingState?.value
+                        if (prefs.activeRecordId != recordedRecordId ||
+                            prefs.recordedRecordId.let { it >= 0 && it != recordedRecordId } ||
+                            live?.let { (it.isRecording() || it.recordingState == RecordingState.STARTING ||
+                                it.recordingState == RecordingState.FINALIZING) && it.recordId != recordedRecordId } == true)
+                            return@withContext
                         _state.value = _state.value.copy(
                             recordId = record?.id ?: recordedRecordId,
                             renameAfterRecordingId = recordedRecordId,
@@ -462,6 +500,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onStart() {
+        // A new foreground visit may retry refused, cancelled or failed decode work.
+        externalWaveforms.clear()
         // Re-subscribe to recording service flows if the service is already bound
         // but the jobs were cancelled (e.g. after navigating away and back).
         recordingService?.let { service ->
@@ -505,41 +545,64 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun onStop() {
+        loadGeneration.incrementAndGet()
+        recordingInfoGeneration++
+        recordingInfoJob?.cancel()
         recordingStateJob?.cancel()
         recordingStateJob = null
         recordingEventJob?.cancel()
         recordingEventJob = null
     }
 
-    private suspend fun updateRecordingProgressInfo() {
-        val context: Context = getApplication<Application>().applicationContext
-        val record = recordsDataSource.getRecord(prefs.recordedRecordId)
-        record?.let {
-            val file = File(record.path)
-            withContext(mainDispatcher) {
-                _state.value = _state.value.copy(
-                    recordInfo = record.copy(size = file.length()).toInfoCombinedText(context)
-                )
-            }
+    private fun refreshRecordingInfo(id: Long) {
+        if (recordingInfoJob?.isActive == true) return
+        val generation = recordingInfoGeneration
+        recordingInfoJob = viewModelScope.launch(mainDispatcher) {
+            try {
+                val info = withContext(ioDispatcher) {
+                    recordsDataSource.getRecord(id)?.let { record ->
+                        val size = if (record.path.startsWith("content://")) record.size else File(record.path).length()
+                        record.copy(size = size).toInfoCombinedText(getApplication())
+                    }
+                }
+                if (generation == recordingInfoGeneration && recordingUiId == id && recordingUiActive && info != null)
+                    _state.value = _state.value.copy(recordInfo = info)
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure, "Recording metadata unavailable") }
         }
     }
 
-    private suspend fun updateState(resetPlayProgress: Boolean = true) {
-        val context: Context = getApplication<Application>().applicationContext
-        val activeRecord = recordsDataSource.getActiveRecord()
-        if (activeRecord != null) {
-            val lostRecord = if (activeRecord.isLostRecord()) {
-                activeRecord
-            } else {
-                null
+    private fun recordingOwnsUi(): Boolean = recordingOwnership.active.value || recordingUiActive || prefs.recordedRecordId >= 0 ||
+        recordingService?.recordingState?.value?.let {
+            it.isRecording() || it.recordingState == RecordingState.STARTING || it.recordingState == RecordingState.FINALIZING
+        } == true
+
+    /** Publish only the newest query for the same selection while the recorder does not own UI. */
+    private suspend fun updateState(resetPlayProgress: Boolean = true, requestWaveform: Boolean = true): Unit = withContext(mainDispatcher) {
+        val request = loadGeneration.incrementAndGet()
+        if (recordingOwnsUi()) {
+            _state.value = _state.value.copy(isShowLoadingProgress = false)
+            return@withContext
+        }
+        val selectedId = prefs.activeRecordId
+        fun current() = request == loadGeneration.get() && selectedId == prefs.activeRecordId && !recordingOwnsUi()
+        try {
+            val (activeRecord, lostRecord) = withContext(ioDispatcher) {
+                val row = recordsDataSource.getActiveRecord()
+                row to row?.takeIf { it.isLostRecord() }
             }
-            if ((activeRecord.path.startsWith("content://") || File(activeRecord.path).parentFile ==
-                    File(context.filesDir, com.dimowner.audiorecorder.v2.library.LibraryRepository.IMPORT_DIRECTORY)) && !activeRecord.isWaveformProcessed &&
-                activeRecord.amps.isEmpty() && activeRecord.durationMills < com.dimowner.audiorecorder.AppConstants.DECODE_DURATION &&
-                externalWaveforms.add(activeRecord.id)) {
-                decodeRecord(activeRecord.id, activeRecord.path, activeRecord.durationMills)
-            }
-            withContext(mainDispatcher) {
+            if (!current()) return@withContext
+            if (activeRecord != null) {
+                if (activeRecord.id != selectedId) return@withContext
+                val context = getApplication<Application>()
+                if (requestWaveform && (activeRecord.path.startsWith("content://") || File(activeRecord.path).parentFile ==
+                        File(context.filesDir, com.dimowner.audiorecorder.v2.library.LibraryRepository.IMPORT_DIRECTORY)) &&
+                    !activeRecord.isWaveformProcessed && activeRecord.amps.isEmpty() && activeRecord.durationMills > 0 &&
+                    activeRecord.durationMills < com.dimowner.audiorecorder.AppConstants.DECODE_DURATION && !services.isDecoding(activeRecord.id)) {
+                    val source = WaveformRequest(activeRecord.id, activeRecord.path, activeRecord.durationMills, activeRecord.size, activeRecord.created)
+                    if (externalWaveforms.add(source) && !decodeRecord(activeRecord.id, activeRecord.path, activeRecord.durationMills))
+                        externalWaveforms.remove(source)
+                }
                 val previousRange = _state.value.playbackInterval
                 val bounds = if (activeRecord.durationMills > 0) previousRange?.takeIf {
                     it.path == activeRecord.path && it.duration == activeRecord.durationMills
@@ -551,136 +614,35 @@ class HomeViewModel @Inject constructor(
                     _state.value.waveformState.progressMills.coerceIn(0, activeRecord.durationMills.coerceAtLeast(0))
                 _state.value = _state.value.copy(
                     time = TimeUtils.formatTimeIntervalHourMinSec2(position),
-                    progress = millsToProgress(position, activeRecord.durationMills),
-                    playbackInterval = bounds,
+                    progress = millsToProgress(position, activeRecord.durationMills), playbackInterval = bounds,
                     playbackZoom = if (sameSource) _state.value.playbackZoom else 0f,
                     waveformState = _state.value.waveformState.copy(
-                        widthScale = calculateScale(
-                            activeRecord.durationMills,
-                            defaultWidthScale = AppConstantsV2.DEFAULT_WIDTH_SCALE
-                        ),
-                        durationMills = activeRecord.durationMills,
-                        progressMills = position,
-                        waveformData = adjustWaveformHeights(activeRecord.amps),
-                        durationSample = activeRecord.amps.size,
-                        gridStepMills = calculateGridStep(activeRecord.durationMills),
-                        isRecording = _state.value.bottomBarState != BottomBarState.READY_TO_START_RECORDING,
-                        waveformDataOffset = 0,
-                    ),
+                        widthScale = calculateScale(activeRecord.durationMills, defaultWidthScale = AppConstantsV2.DEFAULT_WIDTH_SCALE),
+                        durationMills = activeRecord.durationMills, progressMills = position,
+                        waveformData = adjustWaveformHeights(activeRecord.amps), durationSample = activeRecord.amps.size,
+                        gridStepMills = calculateGridStep(activeRecord.durationMills), isRecording = false, waveformDataOffset = 0),
                     startTime = TimeUtils.formatTimeIntervalHourMinSec2(0),
                     endTime = TimeUtils.formatTimeIntervalHourMinSec2(activeRecord.durationMills),
-                    recordId = activeRecord.id,
-                    isBookmarked = activeRecord.isBookmarked,
-                    recordFormat = activeRecord.format,
-                    recordPath = activeRecord.path,
-                    recordName = activeRecord.name,
-                    recordDescription = activeRecord.description,
-                    recordInfo = activeRecord.toInfoCombinedText(context),
-                    isShowWaveform = true,
-                    isShowLoadingProgress = false,
-                    isDeleteRecordingProgressRequested = false,
-                    showLostRecordsDialog = lostRecord != null,
-                    lostRecord = lostRecord,
-                )
+                    recordId = activeRecord.id, isBookmarked = activeRecord.isBookmarked, recordFormat = activeRecord.format,
+                    recordPath = activeRecord.path, recordName = activeRecord.name, recordDescription = activeRecord.description,
+                    recordInfo = activeRecord.toInfoCombinedText(context), isShowWaveform = true, isShowLoadingProgress = false,
+                    isDeleteRecordingProgressRequested = false, showLostRecordsDialog = lostRecord != null, lostRecord = lostRecord)
                 audioPlayer.setPlaybackInterval(bounds)
-            }
-        } else {
-            // If the recording service hasn't connected yet (binding is async) but we know
-            // a recording session is in progress (recordedRecordId >= 0), skip resetting the UI
-            // here. subscribeRecordingServiceState will push the correct PAUSED/RECORDING state
-            // as soon as the service connection is established.
-            if (recordingService == null && prefs.recordedRecordId >= 0) {
-                Timber.d("updateState: recording service not yet bound but recording in progress (recordedRecordId=${prefs.recordedRecordId}), deferring state update")
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(isShowLoadingProgress = false)
-                }
-                return
-            }
-            val recState = recordingService?.recordingState?.value
-            val isServiceRecording = recState?.isRecording() == true
-            val bottomBarState = recState.toBottomBarState()
-            if (isServiceRecording) {
-                recordsDataSource.getRecord(prefs.recordedRecordId)?.let {
-                    val recordInfo = it.toInfoCombinedText(context)
-                    val hasWaveformData = recState.durationMills > 0
-                    val waveformState = if (hasWaveformData) {
-                        WaveformState(
-                            waveformData = recState.amplitudes,
-                            durationSample = recState.totalSampleCount,
-                            durationMills = recState.durationMills,
-                            progressMills = recState.durationMills,
-                            widthScale = recState.widthScale,
-                            gridStepMills = RECORDING_GRID_STEP,
-                            isRecording = true,
-                            waveformDataOffset = recState.waveformDataOffset,
-                        )
-                    } else {
-                        WaveformState(isRecording = true)
-                    }
-                    if (bottomBarState == BottomBarState.RECORDING) {
-                        withContext(mainDispatcher) {
-                            _state.value = state.value.copy(
-                                bottomBarState = BottomBarState.RECORDING,
-                                waveformState = waveformState,
-                                isShowLoadingProgress = false,
-                                isShowWaveform = true,
-                                startTime = "",
-                                endTime = "",
-                                time = TimeUtils.formatTimeIntervalHourMinSec2(recState.durationMills),
-                                recordInfo = recordInfo,
-                                recordName = context.getString(R.string.recording_progress),
-                                keepScreenOn = prefs.isKeepScreenOn,
-                            )
-                        }
-                    } else if (bottomBarState == BottomBarState.PAUSED) {
-                        withContext(mainDispatcher) {
-                            _state.value = state.value.copy(
-                                bottomBarState = BottomBarState.PAUSED,
-                                waveformState = waveformState,
-                                isShowLoadingProgress = false,
-                                isShowWaveform = true,
-                                startTime = "",
-                                endTime = "",
-                                time = TimeUtils.formatTimeIntervalHourMinSec2(recState.durationMills),
-                                recordInfo = recordInfo,
-                                recordName = context.getString(R.string.recording_paused),
-                                keepScreenOn = false,
-                            )
-                        }
-                    }
-                }
             } else {
-                withContext(mainDispatcher) {
-                    // Preserve Bluetooth mic state when resetting the screen state,
-                    // otherwise devices detected before this reset never reappear
-                    // (bluetoothMicState is a StateFlow and won't re-emit an unchanged value).
-                    val bluetoothState = audioManagerHelper.bluetoothMicState.value
-                    _state.value = HomeScreenState(
-                        bottomBarState = bottomBarState,
-                        waveformState = WaveformState(), playbackInterval = null, playbackZoom = 0f,
-                        isBluetoothMicAvailable = bluetoothState.isAvailable,
-                        isBluetoothMicEnabled = bluetoothState.isEnabled,
-                        bluetoothDeviceName = bluetoothState.deviceName,
-                        connectedBluetoothDevices = bluetoothState.connectedDevices,
-                        selectedBluetoothDevice = bluetoothState.selectedDevice,
-                        alwaysUseBluetoothMic = prefs.alwaysUseBluetoothMic,
-                        // Preserve a pending local-storage info dialog across this full reset.
-//                        showLocalStorageInfoDialog = _state.value.showLocalStorageInfoDialog,
-                    )
-                }
+                val bluetooth = audioManagerHelper.bluetoothMicState.value
+                _state.value = HomeScreenState(
+                    isBluetoothMicAvailable = bluetooth.isAvailable, isBluetoothMicEnabled = bluetooth.isEnabled,
+                    bluetoothDeviceName = bluetooth.deviceName, connectedBluetoothDevices = bluetooth.connectedDevices,
+                    selectedBluetoothDevice = bluetooth.selectedDevice, alwaysUseBluetoothMic = prefs.alwaysUseBluetoothMic,
+                    isShowImportProgress = importStatus.state.value.pending > 0,
+                    selectedAudioSource = prefs.settingAudioSource,
+                    isSystemAudioRecordingSelected = prefs.settingAudioSource.isSystemAudio && isSystemAudioCaptureSupported())
             }
-        }
-    }
-
-    private fun RecordingServiceState?.toBottomBarState(): BottomBarState {
-        return if (this?.recordingState == RecordingState.STARTING || this?.recordingState == RecordingState.FINALIZING) {
-            BottomBarState.FINALIZING
-        } else if (this?.isPaused() == true) {
-            BottomBarState.PAUSED
-        } else if (this?.isRecording() == true) {
-            BottomBarState.RECORDING
-        } else {
-            BottomBarState.READY_TO_START_RECORDING
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+        } catch (failure: Exception) {
+            if (current()) { _state.value = _state.value.copy(isShowLoadingProgress = false); Timber.w(failure, "Active record unavailable") }
+        } finally {
+            if (request == loadGeneration.get()) _state.value = _state.value.copy(isShowLoadingProgress = false)
         }
     }
 
@@ -706,38 +668,44 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun decodeRecord(recordId: Long, path: String, durationMills: Long) {
+    private fun decodeRecord(recordId: Long, path: String, durationMills: Long): Boolean =
         WaveformDecodeService.request(
             getApplication<Application>().applicationContext,
             recordId,
             path,
             durationMills
         )
-    }
 
     fun shareActiveRecord() {
+        val id = _state.value.recordId
         viewModelScope.launch(ioDispatcher) {
-            val result = sharing.share(listOf(prefs.activeRecordId))
+            val result = sharing.share(listOf(id))
             if (!result.isSuccess) handleError(result.errorMessage(getApplication()))
         }
     }
 
     fun showActiveRecordInfo() {
+        val id = _state.value.recordId
         viewModelScope.launch(ioDispatcher) {
-            recordsDataSource.getActiveRecord()?.toRecordInfoState()?.let {
+            recordsDataSource.getRecord(id)?.toRecordInfoState()?.let {
                 emitEvent(HomeScreenEvent.RecordInformationEvent(it))
             }
         }
     }
 
-    fun renameActiveRecord(newName: String) {
+    fun renameRecord(recordId: Long, newName: String) {
+        if (recordId < 0) return
         showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            val activeRecord = recordsDataSource.getActiveRecord()
-            if (activeRecord != null) {
-                performRenameActiveRecord(newName, activeRecord)
-                updateState(false)
-            }
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                val record = withContext(ioDispatcher) { recordsDataSource.getRecord(recordId) }
+                if (record == null) handleError(getApplication<Application>().getString(R.string.library_error))
+                else if (withContext(ioDispatcher) { performRenameActiveRecord(newName, record) }) updateState(false)
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not rename recording")
+                handleError(getApplication<Application>().getString(R.string.library_error))
+            } finally { showLoadingProgress(false) }
         }
     }
 
@@ -798,62 +766,69 @@ class HomeViewModel @Inject constructor(
     }
 
     fun showDescriptionDialog() {
+        if (_state.value.recordId < 0 || descriptionSaveJob?.isActive == true) return
+        descriptionDialogRevision++
         _state.value = _state.value.copy(
             showDescriptionDialog = true,
+            descriptionRecordId = _state.value.recordId,
+            descriptionInitialText = _state.value.recordDescription,
+            descriptionRecordFormat = _state.value.recordFormat,
+            descriptionRecordPath = _state.value.recordPath,
             saveDescriptionToFile = prefs.saveDescriptionToFile,
         )
     }
 
     fun dismissDescriptionDialog() {
-        _state.value = _state.value.copy(showDescriptionDialog = false)
+        descriptionDialogRevision++
+        _state.value = _state.value.copy(showDescriptionDialog = false, descriptionRecordId = -1)
     }
 
     fun saveActiveRecordDescription(description: String, writeToFile: Boolean) {
-        val isFileWriteSupported = isDescriptionFileWriteSupported(_state.value.recordFormat, _state.value.recordPath)
+        val target = _state.value.descriptionRecordId
+        if (target < 0 || descriptionSaveJob?.isActive == true) return
+        val revision = descriptionDialogRevision
+        _state.value = _state.value.copy(isSavingDescription = true)
+        val isFileWriteSupported = isDescriptionFileWriteSupported(_state.value.descriptionRecordFormat, _state.value.descriptionRecordPath)
         if (isFileWriteSupported) {
             prefs.saveDescriptionToFile = writeToFile
         }
 
-        viewModelScope.launch(ioDispatcher) {
-            val activeRecord = recordsDataSource.getActiveRecord()
-            if (activeRecord != null) {
-                val result = operations.description(activeRecord.id, description, writeToFile)
+        descriptionSaveJob = viewModelScope.launch(mainDispatcher) {
+            try {
+                val result = withContext(ioDispatcher) { operations.description(target, description, writeToFile) }
                 if (!result.isSuccess) { handleError(result.errorMessage(getApplication())); return@launch }
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(
-                        showDescriptionDialog = false,
-                        recordDescription = description,
-                    )
-                }
-            } else {
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(showDescriptionDialog = false)
-                }
-            }
+                val sameRecord = _state.value.recordId == target && prefs.activeRecordId == target
+                val sameDialog = revision == descriptionDialogRevision
+                _state.value = _state.value.copy(
+                    showDescriptionDialog = if (sameDialog) false else _state.value.showDescriptionDialog,
+                    descriptionRecordId = if (sameDialog) -1 else _state.value.descriptionRecordId,
+                    recordDescription = if (sameRecord) description.take(AppConstantsV2.RECORD_DESCRIPTION_MAX_LENGTH) else _state.value.recordDescription)
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure, "Could not save record description"); handleError(getApplication<Application>().getString(R.string.library_error))
+            } finally { _state.value = _state.value.copy(isSavingDescription = false) }
         }
     }
 
     fun openActiveRecordWithAnotherApp() {
+        val id = _state.value.recordId
         viewModelScope.launch(ioDispatcher) {
-            val result = sharing.open(prefs.activeRecordId)
+            val result = sharing.open(id)
             if (!result.isSuccess) handleError(result.errorMessage(getApplication()))
         }
     }
 
-    fun saveActiveRecordAs() {
-        viewModelScope.launch(ioDispatcher) {
-            val activeRecord = recordsDataSource.getActiveRecord()
-            if (activeRecord != null) {
-                AudioExportService.request(
-                    getApplication<Application>().applicationContext,
-                    activeRecord.id
-                )
-            }
+    fun saveRecordAs(recordId: Long) {
+        if (recordId < 0) return
+        try {
+            AudioExportService.request(getApplication<Application>(), recordId)
+        } catch (failure: RuntimeException) {
+            Timber.w(failure, "Could not start record export")
+            handleError(getApplication<Application>().getString(R.string.library_error))
         }
     }
 
-    fun deleteActiveRecord() {
-        moveRecordToRecycle(prefs.activeRecordId)
+    fun deleteRecord(recordId: Long) {
+        if (recordId >= 0) moveRecordToRecycle(recordId)
     }
 
     private fun moveRecordToRecycle(recordId: Long, showName: Boolean = true) {
@@ -1055,6 +1030,7 @@ class HomeViewModel @Inject constructor(
         projectionResultCode: Int = Activity.RESULT_CANCELED,
         projectionData: Intent? = null,
     ) {
+        loadGeneration.incrementAndGet()
         playbackStartJob?.cancel()
         playbackStartJob = null
         audioPlayer.stop()
@@ -1085,6 +1061,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun handleOnDeleteRecordingProgressClick() {
+        discardedRecordingId = recordingService?.recordingState?.value?.recordId?.takeIf { it >= 0 }
+            ?: prefs.recordedRecordId.takeIf { it >= 0 }
         // Set the flag BEFORE stopping recording so handleRecordingStopped() sees it
         _state.value = state.value.copy(
             isDeleteRecordingProgressRequested = true,
@@ -1145,13 +1123,9 @@ class HomeViewModel @Inject constructor(
             HomeScreenAction.ShareActiveRecord -> shareActiveRecord()
             HomeScreenAction.ShowActiveRecordInfo -> showActiveRecordInfo()
             HomeScreenAction.OpenActiveRecordWithAnotherApp -> openActiveRecordWithAnotherApp()
-            HomeScreenAction.DeleteActiveRecord -> deleteActiveRecord()
-            HomeScreenAction.SaveActiveRecordAs -> saveActiveRecordAs()
-            is HomeScreenAction.RenameActiveRecord -> {
-                viewModelScope.launch(mainDispatcher) {
-                    renameActiveRecord(action.newName)
-                }
-            }
+            is HomeScreenAction.DeleteRecord -> deleteRecord(action.recordId)
+            is HomeScreenAction.SaveRecordAs -> saveRecordAs(action.recordId)
+            is HomeScreenAction.RenameRecord -> renameRecord(action.recordId, action.newName)
             is HomeScreenAction.UpdateActiveRecordNameAndDescription -> {
                 updateActiveRecordNameAndDescription(action.newName, action.newDescription, action.writeToFile, action.transcribe)
             }
@@ -1365,7 +1339,10 @@ class HomeViewModel @Inject constructor(
             // next launch the mic switch would show as off even though the Bluetooth
             // recording is still running. While a recording is in progress, only stop
             // observing device changes and leave the routing untouched.
-            val isRecordingActive = recordingService?.recordingState?.value?.isRecording() == true
+            val live = recordingService?.recordingState?.value
+            val isRecordingActive = recordingOwnership.active.value || prefs.recordedRecordId >= 0 || live?.let {
+                it.isRecording() || it.recordingState == RecordingState.STARTING || it.recordingState == RecordingState.FINALIZING
+            } == true
             if (isRecordingActive) {
                 audioManagerHelper.unregister()
             } else {
@@ -1436,6 +1413,11 @@ data class HomeScreenState(
     val showRenameAfterRecordingDialog: Boolean = false,
     // Show description edit dialog
     val showDescriptionDialog: Boolean = false,
+    val descriptionRecordId: Long = -1,
+    val descriptionInitialText: String = "",
+    val descriptionRecordFormat: String = "",
+    val descriptionRecordPath: String = "",
+    val isSavingDescription: Boolean = false,
     val saveDescriptionToFile: Boolean = true,
     // Broken record detection and restoration
     val showBrokenRecordDialog: Boolean = false,
@@ -1465,10 +1447,10 @@ sealed class HomeScreenAction {
     data object ShareActiveRecord : HomeScreenAction()
     data object ShowActiveRecordInfo : HomeScreenAction()
     data object OpenActiveRecordWithAnotherApp : HomeScreenAction()
-    data object DeleteActiveRecord : HomeScreenAction()
+    data class DeleteRecord(val recordId: Long) : HomeScreenAction()
     data class RestoreRecordFromRecycle(val recordId: Long) : HomeScreenAction()
-    data object SaveActiveRecordAs : HomeScreenAction()
-    data class RenameActiveRecord(val newName: String) : HomeScreenAction()
+    data class SaveRecordAs(val recordId: Long) : HomeScreenAction()
+    data class RenameRecord(val recordId: Long, val newName: String) : HomeScreenAction()
     data class UpdateActiveRecordNameAndDescription(val newName: String, val newDescription: String, val writeToFile: Boolean, val transcribe: Boolean = false) : HomeScreenAction()
     data object OnSeekStart : HomeScreenAction()
     data object OnPlayClick : HomeScreenAction()

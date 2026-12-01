@@ -117,6 +117,21 @@ internal class RecordsViewModel @Inject constructor(
 
     private val queryLoader = RecordsQueryLoader(recordsDataSource, viewModelScope, ioDispatcher)
     private var listeningToPlayer = false
+    private var selectionGeneration = 0L
+    private var batchDialogGeneration = 0L
+    private var operationGeneration = 0L
+    private val descriptionSaves = mutableSetOf<Long>()
+
+    private fun beginRecordOperation(record: RecordListItem) {
+        operationGeneration++
+        _state.value = _state.value.copy(operationSelectedRecord = record,
+            showRenameDialog = false, showEditDescriptionDialog = false,
+            showSaveAsDialog = false, showMoveToRecycleDialog = false,
+            isSavingDescription = record.recordId in descriptionSaves)
+    }
+
+    private fun currentOperation(id: Long, generation: Long) =
+        operationGeneration == generation && _state.value.operationSelectedRecord?.recordId == id
 
     init {
         viewModelScope.launch(ioDispatcher) {
@@ -132,8 +147,11 @@ internal class RecordsViewModel @Inject constructor(
                 if (loaded.revision == 0L || loaded.revision == revision) return@collectLatest
                 val context = getApplication<Application>().applicationContext
                 val items = loaded.records.map { it.toRecordListItem(context) }
+                val playerRecord = loaded.playerRecord?.toRecordListItem(context)
                 val lost = if (loaded.resetPlayback) checkForLostRecords(loaded.records) else _state.value.lostRecords
-                val selectedIds = withContext(mainDispatcher) { savedStateHandle.get<LongArray>("records.selection")?.toList().orEmpty() }
+                val (selectionRequest, selectedIds) = withContext(mainDispatcher) {
+                    selectionGeneration to savedStateHandle.get<LongArray>("records.selection")?.toList().orEmpty()
+                }
                 val selected = if (selectedIds.isEmpty()) emptyList() else recordsDataSource.getRecords(selectedIds)
                     .filterNot { it.isMovedToRecycle }.map { it.toRecordListItem(context) }
                 withContext(mainDispatcher) {
@@ -141,17 +159,20 @@ internal class RecordsViewModel @Inject constructor(
                     if (latest.requestId != loaded.requestId || latest.revision != loaded.revision) return@withContext
                     val activeId = prefs.activeRecordId
                     val active = if (loaded.resetPlayback) items.find { it.recordId == activeId }
+                        ?: playerRecord?.takeIf { it.recordId == activeId }
                         ?: _state.value.activeRecord?.takeIf { it.recordId == activeId } else _state.value.activeRecord
+                    val selectionIsCurrent = selectionGeneration == selectionRequest
                     _state.value = _state.value.copy(
                         recordsMap = items.groupRecordsByDate(context, loaded.query.sortOrder),
-                        selection = RecordSelection(selected), filterOptions = loaded.options,
+                        selection = if (selectionIsCurrent) RecordSelection(selected) else _state.value.selection,
+                        filterOptions = loaded.options,
                         showDeletedRecordsButton = loaded.deletedCount > 0, deletedRecordsCount = loaded.deletedCount,
                         showRecordPlaybackPanel = if (loaded.resetPlayback) loaded.showPlayer && active != null else _state.value.showRecordPlaybackPanel,
                         activeRecord = active, hasMoreData = loaded.hasMore, isShowLoadingProgress = latest.loading,
                         isRecording = audioRecorderDelegate.provideAudioRecorder().isRecording,
                         recordedRecordId = prefs.recordedRecordId, lostRecords = lost,
                         showLostRecordsDialog = if (loaded.resetPlayback) lost.isNotEmpty() else _state.value.showLostRecordsDialog)
-                    savedStateHandle["records.selection"] = selected.map { it.recordId }.toLongArray()
+                    if (selectionIsCurrent) saveSelection()
                     revision = loaded.revision
                 }
             }
@@ -222,17 +243,22 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun bookmarkRecord(recordId: Long, addToBookmarks: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            recordsDataSource.getRecord(recordId)?.let {
-                recordsDataSource.setFlag(recordId, addToBookmarks)
-            }
-            val updated = recordsDataSource.getRecord(recordId)
-            if (updated != null) {
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.updateRecordInMap(recordId) { oldRecord ->
-                        oldRecord.copy(isBookmarked = addToBookmarks)
-                    }
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                if (!withContext(ioDispatcher) { recordsDataSource.setFlag(recordId, addToBookmarks) }) {
+                    showInfoMessage(R.string.library_error)
+                    return@launch
                 }
+                queryLoader.updateFlag(recordId, addToBookmarks)
+                _state.value = _state.value.copy(
+                    activeRecord = _state.value.activeRecord?.let {
+                        if (it.recordId == recordId) it.copy(isBookmarked = addToBookmarks) else it
+                    }).updateRecordInMap(recordId) { it.copy(isBookmarked = addToBookmarks) }
+                if (currentQuery().filter.bookmarkedOnly) reloadFirstPage()
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not update record flag")
+                showInfoMessage(R.string.library_error)
             }
         }
     }
@@ -272,20 +298,7 @@ internal class RecordsViewModel @Inject constructor(
 
     private fun bookmarkActiveRecord() {
         val record = _state.value.activeRecord ?: return
-        val newIsBookmarked = !record.isBookmarked
-        viewModelScope.launch(ioDispatcher) {
-            recordsDataSource.getRecord(record.recordId)?.let {
-                recordsDataSource.setFlag(record.recordId, newIsBookmarked)
-            }
-            withContext(mainDispatcher) {
-                val updatedRecord = record.copy(isBookmarked = newIsBookmarked)
-                _state.value = _state.value.copy(
-                    activeRecord = updatedRecord
-                ).updateRecordInMap(record.recordId) { oldRecord ->
-                    oldRecord.copy(isBookmarked = newIsBookmarked)
-                }
-            }
-        }
+        bookmarkRecord(record.recordId, !record.isBookmarked)
     }
 
     private fun playNextRecord() {
@@ -369,6 +382,7 @@ internal class RecordsViewModel @Inject constructor(
 
     fun onRenameRecordRequest(record: RecordListItem) {
         multiSelectCancel()
+        beginRecordOperation(record)
         _state.value = _state.value.copy(
             showRenameDialog = true,
             operationSelectedRecord = record
@@ -376,24 +390,35 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun onRenameRecordDismiss() {
+        operationGeneration++
         _state.value = _state.value.copy(
             showRenameDialog = false,
         )
     }
 
     fun renameRecord(recordId: Long, newName: String) {
-        viewModelScope.launch(ioDispatcher) {
-            val result = operations.rename(recordId, newName)
-            if (result.isSuccess) {
-                showInfoMessage(R.string.msg_record_renamed, newName)
-                _state.value = _state.value.copy(recordsMap = _state.value.recordsMap.mapRecordInMap(recordId) { it.copy(name = newName) })
-            } else emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication<Application>())))
-            _state.value = _state.value.copy(showRenameDialog = false, operationSelectedRecord = null)
+        val generation = operationGeneration
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                val result = withContext(ioDispatcher) { operations.rename(recordId, newName) }
+                if (result.isSuccess) {
+                    showInfoMessage(R.string.msg_record_renamed, newName)
+                    _state.value = _state.value.copy(
+                        recordsMap = _state.value.recordsMap.mapRecordInMap(recordId) { it.copy(name = newName) },
+                        activeRecord = _state.value.activeRecord?.let { if (it.recordId == recordId) it.copy(name = newName) else it })
+                    if (currentOperation(recordId, generation)) _state.value = _state.value.copy(showRenameDialog = false, operationSelectedRecord = null)
+                } else emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication<Application>())))
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not rename recording")
+                showInfoMessage(R.string.library_error)
+            }
         }
     }
 
     fun onEditDescriptionRequest(record: RecordListItem) {
         multiSelectCancel()
+        beginRecordOperation(record)
         _state.value = _state.value.copy(
             showEditDescriptionDialog = true,
             saveDescriptionToFile = prefs.saveDescriptionToFile,
@@ -402,33 +427,43 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun onEditDescriptionDismiss() {
+        operationGeneration++
         _state.value = _state.value.copy(
             showEditDescriptionDialog = false,
-            operationSelectedRecord = null
+            operationSelectedRecord = null,
+            isSavingDescription = false,
         )
     }
 
     fun saveRecordDescription(recordId: Long, description: String, writeToFile: Boolean) {
-        // Only remember the checkbox choice for formats that actually support file-write,
-        // so a forced-off 3GP save doesn't clobber the default for other formats.
+        if (recordId < 0 || !descriptionSaves.add(recordId)) return
+        val generation = operationGeneration
         val isFileWriteSupported = _state.value.operationSelectedRecord
-            ?.let { isDescriptionFileWriteSupported(it.format, it.path) } ?: true
-        if (isFileWriteSupported) {
-            prefs.saveDescriptionToFile = writeToFile
-        }
-        viewModelScope.launch(ioDispatcher) {
-            val result = operations.description(recordId, description, writeToFile)
-            _state.value = if (result.isSuccess) {
-                _state.value.copy(
-                    showEditDescriptionDialog = false,
-                    operationSelectedRecord = null,
-                    recordsMap = _state.value.recordsMap.mapRecordInMap(recordId) { oldRecord ->
-                        oldRecord.copy(description = description)
-                    }
-                )
-            } else {
-                emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
-                _state.value
+            ?.takeIf { it.recordId == recordId }?.let { isDescriptionFileWriteSupported(it.format, it.path) } ?: true
+        if (isFileWriteSupported) prefs.saveDescriptionToFile = writeToFile
+        if (_state.value.operationSelectedRecord?.recordId == recordId)
+            _state.value = _state.value.copy(isSavingDescription = true)
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                val result = withContext(ioDispatcher) { operations.description(recordId, description, writeToFile) }
+                if (result.isSuccess) {
+                    val saved = description.take(com.dimowner.audiorecorder.AppConstantsV2.RECORD_DESCRIPTION_MAX_LENGTH)
+                    queryLoader.updateDescription(recordId, saved)
+                    _state.value = _state.value.copy(
+                        recordsMap = _state.value.recordsMap.mapRecordInMap(recordId) { it.copy(description = saved) },
+                        activeRecord = _state.value.activeRecord?.let { if (it.recordId == recordId) it.copy(description = saved) else it })
+                    if (currentOperation(recordId, generation)) _state.value = _state.value.copy(
+                        showEditDescriptionDialog = false, operationSelectedRecord = null, isSavingDescription = false)
+                    if (currentQuery().search.isNotBlank()) reloadFirstPage()
+                } else emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not save record description")
+                showInfoMessage(R.string.library_error)
+            } finally {
+                descriptionSaves.remove(recordId)
+                if (_state.value.operationSelectedRecord?.recordId == recordId)
+                    _state.value = _state.value.copy(isSavingDescription = false)
             }
         }
     }
@@ -444,6 +479,7 @@ internal class RecordsViewModel @Inject constructor(
 
     fun onSaveAsRequest(record: RecordListItem) {
         multiSelectCancel()
+        beginRecordOperation(record)
         _state.value = _state.value.copy(
             showSaveAsDialog = true,
             operationSelectedRecord = record
@@ -451,6 +487,7 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun onSaveAsDismiss() {
+        operationGeneration++
         _state.value = _state.value.copy(
             showSaveAsDialog = false,
         )
@@ -458,22 +495,22 @@ internal class RecordsViewModel @Inject constructor(
 
     fun saveRecordAs(recordId: Long) {
         multiSelectCancel()
-        viewModelScope.launch(ioDispatcher) {
-            recordsDataSource.getRecord(recordId)?.let {
-                AudioExportService.request(
-                    getApplication<Application>().applicationContext,
-                    it.id
-                )
+        val generation = operationGeneration
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                AudioExportService.request(getApplication<Application>(), recordId)
+                if (currentOperation(recordId, generation)) _state.value = _state.value.copy(
+                    showSaveAsDialog = false, operationSelectedRecord = null)
+            } catch (failure: RuntimeException) {
+                Timber.w(failure, "Could not start record export")
+                showInfoMessage(R.string.library_error)
             }
-            _state.value = _state.value.copy(
-                showSaveAsDialog = false,
-                operationSelectedRecord = null
-            )
         }
     }
 
     fun onMoveToRecycleRecordRequest(record: RecordListItem) {
         multiSelectCancel()
+        beginRecordOperation(record)
         _state.value = _state.value.copy(
             showMoveToRecycleDialog = true,
             operationSelectedRecord = record
@@ -481,27 +518,34 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     fun onMoveToRecycleRecordDismiss() {
+        operationGeneration++
         _state.value = _state.value.copy(
             showMoveToRecycleDialog = false,
         )
     }
 
     /** Called on main after a confirmed mutation, using the player target at that moment. */
-    private fun applyRecycledRecords(ids: Set<Long>) {
+    private fun applyRecycledRecords(ids: Set<Long>, refresh: Boolean = true) {
         if (prefs.activeRecordId in ids) {
             // Includes paused and preparing playback, whose isPlaying() is false.
             audioPlayer.stop()
             prefs.activeRecordId = -1
             _state.value = _state.value.copy(showRecordPlaybackPanel = false)
         }
+        val remaining = _state.value.selectedRecords.filterNot { it.recordId in ids }
         _state.value = _state.value.copy(
             recordsMap = _state.value.recordsMap.mapValues { (_, rows) -> rows.filterNot { it.recordId in ids } }
                 .filterValues { it.isNotEmpty() },
             activeRecord = _state.value.activeRecord?.takeUnless { it.recordId in ids },
+            selection = RecordSelection(remaining),
         )
+        saveSelection()
+        queryLoader.recordsRemoved(ids)
+        if (refresh && ids.isNotEmpty()) reloadFirstPage()
     }
 
     private fun moveRecordToRecycle(recordId: Long) {
+        val generation = operationGeneration
         showLoadingProgress(true)
         viewModelScope.launch(mainDispatcher) {
             var confirmed = false
@@ -511,12 +555,13 @@ internal class RecordsViewModel @Inject constructor(
                     operations.recycle(recordId).also { confirmed = it.isSuccess }
                 }.isSuccess) {
                     applyRecycledRecords(setOf(recordId))
-                    _state.value = _state.value.copy(showMoveToRecycleDialog = false,
-                        showDeletedRecordsButton = true, operationSelectedRecord = null)
+                    _state.value = _state.value.copy(showDeletedRecordsButton = true)
+                    if (currentOperation(recordId, generation)) _state.value = _state.value.copy(
+                        showMoveToRecycleDialog = false, operationSelectedRecord = null)
                     emitEvent(RecordsScreenEvent.RecordMovedToRecycleSnack(recordId, record.name))
                 } else showInfoMessage(R.string.msg_move_to_trash_failed)
             } catch (cancel: kotlinx.coroutines.CancellationException) {
-                if (confirmed) applyRecycledRecords(setOf(recordId))
+                if (confirmed) applyRecycledRecords(setOf(recordId), refresh = false)
                 throw cancel
             } catch (failure: Exception) {
                 Timber.w(failure, "Could not recycle recording")
@@ -604,6 +649,9 @@ internal class RecordsViewModel @Inject constructor(
             RecordsScreenAction.OnEditDescriptionDismiss -> onEditDescriptionDismiss()
             is RecordsScreenAction.MultiSelectAddItem -> multiSelectAdd(action.selectedRecord)
             RecordsScreenAction.MultiSelectCancel -> multiSelectCancel()
+            is RecordsScreenAction.RecordsMoved -> {
+                if (action.selectionGeneration == selectionGeneration) multiSelectCancel()
+            }
             is RecordsScreenAction.MultiSelectMoveToRecycle -> multiSelectMoveToRecycle()
             is RecordsScreenAction.MultiSelectMoveToRecycleRequest ->
                 multiSelectMoveToRecycleRequest()
@@ -619,34 +667,54 @@ internal class RecordsViewModel @Inject constructor(
 
     private fun multiSelectAdd(selected: RecordListItem) {
         _state.value = _state.value.copy(selection = _state.value.selection.toggle(selected), singleSelectedRecordId = null)
-        savedStateHandle["records.selection"] = _state.value.selection.ids.toLongArray()
+        saveSelection()
     }
 
     private fun multiSelectCancel() {
         _state.value = _state.value.copy(selection = RecordSelection(), singleSelectedRecordId = null)
-        savedStateHandle["records.selection"] = longArrayOf()
+        saveSelection()
     }
+
+    /** Membership changes invalidate earlier reads; metadata-only refreshes retain ownership. */
+    private fun saveSelection() {
+        val ids = _state.value.selection.ids.toLongArray()
+        if (ids.toSet() != savedStateHandle.get<LongArray>("records.selection")?.toSet().orEmpty())
+            selectionGeneration++
+        savedStateHandle["records.selection"] = ids
+        _state.value = _state.value.copy(selectionGeneration = selectionGeneration)
+    }
+
+    private fun currentBatch(selection: Long, dialog: Long) =
+        selectionGeneration == selection && batchDialogGeneration == dialog
 
     private fun multiSelectShare(selectedRecords: List<RecordListItem>) {
         val ids = selectedRecords.map { it.recordId }
+        val selection = selectionGeneration
+        val dialog = batchDialogGeneration
         viewModelScope.launch(ioDispatcher) {
             val result = sharing.share(ids)
-            if (result.isSuccess) withContext(mainDispatcher) { multiSelectCancel() }
+            if (result.isSuccess) withContext(mainDispatcher) {
+                if (currentBatch(selection, dialog)) multiSelectCancel()
+            }
             else emitEvent(RecordsScreenEvent.ShowErrorSnack(result.errorMessage(getApplication())))
         }
     }
 
     private fun multiSelectSaveAsRequest() {
+        batchDialogGeneration++
         _state.value = _state.value.copy(
-            showSaveAsMultipleDialog = true,
+            showSaveAsMultipleDialog = true, showMoveToRecycleMultipleDialog = false,
         )
     }
 
     private fun multiSelectSaveAs() {
-        viewModelScope.launch(ioDispatcher) {
-            val recordList = recordsDataSource.getRecords(state.value.selectedRecords.map { it.recordId })
-            if (recordList.isNotEmpty()) {
-                withContext(mainDispatcher) {
+        val ids = state.value.selection.ids
+        val selection = selectionGeneration
+        val dialog = batchDialogGeneration
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                val recordList = withContext(ioDispatcher) { recordsDataSource.getRecords(ids) }
+                if (recordList.isNotEmpty()) {
                     //Download record file with Service
                     AudioExportService.request(
                         getApplication<Application>().applicationContext,
@@ -654,35 +722,37 @@ internal class RecordsViewModel @Inject constructor(
                             .map { it.id }
                             .toCollection(ArrayList())
                     )
-                    multiSelectCancel()
-                    _state.value = _state.value.copy(
-                        showSaveAsMultipleDialog = false,
-                    )
+                    if (currentBatch(selection, dialog)) {
+                        multiSelectCancel()
+                        _state.value = _state.value.copy(showSaveAsMultipleDialog = false)
+                    }
+                } else {
+                    showInfoMessage(R.string.error_unknown)
                 }
-            } else {
-                val context: Context = getApplication<Application>().applicationContext
-                emitEvent(
-                    RecordsScreenEvent.ShowErrorSnack(
-                        context.getString(R.string.error_unknown)
-                    )
-                )
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not start batch export")
+                showInfoMessage(R.string.library_error)
             }
         }
     }
 
     private fun multiSelectMoveToRecycleRequest() {
+        batchDialogGeneration++
         _state.value = _state.value.copy(
-            showMoveToRecycleMultipleDialog = true,
+            showMoveToRecycleMultipleDialog = true, showSaveAsMultipleDialog = false,
         )
     }
 
     private fun multiSelectMoveToRecycleDismiss() {
+        batchDialogGeneration++
         _state.value = _state.value.copy(
             showMoveToRecycleMultipleDialog = false,
         )
     }
 
     private fun multiSelectSaveAsDismiss() {
+        batchDialogGeneration++
         _state.value = _state.value.copy(
             showSaveAsMultipleDialog = false,
         )
@@ -690,6 +760,7 @@ internal class RecordsViewModel @Inject constructor(
 
     private fun multiSelectMoveToRecycle() {
         val selected = state.value.selectedRecords
+        val dialog = batchDialogGeneration
         showLoadingProgress(true)
         viewModelScope.launch(mainDispatcher) {
             var confirmed: com.dimowner.audiorecorder.v2.data.BatchRecordResult? = null
@@ -699,9 +770,8 @@ internal class RecordsViewModel @Inject constructor(
                 }
                 if (result.successCount > 0) {
                     applyRecycledRecords(result.results.filterValues { it.isSuccess }.keys)
-                    multiSelectCancel()
-                    _state.value = _state.value.copy(showMoveToRecycleMultipleDialog = false)
-                    reloadFirstPage()
+                    if (batchDialogGeneration == dialog)
+                        _state.value = _state.value.copy(showMoveToRecycleMultipleDialog = false)
                     multipleMoveToRecycleSuccessSnack(selected, result.successCount)
                 } else multipleMoveToRecycleFailSnack()
             } catch (cancel: kotlinx.coroutines.CancellationException) {
@@ -709,10 +779,7 @@ internal class RecordsViewModel @Inject constructor(
                 // even when navigation cancelled the ViewModel's job, then propagate cancellation.
                 val completed = (cancel as? com.dimowner.audiorecorder.v2.data.BatchRecordCancelled)?.completed ?: confirmed
                 val removed = completed?.results?.filterValues { it.isSuccess }?.keys.orEmpty()
-                applyRecycledRecords(removed)
-                val remaining = _state.value.selectedRecords.filterNot { it.recordId in removed }
-                _state.value = _state.value.copy(selection = RecordSelection(remaining))
-                savedStateHandle["records.selection"] = remaining.map { it.recordId }.toLongArray()
+                applyRecycledRecords(removed, refresh = false)
                 throw cancel
             } finally { showLoadingProgress(queryLoader.state.value.loading) }
         }
@@ -772,6 +839,7 @@ data class RecordsScreenState(
     val recordsMap: Map<String, List<RecordListItem>> = emptyMap(),
     val singleSelectedRecordId: Long? = null,
     val selection: RecordSelection = RecordSelection(),
+    val selectionGeneration: Long = 0L,
     val sortOrder: SortOrder = SortOrder.DateDesc,
     val showDeletedRecordsButton: Boolean = false,
     val showRecordPlaybackPanel: Boolean = false,
@@ -789,6 +857,7 @@ data class RecordsScreenState(
 
     val showRenameDialog: Boolean = false,
     val showEditDescriptionDialog: Boolean = false,
+    val isSavingDescription: Boolean = false,
     val saveDescriptionToFile: Boolean = true,
     val showMoveToRecycleDialog: Boolean = false,
     val showMoveToRecycleMultipleDialog: Boolean = false,
@@ -871,6 +940,7 @@ internal sealed class RecordsScreenAction {
     data object OnEditDescriptionDismiss : RecordsScreenAction()
     data class MultiSelectAddItem(val selectedRecord: RecordListItem) : RecordsScreenAction()
     data object MultiSelectCancel : RecordsScreenAction()
+    data class RecordsMoved(val selectionGeneration: Long) : RecordsScreenAction()
     data class MultiSelectShare(val selectedRecords: List<RecordListItem>) : RecordsScreenAction()
     data object MultiSelectSaveAs : RecordsScreenAction()
     data object MultiSelectSaveAsRequest : RecordsScreenAction()

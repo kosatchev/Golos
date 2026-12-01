@@ -72,6 +72,21 @@ class AudioEditorViewModelTest {
     private fun editor(saved: SavedStateHandle): AudioEditorViewModel = AudioEditorViewModel(
         ApplicationProvider.getApplicationContext(), saved, database, dispatcher, factory, library, operations).also { store.put("editor", it) }
 
+    @Test fun aVerifiedDraftSurvivesAnOpaqueDocumentUriChange() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("path" to record.path, "recordId" to record.id))
+        val original = editor(saved); advanceUntilIdle()
+        original.amplify(-6f); original.seek(1400)
+        val draft = original.state.draft
+        val moved = record.copy(path = "content://different-provider/opaque%3Aitem-73")
+        every { dao.getRecordById(record.id) } returns moved
+        val reopened = editor(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })); advanceUntilIdle()
+        assertEquals("", reopened.state.error)
+        assertEquals(moved.path, reopened.state.record!!.path)
+        assertEquals(draft, reopened.state.draft)
+        assertEquals(1400L, reopened.state.position)
+        assertTrue(reopened.state.canUndo)
+    }
+
     @Test fun oversizedLegacyDraftIsCompactedAndRestoredWithUndoAndRedo() = runTest(dispatcher) {
         val draft = largeEditorDraft()
         val row = record.copy(duration = draft.originalDuration)
