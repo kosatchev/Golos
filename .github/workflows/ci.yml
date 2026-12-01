@@ -1,0 +1,73 @@
+name: CI
+run-name: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOLOS_ARTIFACTS_DIR: ${{ github.workspace }}/artifacts
+  CMAKE_BUILD_PARALLEL_LEVEL: '1'
+
+jobs:
+  check:
+    name: Check and build debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: source
+        with:
+          persist-credentials: false
+      - name: Describe exact checked-out sources
+        id: version
+        run: python3 tools/release_ci.py describe
+      - name: Set up pinned Android tools
+        uses: ./.github/actions/android-setup
+        with:
+          sdk: ${{ steps.version.outputs.sdk }}
+      - name: Run tool tests, application unit tests, lint and license checks
+        id: checks
+        run: python3 tools/release_ci.py checks
+      - name: Assemble ARM64 debug APK
+        id: debug
+        run: python3 tools/release_ci.py debug --model gigaam
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-debug-${{ steps.version.outputs.version }}-${{ github.run_id }}
+          path: ${{ steps.version.outputs.debug_directory }}/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload check reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-checks-${{ github.run_id }}
+          path: |
+            artifacts/reports/
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Summarize CI result
+        if: ${{ always() && steps.source.outcome == 'success' }}
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_CODE: ${{ steps.version.outputs.code }}
+          RELEASE_SOURCE_COMMIT: ${{ steps.version.outputs.source_commit }}
+          RELEASE_CONTROLLER_COMMIT: ${{ steps.version.outputs.controller_commit }}
+          SUMMARY_JOB: ${{ job.status }}
+          SUMMARY_CHECKS: ${{ steps.checks.outcome }}
+          SUMMARY_DEBUG: ${{ steps.debug.outcome }}
+        run: python3 tools/release_ci.py summary --phase ci

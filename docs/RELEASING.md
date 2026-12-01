@@ -80,4 +80,13 @@ ABIs, signatures and checksums. The release link appears only after publication
 and remote-file verification succeed. A successful build alone does not mean
 publication; device tests are not part of this workflow.
 
+
+## Automatic CI checks
+
+[CI](../.github/workflows/ci.yml) checks pushes to `master` and pull requests targeting
+`master`. It invokes the shared tool/application checks, lint, license inventory and
+ARM64 debug assembly. CI has no release secrets. Reports and debug APKs are retained
+in separate Actions artifacts. Signed release preparation and publication remain
+the separate tag-triggered or manually dispatched Release workflow.
+
 Immutable older tag workflows use the compatibility entry `scripts/release_ci.py`. It delegates all logic to `tools/` and aliases the legacy output path to the same `artifacts/<version>/`; there is no separate build implementation or APK copy.
