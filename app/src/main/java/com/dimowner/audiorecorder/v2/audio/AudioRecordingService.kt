@@ -55,12 +55,15 @@ import com.dimowner.audiorecorder.v2.app.HomeActivity
 import com.dimowner.audiorecorder.v2.app.getNewRecordName
 import com.dimowner.audiorecorder.v2.data.FileDataSource
 import com.dimowner.audiorecorder.v2.data.PrefsV2
+import com.dimowner.audiorecorder.v2.data.RecordFailure
+import com.dimowner.audiorecorder.v2.data.RecordOperationRejected
 import com.dimowner.audiorecorder.v2.data.RecordsDataSource
 import com.dimowner.audiorecorder.v2.data.model.AudioSource
 import com.dimowner.audiorecorder.v2.data.model.Record
 import com.dimowner.audiorecorder.v2.data.model.RecordingFormat
 import com.dimowner.audiorecorder.v2.data.model.convertToRecordingFormat
 import com.dimowner.audiorecorder.v2.data.model.isSystemAudioCaptureSupported
+import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
 import com.dimowner.audiorecorder.v2.di.qualifiers.IoDispatcher
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
@@ -312,10 +315,8 @@ class AudioRecordingService : Service() {
 
     /** Stops playback, if any, so the microphone does not open on top of a playing track. */
     private fun stopPlaybackBeforeRecording() {
-        if (audioPlayer.isPlaying() || audioPlayer.isPaused()) {
-            Timber.d("AudioRecordingService: stopping playback before recording starts")
-            audioPlayer.stop()
-        }
+        // Preparation is still reported as STOPPED; cancel it before opening the microphone too.
+        audioPlayer.stop()
     }
 
     private fun createNotificationChannel() {
@@ -365,7 +366,7 @@ class AudioRecordingService : Service() {
                         updateNotification()
                     }
                     is RecorderEvent.OnRecordingProgress -> {
-                        if (session.phase == RecordingPhase.FINALIZING) return@collect
+                        if (session.phase != RecordingPhase.RECORDING) return@collect
                         handleRecordingProgress(event.durationMills, event.amplitude)
                     }
                     is RecorderEvent.OnPauseRecording -> {
@@ -1072,7 +1073,21 @@ class AudioRecordingService : Service() {
     }
 
     private fun getPartName(baseName: String, partCounter: Int): String {
-        return "${baseName}_$partCounter"
+        return safeRecordingName(baseName, "_$partCounter")
+    }
+
+    private suspend fun renameFirstPart(record: Record, baseName: String) {
+        // Rename still goes through the journal and conflict check under the library lock.
+        for (attempt in 0..32) {
+            val suffix = "_1" + if (attempt == 0) "" else "-$attempt"
+            try {
+                check(recordsDataSource.renameRecord(record, safeRecordingName(baseName, suffix)))
+                return
+            } catch (conflict: RecordOperationRejected) {
+                if (conflict.reason != RecordFailure.NAME_CONFLICT) throw conflict
+            }
+        }
+        throw RecordOperationRejected(RecordFailure.NAME_CONFLICT)
     }
 
     private suspend fun startNextPart(name: String): Long? {
@@ -1083,53 +1098,38 @@ class AudioRecordingService : Service() {
     }
 
     private suspend fun handleMaxDurationReachedInternal() {
-        // Save the current recording first
-        val activeRecord = handleRecordingStopped(isNotMaxDurationHandling = false)
-
-        val partCounter = prefs.recordedRecordPartCounter
-
-        activeRecord?.let {
+        try {
+            val activeRecord = checkNotNull(handleRecordingStopped(isNotMaxDurationHandling = false))
+            val partCounter = prefs.recordedRecordPartCounter
             val baseName = prefs.recordedRecordBaseName
-            if (baseName != null) {
-                // Rename saved record to record name and part 1 at the end.
-                // Because the first part has base name without part number by default.
-                if (partCounter == 1) {
-                    withContext(ioDispatcher) {
-                        recordsDataSource.renameRecord(it, getPartName(baseName, partCounter))
-                    }
-                }
-                recordsDataSource.getRecord(it.id)?.let { recordUpdated ->
-                    decodeRecord(
-                        recordId = recordUpdated.id,
-                        path = recordUpdated.path,
-                        durationMills = recordUpdated.durationMills,
-                    )
-                }
-                val incrementedPart = partCounter + 1
-
-                // Get record part name for the next part and start recording
-                val recordName = getPartName(baseName, incrementedPart)
-                val recordId = startNextPart(recordName)
-                recordId?.let {
-                    emitEvent(
-                        AudioRecordingServiceEvent.NewRecordingPartStarted(
-                            part = incrementedPart, recordId = recordId,
-                        )
-                    )
-                }
-            } else {
-                //In case if there something wrong with base record name, just start normal recording.
-                startNextPart(prefs.settingNamingFormat.getNewRecordName(prefs))
+            if (partCounter == 1 && baseName != null) {
+                withContext(ioDispatcher) { renameFirstPart(activeRecord, baseName) }
             }
-        } ?: run {
-            // Failed to get active record after max duration was reached.
-            // The current part was already saved; we can't start the next part, so stop the service.
-            Timber.e("AudioRecordingService: failed to get active record after max duration reached")
+            recordsDataSource.getRecord(activeRecord.id)?.let { record ->
+                decodeRecord(record.id, record.path, record.durationMills)
+            }
+            val nextPart = partCounter + 1
+            val name = baseName?.let { getPartName(it, nextPart) }
+                ?: prefs.settingNamingFormat.getNewRecordName(prefs)
+            startNextPart(name)?.let { id ->
+                emitEvent(AudioRecordingServiceEvent.NewRecordingPartStarted(part = nextPart, recordId = id))
+            }
+        } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+        } catch (failure: Exception) {
+            Timber.e(failure, "Recording part rollover failed; registered audio retained")
             emitEvent(AudioRecordingServiceEvent.ShowErrorSnack(
                 applicationContext.getString(R.string.error_on_recording)
             ))
-            resetRecordedRecordPartCounter()
-            stopForegroundService()
+            if (audioRecorder.isRecording) {
+                // A new backend may have started before a later startup step failed.
+                // Keep the subscription/foreground owner until its terminal event saves it.
+                handleStopAction()
+            } else {
+                val id = sessions.current()?.recordId
+                if (prefs.recordedRecordId == id) prefs.recordedRecordId = -1
+                resetRecordedRecordPartCounter()
+                stopForegroundService()
+            }
         }
     }
 

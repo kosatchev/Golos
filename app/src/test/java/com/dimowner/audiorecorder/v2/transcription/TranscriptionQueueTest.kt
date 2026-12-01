@@ -81,6 +81,31 @@ class TranscriptionQueueTest {
             isMovedToRecycle = false, amps = intArrayOf(), description = ""))
     }
 
+    @Test fun coldProcessResumesTheQueueAndRetainsUnfinishedAudioForRecovery() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = com.dimowner.audiorecorder.v2.data.PrefsV2Impl(context)
+        prefs.fullPreferenceReset()
+        val interrupted = recording("interrupted")
+        db.recordDao().updateRecord(db.recordDao().getRecordById(interrupted)!!.copy(duration = 0))
+        prefs.recordedRecordId = interrupted
+        com.dimowner.audiorecorder.v2.audio.resetRecordingSessionAfterProcessStart(prefs)
+        val library = LibraryRepository(context, db, prefs)
+        val decoder = mockk<PcmAudioDecoder>()
+        every { decoder.decode(any(), any(), any()) } answers {
+            secondArg<() -> Unit>().invoke()
+            thirdArg<(FloatArray, Long) -> Unit>().invoke(pcm, 0)
+        }
+        val restarted = TranscriptionRepository(context, db, library, engine, prefs,
+            ProcessingWakeLock(context), SpeechDiagnostics(context), decoder)
+        val next = recording("queued-after-restart")
+        assertTrue(restarted.enqueue(next))
+        kotlinx.coroutines.withTimeout(5000) { restarted.processQueue() }
+        assertEquals(Transcript.DONE, db.transcriptDao().get(next)!!.state)
+        val retained = db.recordDao().getRecordById(interrupted)!!
+        assertEquals(0L, retained.duration)
+        assertTrue(File(retained.path).length() > 0)
+    }
+
     @Test fun recognizingABookmarkOnlyFileUpgradesItsDocumentAndKeepsTheBookmarks() = runBlocking {
         val id = recording("bookmarked")
         val bookmark = AudioBookmark("before-recognition", 500, "Важно")
@@ -212,15 +237,18 @@ class TranscriptionQueueTest {
         assertEquals(Transcript.DONE, done.state)
     }
 
-    @Test fun deletingTextRemovesSidecarAndCheckpointButRetainsAudioAndAllowsRecognitionAgain() = runBlocking {
+    @Test fun deletingTextClearsCheckpointAndKeepsAnEmptyDocumentWhileAllowingRecognitionAgain() = runBlocking {
         val id = recording("delete-text")
         repository.enqueue(id); repository.processQueue()
         val audio = File(temp.root, "delete-text.wav")
         val text = File(temp.root, "delete-text.wav.golos")
         assertTrue(text.exists())
         repository.deleteText(id)
-        assertTrue(audio.exists()); assertFalse(text.exists())
-        assertNull(db.transcriptDao().get(id))
+        assertTrue(audio.exists()); assertTrue(text.exists())
+        assertFalse(TimedTranscript.decode(text.readText()).hasRecognition)
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertEquals(0L, db.transcriptDao().get(id)!!.completedSamples)
+        assertTrue(db.transcriptDao().tokenRows(id).isEmpty())
         repository.enqueue(id); repository.processQueue()
         assertEquals(Transcript.DONE, db.transcriptDao().get(id)!!.state)
         assertEquals("recognized", TimedTranscript.decode(text.readText()).text)
@@ -245,9 +273,11 @@ class TranscriptionQueueTest {
             commit(input.size, "must not return"); input.size
         }
         repository.enqueue(id); repository.processQueue()
-        assertNull(db.transcriptDao().get(id))
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertTrue(db.transcriptDao().get(id)!!.text.isEmpty())
+        assertTrue(db.transcriptDao().tokenRows(id).isEmpty())
         assertTrue(File(temp.root, "delete-running.wav").exists())
-        assertFalse(File(temp.root, "delete-running.wav.golos").exists())
+        assertFalse(TimedTranscript.decode(File(temp.root, "delete-running.wav.golos").readText()).hasRecognition)
     }
 
     @Test fun gpuReplayDoesNotRegressCheckpointOrDuplicateCumulativeText() = runBlocking {

@@ -20,6 +20,7 @@ import com.dimowner.audiorecorder.v2.library.ProcessingRecords
 import io.mockk.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.Assert.*
@@ -44,8 +45,14 @@ class RecordingSessionServiceTest {
     private val events = MutableSharedFlow<RecorderEvent>(extraBufferCapacity = 32)
     private val started = mutableListOf<Long>()
     private var running = false
+    private val screenWidth = com.dimowner.audiorecorder.ARApplication::class.java
+        .getDeclaredField("screenWidthDp").apply { isAccessible = true }
+    private var previousScreenWidth = 0f
 
     @Before fun setup() {
+        // Production Application initializes this before the live waveform accepts samples.
+        previousScreenWidth = screenWidth.getFloat(null)
+        screenWidth.setFloat(null, 400f)
         val context = ApplicationProvider.getApplicationContext<Context>()
         prefs = PrefsV2Impl(context)
         prefs.fullPreferenceReset()
@@ -92,9 +99,17 @@ class RecordingSessionServiceTest {
         service.audioPlayer = mockk(relaxed = true)
         service.analyticsTracker = mockk(relaxed = true)
     }
-    @After fun close() { service.onDestroy(); db.close(); unmockkAll() }
+    @After fun close() { service.onDestroy(); db.close(); screenWidth.setFloat(null, previousScreenWidth); unmockkAll() }
     private fun start() = service.onStartCommand(Intent().setAction("com.dimowner.audiorecorder.ACTION_START_RECORDING"), 0, started.size + 1)
     private fun finish(session: Long) = runBlocking { events.emit(RecorderEvent.OnStopRecording.forSession(session)) }
+
+    @Test fun aShortcutStartCancelsPlaybackThatIsStillPreparing() {
+        every { service.audioPlayer.isPlaying() } returns false
+        every { service.audioPlayer.isPaused() } returns false
+        start()
+        verify(exactly = 1) { service.audioPlayer.stop() }
+        assertTrue(running)
+    }
 
     @Test fun stopThenStartWaitsForFinalizationAndLateEventsCannotTouchTheNextSession() {
         start()
@@ -115,6 +130,23 @@ class RecordingSessionServiceTest {
         assertEquals(secondRecord, prefs.recordedRecordId)
         assertTrue(running)
         assertEquals(0L, db.recordDao().getRecordById(secondRecord)!!.duration)
+    }
+
+    @Test fun aProgressEventQueuedBeforePauseCannotResumeTheSession() = runBlocking {
+        start()
+        val session = started.single()
+        events.emit(RecorderEvent.OnPauseRecording.forSession(session))
+        kotlinx.coroutines.withTimeout(5000) { service.recordingState.first { it.recordingState == RecordingState.PAUSED } }
+        events.emit(RecorderEvent.OnRecordingProgress(500, 100).forSession(session))
+        events.emit(RecorderEvent.OnResumeRecording.forSession(session))
+        // The collector is asynchronous: observing Resume acknowledges the preceding event too.
+        val resumed = kotlinx.coroutines.withTimeout(5000) {
+            service.recordingState.first { it.recordingState == RecordingState.RESUMED }
+        }
+        assertEquals(0L, resumed.durationMills)
+        events.emit(RecorderEvent.OnRecordingProgress(600, 100).forSession(session))
+        val progress = kotlinx.coroutines.withTimeout(5000) { service.recordingState.first { it.durationMills == 600L } }
+        assertEquals(RecordingState.PROGRESS, progress.recordingState)
     }
 
     @Test fun refusedWaveformStartCannotLeaveAFinalizedRecordingProtected() {
@@ -168,6 +200,46 @@ class RecordingSessionServiceTest {
         service.stopRecording(); finish(started.last())
         assertEquals(-1L, prefs.recordedRecordId)
         assertTrue(db.recordDao().getAllRecords().all { it.duration == 1000L })
+    }
+
+    @Test fun conflictingPartNamesPreserveExistingFilesAndContinueWithAUniqueName() {
+        start()
+        val firstSession = started.single()
+        val firstId = prefs.recordedRecordId
+        val base = prefs.recordedRecordBaseName!!
+        val occupied = listOf("${base}_1.wav", "${base}_1-1.wav").map { name ->
+            File(temporary.root, name).apply { writeText("existing $name") }
+        }
+        running = false
+        runBlocking { events.emit(RecorderEvent.OnMaxDurationReached.forSession(firstSession)) }
+        assertEquals(2, started.size)
+        assertTrue(running)
+        assertEquals("${base}_1-2", db.recordDao().getRecordById(firstId)!!.name)
+        occupied.forEach { assertEquals("existing ${it.name}", it.readText()) }
+        service.stopRecording(); finish(started.last())
+        assertTrue(db.recordDao().getAllRecords().all { it.duration == 1000L })
+    }
+
+    @Test fun rolloverIoFailureRetainsSavedAudioAndReleasesTheSessionForAnotherStart() {
+        start()
+        val firstId = prefs.recordedRecordId
+        val real = service.recordsDataSource
+        service.recordsDataSource = object : RecordsDataSource by real {
+            override suspend fun renameRecord(record: com.dimowner.audiorecorder.v2.data.model.Record, newName: String): Boolean =
+                throw java.io.IOException("rename unavailable")
+        }
+        running = false
+        runBlocking { events.emit(RecorderEvent.OnMaxDurationReached.forSession(started.single())) }
+        val saved = db.recordDao().getRecordById(firstId)!!
+        assertEquals(1000L, saved.duration)
+        assertTrue(File(saved.path).exists())
+        assertEquals(-1L, prefs.recordedRecordId)
+        assertEquals(0, prefs.recordedRecordPartCounter)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+        service.recordsDataSource = real
+        start()
+        assertEquals(2, started.size)
+        service.stopRecording(); finish(started.last())
     }
 
     @Test

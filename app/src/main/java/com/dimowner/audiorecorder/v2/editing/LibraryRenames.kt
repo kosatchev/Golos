@@ -14,16 +14,21 @@ internal class LibraryRenames(private val db: AppDatabase, private val storage: 
     private val documents: TranscriptFiles, private val journal: EditJournalStore) {
     fun rename(id: Long, name: String): Boolean {
         journal.recover()
+        // Older versions accepted character counts that exceeded the filesystem's byte limit.
+        // Release only those impossible rename intents, after proving their sources still exist.
+        journal.releaseInvalidRename(id)
         if (journal.hasPendingPromotion(id)) throw RecordOperationRejected(RecordFailure.BUSY)
         val record = db.recordDao().getRecordById(id) ?: return false
         if (record.name == name) return true
         val entry = db.libraryDao().get(id)
         if (entry != null && entry.sourcePath.isNotEmpty() && entry.state != LibraryEntry.WAITING)
             throw RecordOperationRejected(RecordFailure.BUSY)
-        documents.ensure(id)
         val plans = mutableListOf<LibraryEdits.Promotion>()
         val parent = if (isDocumentPath(record.path)) requireNotNull(entry).folderUri else requireNotNull(File(record.path).parent)
         val audioName = if (isDocumentPath(record.path)) storage.stat(record.path).name else File(record.path).name
+        // A legacy audio basename may fit while its .golos name cannot. Move the existing
+        // document with the audio instead of attempting an impossible intermediate save.
+        if (TimedTranscript.fileName(audioName).toByteArray(Charsets.UTF_8).size <= 255) documents.ensure(id)
         fun plan(path: String, directory: String, target: String, document: Boolean) {
             val children = journal.children(directory)
             val source = children.firstOrNull { SafStorage.identity(it.uri) == SafStorage.identity(path) }

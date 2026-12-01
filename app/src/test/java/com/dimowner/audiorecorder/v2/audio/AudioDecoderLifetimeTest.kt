@@ -1,0 +1,109 @@
+package com.dimowner.audiorecorder.v2.audio
+
+import android.app.Application
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import com.dimowner.audiorecorder.audio.AudioDecoder
+import com.dimowner.audiorecorder.audio.AudioDecodingListener
+import io.mockk.*
+import java.nio.ByteBuffer
+import org.junit.*
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = Application::class)
+class AudioDecoderLifetimeTest {
+    @get:Rule val temporary = TemporaryFolder()
+    private val listener = mockk<AudioDecodingListener>(relaxed = true)
+    private val codec = mockk<MediaCodec>(relaxed = true)
+    private val callbacks = mutableListOf<MediaCodec.Callback>()
+
+    @Before fun setup() {
+        mockkConstructor(MediaExtractor::class)
+        mockkStatic(MediaCodec::class)
+        val format = MediaFormat.createAudioFormat("audio/raw", 8000, 1)
+            .apply { setLong(MediaFormat.KEY_DURATION, 1_000_000) }
+        every { anyConstructed<MediaExtractor>().setDataSource(any<String>()) } just Runs
+        every { anyConstructed<MediaExtractor>().trackCount } returns 1
+        every { anyConstructed<MediaExtractor>().getTrackFormat(0) } returns format
+        every { anyConstructed<MediaExtractor>().selectTrack(0) } just Runs
+        every { anyConstructed<MediaExtractor>().release() } just Runs
+        every { MediaCodec.createDecoderByType("audio/raw") } returns codec
+        every { codec.setCallback(any()) } answers { callbacks += firstArg<MediaCodec.Callback>() }
+        every { codec.getInputBuffer(0) } returns ByteBuffer.allocate(1024)
+    }
+    @After fun cleanup() = unmockkAll()
+    private fun decode() = AudioDecoder.decode(temporary.newFile("fixture.wav").path, listener)
+    private fun codecFailure(): MediaCodec.CodecException = MediaCodec.CodecException::class.java
+        .getDeclaredConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
+        .apply { isAccessible = true }.newInstance(1100, 0, "Synthetic codec failure")
+
+    @Test fun rejectedInputReleasesExtractorBeforeReportingFailure() {
+        every { anyConstructed<MediaExtractor>().trackCount } returns 0
+        decode()
+        verifyOrder { anyConstructed<MediaExtractor>().release(); listener.onError(any()) }
+        verify(exactly = 0) { MediaCodec.createDecoderByType(any()) }
+    }
+
+    @Test fun failedCodecSetupReleasesBothResources() {
+        every { codec.configure(any<MediaFormat>(), null, null, 0) } throws IllegalArgumentException("Unsupported format")
+        decode()
+        verifyOrder { codec.release(); anyConstructed<MediaExtractor>().release(); listener.onError(any()) }
+    }
+
+    @Test fun inputReadFailureCompletesOnceAndIgnoresLateCallbacks() {
+        every { anyConstructed<MediaExtractor>().readSampleData(any(), any()) } throws IllegalArgumentException("Oversized packet")
+        decode()
+        val callback = callbacks.single()
+        callback.onInputBufferAvailable(codec, 0)
+        callback.onInputBufferAvailable(codec, 0)
+        callback.onError(codec, codecFailure())
+        verify(exactly = 1) { listener.onError(any()) }
+        verify(exactly = 1) { codec.release() }
+        verify(exactly = 1) { anyConstructed<MediaExtractor>().release() }
+    }
+
+    @Test fun cancellationClosesTheDecoderAndCompletesOnce() {
+        every { listener.isCanceled() } returns true
+        decode()
+        callbacks.single().onInputBufferAvailable(codec, 0)
+        callbacks.single().onInputBufferAvailable(codec, 0)
+        verify(exactly = 1) { listener.onProcessingCancel() }
+        verify(exactly = 0) { listener.onError(any()) }
+        verify(exactly = 1) { codec.release() }
+        verify(exactly = 1) { anyConstructed<MediaExtractor>().release() }
+    }
+
+    @Test fun codecFailureReleasesTheFirstAttemptBeforeStartingFallback() {
+        val fallback = mockk<MediaCodec>(relaxed = true)
+        every { MediaCodec.createDecoderByType("audio/raw") } returnsMany listOf(codec, fallback)
+        every { fallback.setCallback(any()) } answers { callbacks += firstArg<MediaCodec.Callback>() }
+        decode()
+        val first = callbacks.single()
+        first.onError(codec, codecFailure())
+        verifyOrder { codec.release(); anyConstructed<MediaExtractor>().release(); fallback.start() }
+        first.onInputBufferAvailable(codec, 0)
+        callbacks.last().onError(fallback, codecFailure())
+        verify(exactly = 1) { listener.onError(any()) }
+        verify(exactly = 1) { codec.release() }
+        verify(exactly = 1) { fallback.release() }
+        verify(exactly = 2) { anyConstructed<MediaExtractor>().release() }
+    }
+
+    @Test fun successfulEosReleasesResourcesAndUsesOnlyThePublishedBufferRange() {
+        val data = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putShort(Short.MAX_VALUE).putShort(0).putShort(0).putShort(Short.MAX_VALUE)
+        every { codec.getOutputBuffer(0) } returns data
+        decode()
+        val info = MediaCodec.BufferInfo().apply { set(2, 4, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM) }
+        callbacks.single().onOutputBufferAvailable(codec, 0, info)
+        callbacks.single().onOutputBufferAvailable(codec, 0, info)
+        verifyOrder { codec.release(); anyConstructed<MediaExtractor>().release(); listener.onFinishProcessing(match { it.contentEquals(intArrayOf(0)) }, 1_000_000) }
+        verify(exactly = 1) { listener.onFinishProcessing(any(), any()) }
+        verify(exactly = 0) { listener.onError(any()) }
+    }
+}

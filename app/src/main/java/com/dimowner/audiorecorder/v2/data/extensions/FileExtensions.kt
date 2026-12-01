@@ -42,30 +42,23 @@ private const val RETRY_COUNT = 3
  */
 @Throws(IOException::class)
 fun createFile(directory: File, fileName: String): File {
-    if (!directory.exists()) {
-        directory.mkdirs() // Create the directory if it doesn't exist
+    if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
+        throw IOException("Can't create recording directory")
     }
 
     var newFileName = fileName
     var suffix = 1
 
-    // Check if the file with the same name already exists
-    while (File(directory, newFileName).exists()) {
-        // Append a numeric suffix to the file name
+    while (true) {
+        val file = File(directory, newFileName)
+        // createNewFile reserves the name atomically across import and recording writers.
+        if (file.createNewFile()) {
+            file.verifyCanReadWrite()
+            return file
+        }
         newFileName = "${fileName.substringBeforeLast('.')}-$suffix.${fileName.substringAfterLast('.')}"
         suffix++
     }
-
-    val file = File(directory, newFileName)
-    try {
-        file.createNewFile()
-    } catch (e: IOException) {
-        // Handle any exceptions related to file creation
-        Timber.e(e)
-        throw e
-    }
-    file.verifyCanReadWrite()
-    return file
 }
 
 @Throws(IOException::class)

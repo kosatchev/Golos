@@ -22,7 +22,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
-import com.dimowner.audiorecorder.util.FileUtil
 import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.model.NameFormat
 import com.dimowner.audiorecorder.v2.data.model.NameFormatToken
@@ -30,6 +29,9 @@ import com.dimowner.audiorecorder.v2.data.model.NameFormatTokenType
 import com.dimowner.audiorecorder.v2.data.model.formatRecordName
 import com.dimowner.audiorecorder.v2.data.model.matchingPreset
 import com.dimowner.audiorecorder.v2.data.model.presetTokens
+import com.dimowner.audiorecorder.v2.data.model.MAX_RECORDING_NAME_BYTES
+import com.dimowner.audiorecorder.v2.data.model.MAX_RECORDING_NAME_LENGTH
+import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -45,7 +47,7 @@ const val MAX_NAME_FORMAT_TEXT_LENGTH = 30
  * unreadably long name, e.g. [MAX_NAME_FORMAT_TOKENS] text elements [MAX_NAME_FORMAT_TEXT_LENGTH]
  * characters long each.
  */
-const val MAX_NAME_FORMAT_LENGTH = 100
+const val MAX_NAME_FORMAT_LENGTH = MAX_RECORDING_NAME_LENGTH
 
 private const val PREVIEW_EXTENSION = ".m4a"
 
@@ -90,7 +92,9 @@ internal class NameFormatConstructorViewModel @Inject constructor(
         //A text element without text would silently render to nothing.
         if (sanitized.type == NameFormatTokenType.Text && sanitized.value.isEmpty()) return
         val newTokens = _state.value.tokens + sanitized
-        if (newTokens.formatRecordName(counter = prefs.recordCounter).length > MAX_NAME_FORMAT_LENGTH) return
+        val rendered = newTokens.formatRecordName(counter = prefs.recordCounter)
+        if (rendered.length > MAX_NAME_FORMAT_LENGTH ||
+            rendered.toByteArray(Charsets.UTF_8).size > MAX_RECORDING_NAME_BYTES) return
         updateTokens(newTokens)
     }
 
@@ -128,10 +132,8 @@ internal class NameFormatConstructorViewModel @Inject constructor(
      */
     private fun List<NameFormatToken>.toPreview(): String {
         if (isEmpty()) return ""
-        val name = FileUtil.removeUnallowedSignsFromName(
-            formatRecordName(counter = prefs.recordCounter)
-        )
-        return if (name.isBlank()) "" else name + PREVIEW_EXTENSION
+        val rendered = formatRecordName(counter = prefs.recordCounter)
+        return if (rendered.isBlank()) "" else safeRecordingName(rendered) + PREVIEW_EXTENSION
     }
 
     /**

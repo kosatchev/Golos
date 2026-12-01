@@ -91,6 +91,7 @@ internal fun DeletedRecordsScreen(
     val errorRestoreMessage = stringResource(id = R.string.error_failed_to_restore)
     val errorDeleteMessage = stringResource(id = R.string.error_failed_to_delete)
     val errorDeleteAllMessage = stringResource(id = R.string.failed_to_delete_all_records)
+    val errorLoadMessage = stringResource(id = R.string.error_unknown)
 
     val shouldLoadMore = remember {
         derivedStateOf {
@@ -100,7 +101,7 @@ internal fun DeletedRecordsScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadMore.value) {
+    LaunchedEffect(shouldLoadMore.value, uiState.revision) {
         if (shouldLoadMore.value && uiState.hasMoreData) {
             onAction(DeletedRecordsScreenAction.LoadNextPage)
         }
@@ -135,6 +136,10 @@ internal fun DeletedRecordsScreen(
 
                     is DeletedRecordsScreenEvent.ErrorDeleteAllEvent -> {
                         snackbarHostState.showSnackbar(errorDeleteAllMessage)
+                    }
+
+                    is DeletedRecordsScreenEvent.ErrorLoadEvent -> {
+                        snackbarHostState.showSnackbar(errorLoadMessage)
                     }
 
                     else -> {

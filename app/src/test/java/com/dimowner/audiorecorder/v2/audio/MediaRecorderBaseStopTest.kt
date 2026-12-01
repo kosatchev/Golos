@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -106,8 +107,7 @@ class MediaRecorderBaseStopTest {
         every { anyConstructed<MediaRecorder>().prepare() } returns Unit
         every { anyConstructed<MediaRecorder>().start() } returns Unit
         every { anyConstructed<MediaRecorder>().release() } returns Unit
-        // Amplitudes stay at 0, so the recorder never leaves its "starting" phase and no
-        // progress events dilute what the tests assert on.
+        // Silence is valid captured audio. Sampling is advanced explicitly in progress tests.
         every { anyConstructed<MediaRecorder>().maxAmplitude } returns 0
     }
 
@@ -365,6 +365,128 @@ class MediaRecorderBaseStopTest {
         assertEquals(listOf(11L), stopped.map { it.id })
         recorder.stopRecording()
         advanceUntilIdle()
+    }
+
+    private fun tick(recorder: RecorderV2): Runnable = MediaRecorderBase::class.java
+        .getDeclaredField("recordingTimeUpdateRunnable").apply { isAccessible = true }.get(recorder) as Runnable
+
+    @Test fun initialSilenceStillReportsProgressAndAcceptsPauseAndResume() = runTest {
+        every { anyConstructed<MediaRecorder>().pause() } returns Unit
+        every { anyConstructed<MediaRecorder>().resume() } returns Unit
+        every { anyConstructed<MediaRecorder>().stop() } returns Unit
+        val recorder = TestRecorder(ApplicationProvider.getApplicationContext(), this, UnconfinedTestDispatcher(testScheduler))
+        val events = collectEvents(recorder)
+        try {
+            assertTrue(startRecording(recorder))
+            assertTrue(recorder.isRecording)
+            val lock = MediaRecorderBase::class.java.getDeclaredField("progressLock").apply { isAccessible = true }.get(recorder)
+            synchronized(requireNotNull(lock)) {
+                (MediaRecorderBase::class.java.getDeclaredField("timerProgress").apply { isAccessible = true }
+                    .get(recorder) as java.util.Timer).cancel()
+                // Seed and consume the silent sample under one lock: an already running
+                // TimerTask must not drain it between the manual amplitude and clock ticks.
+                tick(recorder).run()
+                MediaRecorderBase::class.java.getDeclaredField("updateTime").apply { isAccessible = true }
+                    .setLong(recorder, android.os.SystemClock.elapsedRealtime() - 500)
+                val generation = MediaRecorderBase::class.java.getDeclaredField("progressGeneration").apply { isAccessible = true }.getLong(recorder)
+                MediaRecorderBase::class.java.getDeclaredMethod("readBufferedProgress", Long::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(recorder, generation)
+            }
+            runCurrent()
+            assertTrue(events.filterIsInstance<RecorderEvent.OnRecordingProgress>().any {
+                it.durationMills >= 500 && it.amplitude == 0
+            })
+            assertTrue(recorder.pauseRecording())
+            assertTrue(recorder.isPaused)
+            assertTrue(recorder.resumeRecording())
+            assertFalse(recorder.isPaused)
+            verify(exactly = 1) { anyConstructed<MediaRecorder>().pause() }
+            verify(exactly = 1) { anyConstructed<MediaRecorder>().resume() }
+        } finally { recorder.stopRecording(); advanceUntilIdle() }
+    }
+
+    @Test fun lateAmplitudeAfterStopCannotResurrectTheRecorder() = runTest {
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val resume = java.util.concurrent.CountDownLatch(1)
+        every { anyConstructed<MediaRecorder>().maxAmplitude } answers {
+            entered.countDown()
+            check(resume.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            100
+        }
+        every { anyConstructed<MediaRecorder>().stop() } returns Unit
+        val recorder = TestRecorder(ApplicationProvider.getApplicationContext(), this, StandardTestDispatcher(testScheduler))
+        assertTrue(startRecording(recorder))
+        val thread = Thread { tick(recorder).run() }
+        try {
+            thread.start()
+            assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue(recorder.stopRecording())
+            resume.countDown(); thread.join(5000)
+            assertFalse(thread.isAlive)
+            assertFalse(recorder.isRecording)
+            every { anyConstructed<MediaRecorder>().maxAmplitude } returns 0
+            assertTrue(startRecording(recorder))
+        } finally {
+            resume.countDown(); thread.join(5000)
+            recorder.stopRecording(); advanceUntilIdle()
+        }
+    }
+
+    @Test fun amplitudeFromAnOldRunCannotEnterTheNewRunsBuffer() = runTest {
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val resume = java.util.concurrent.CountDownLatch(1)
+        every { anyConstructed<MediaRecorder>().maxAmplitude } answers {
+            entered.countDown()
+            check(resume.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            100
+        }
+        every { anyConstructed<MediaRecorder>().stop() } returns Unit
+        val recorder = TestRecorder(ApplicationProvider.getApplicationContext(), this, StandardTestDispatcher(testScheduler))
+        assertTrue(startRecording(recorder))
+        val thread = Thread { tick(recorder).run() }
+        try {
+            thread.start()
+            assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue(recorder.stopRecording())
+            every { anyConstructed<MediaRecorder>().maxAmplitude } returns 0
+            assertTrue(recorder.startRecording(outputFile, 1, 44100, 128000, 0,
+                AudioInput.Mic(MediaRecorder.AudioSource.MIC), 2))
+            resume.countDown(); thread.join(5000)
+            assertFalse(thread.isAlive)
+            assertTrue(recorder.isRecording)
+            val buffer = MediaRecorderBase::class.java.getDeclaredField("amplitudesBuffer")
+                .apply { isAccessible = true }.get(recorder) as com.dimowner.audiorecorder.IntArrayList
+            assertEquals(0, buffer.size())
+        } finally {
+            resume.countDown(); thread.join(5000)
+            recorder.stopRecording(); advanceUntilIdle()
+        }
+    }
+
+    @Test fun aCancelledTimerCannotConsumeTheNextRunsClock() = runTest {
+        every { anyConstructed<MediaRecorder>().stop() } returns Unit
+        val recorder = TestRecorder(ApplicationProvider.getApplicationContext(), this, StandardTestDispatcher(testScheduler))
+        val generation = MediaRecorderBase::class.java.getDeclaredField("progressGeneration").apply { isAccessible = true }
+        val duration = MediaRecorderBase::class.java.getDeclaredField("durationMills").apply { isAccessible = true }
+        try {
+            assertTrue(startRecording(recorder))
+            val previous = generation.getLong(recorder)
+            recorder.stopRecording()
+            assertTrue(startRecording(recorder))
+            val lock = requireNotNull(MediaRecorderBase::class.java.getDeclaredField("progressLock").apply { isAccessible = true }.get(recorder))
+            synchronized(lock) {
+                (MediaRecorderBase::class.java.getDeclaredField("timerProgress").apply { isAccessible = true }
+                    .get(recorder) as java.util.Timer).cancel()
+                val updateTime = MediaRecorderBase::class.java.getDeclaredField("updateTime").apply { isAccessible = true }
+                val anchor = android.os.SystemClock.elapsedRealtime() - 500
+                updateTime.setLong(recorder, anchor)
+                duration.setLong(recorder, 123)
+                MediaRecorderBase::class.java.getDeclaredMethod("readBufferedProgress", Long::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(recorder, previous)
+                assertEquals(123L, duration.getLong(recorder))
+                assertEquals(anchor, updateTime.getLong(recorder))
+            }
+        } finally { recorder.stopRecording(); advanceUntilIdle() }
     }
 
     private fun startRecording(recorder: RecorderV2): Boolean = recorder.startRecording(

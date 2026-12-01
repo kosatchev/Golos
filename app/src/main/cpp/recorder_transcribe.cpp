@@ -24,6 +24,7 @@ struct Handle {
     transcribe_session * session = nullptr;
     std::atomic<bool>    aborted{ false };
     std::mutex           compute;
+    bool                 has_result = false;
 
     ~Handle() {
         transcribe_session_free(session);
@@ -198,6 +199,8 @@ JNI_METHOD(transcribe)(JNIEnv * env, jobject, jlong id, jfloatArray input, jbool
     }
     try {
         std::lock_guard<std::mutex> guard(handle->compute);
+        // A skipped/failed window must not expose the preceding window's tokens.
+        handle->has_result = false;
         const jsize                 count = env->GetArrayLength(input);
         std::vector<float>          pcm(static_cast<size_t>(count));
         env->GetFloatArrayRegion(input, 0, count, pcm.data());
@@ -254,6 +257,7 @@ JNI_METHOD(transcribe)(JNIEnv * env, jobject, jlong id, jfloatArray input, jbool
         if (env->ExceptionCheck()) {
             return -1;
         }
+        handle->has_result = true;
         return consumed;
     } catch (const std::exception & error) {
         fail(env, error.what());
@@ -268,6 +272,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL JNI_METHOD(tokenData)(JNIEnv * env, jobj
         auto handle = lookup(id);
         if (!handle) { fail(env, "Speech model is not open"); return nullptr; }
         std::lock_guard<std::mutex> guard(handle->compute);
+        if (!handle->has_result) return bytes(env, "{\"text\":\"\",\"tokens\":[]}");
         std::string json = "{\"text\":" + json_string(transcribe_full_text(handle->session)) + ",\"tokens\":[";
         const int count = transcribe_n_tokens(handle->session);
         for (int i = 0; i < count; ++i) {

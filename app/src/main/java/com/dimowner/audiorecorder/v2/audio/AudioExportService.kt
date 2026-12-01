@@ -14,6 +14,7 @@ import com.dimowner.audiorecorder.AppConstants
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.util.OnCopyListListener
 import com.dimowner.audiorecorder.v2.app.HomeActivity
+import com.dimowner.audiorecorder.v2.app.ExportPermissionActivity
 import com.dimowner.audiorecorder.v2.data.export.RecordingExporter
 import com.dimowner.audiorecorder.v2.notifications.NotificationUpdates
 import dagger.hilt.android.AndroidEntryPoint
@@ -63,6 +64,9 @@ class AudioExportService : Service() {
         if (intent?.action == CANCEL) { cancelled = true; requests.close(); scope.cancel(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY }
         val ids = intent?.getLongArrayExtra(IDS)?.toList()?.distinct().orEmpty()
         if (ids.isEmpty()) { stopSelfResult(startId); return START_NOT_STICKY }
+        if (ExportPermissionActivity.requiresPermission(this)) {
+            message(getString(R.string.error_permission_denied)); stopSelfResult(startId); return START_NOT_STICKY
+        }
         try {
             val notification = notification(getString(R.string.downloading, ""), 0)
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -93,11 +97,16 @@ class AudioExportService : Service() {
     companion object {
         private const val CHANNEL = "com.dimowner.audiorecorder.Download.Notification"
         private const val NOTIFICATION = 105
-        private const val IDS = "record_ids"
+        internal const val IDS = "record_ids"
         private const val CANCEL = "cancel_export"
         fun request(context: Context, id: Long) = request(context, arrayListOf(id))
         fun request(context: Context, ids: ArrayList<Long>) {
             if (ids.isEmpty()) return
+            if (ExportPermissionActivity.requiresPermission(context)) {
+                context.startActivity(Intent(context, ExportPermissionActivity::class.java)
+                    .putExtra(IDS, ids.distinct().toLongArray()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            }
             ContextCompat.startForegroundService(context, Intent(context, AudioExportService::class.java).putExtra(IDS, ids.toLongArray()))
         }
     }

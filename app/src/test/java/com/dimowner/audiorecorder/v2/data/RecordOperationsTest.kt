@@ -56,4 +56,16 @@ class RecordOperationsTest {
             fail("Cancellation must propagate")
         } catch (_: CancellationException) { }
     }
+
+    @Test fun emptyingTheTrashUsesTheSelectedRecycleVersionForEachEntry() = runTest {
+        coEvery { data.getMovedToRecycleRecords() } returns listOf(
+            record(1).copy(removed = 10, isMovedToRecycle = true),
+            record(2).copy(removed = 20, isMovedToRecycle = true))
+        coEvery { data.deleteRecycledRecord(1, 10) } returns true
+        coEvery { data.deleteRecycledRecord(2, 20) } returns false
+        val result = RecordOperations(data, prefs).deleteRecycled()
+        assertEquals(1, result.successCount)
+        assertFalse(result.allSucceeded)
+        coVerify(exactly = 0) { data.deleteRecordAndFileForever(any()) }
+    }
 }

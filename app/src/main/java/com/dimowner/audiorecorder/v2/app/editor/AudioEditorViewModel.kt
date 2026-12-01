@@ -63,6 +63,7 @@ data class AudioEditorState(
     val wordSelectionRevision: Int = 0,
     val exportProfile: AudioExportProfile? = null,
     val initialTranscriptInteraction: com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot(),
+    val source: AudioEditSource? = null,
 ) {
     val duration: Long get() = draft?.selection?.duration ?: record?.duration ?: 0L
 }
@@ -107,11 +108,11 @@ class AudioEditorViewModel @Inject constructor(
                 val path = requireNotNull(saved.get<String>("path"))
                 val hintedSession = PlayerEditorSession.fromBundle(saved.get<Bundle>(PlayerEditorSession.KEY))
                 val savedId = saved.get<Long>("recordId")?.takeIf { it >= 0 } ?: hintedSession?.recordId?.takeIf { it >= 0 }
-                val record = withContext(io) {
+                val source = withContext(io) {
                     val id = savedId ?: database.recordDao().getIdByPath(path)
-                    id?.let { database.recordDao().getRecordById(it) }
+                    id?.let { library.prepareEditorSource(it) }
                 }
-                require(record != null && !record.isMovedToRecycle && record.duration > 0)
+                val (record, sourceHash) = requireNotNull(source)
                 val session = PlayerEditorSession.fromBundle(saved.get<Bundle>(PlayerEditorSession.KEY))
                 saved["recordId"] = record.id
                 val firstOpen = saved.get<Long>("sourceDuration") == null
@@ -123,13 +124,20 @@ class AudioEditorViewModel @Inject constructor(
                 }
                 // The service can replace the file while this process is gone. Start a fresh draft
                 // for that new version rather than applying the old cut a second time.
-                if (!firstOpen && (record.path != path || saved.get<Long>("sourceDuration")?.let { it != record.duration } == true)) {
+                val previousHash = saved.get<String>("sourceHash")
+                val unverifiedPlan = previousHash == null && saved.contains("draftSegments")
+                if (!firstOpen && (record.path != path ||
+                        saved.get<Long>("sourceDuration")?.let { it != record.duration } == true ||
+                        unverifiedPlan || previousHash?.let { it != sourceHash } == true ||
+                        saved.get<Long>("sourceAdded")?.let { it != record.added } == true)) {
                     saved["path"] = record.path
                     saved.remove<Long>("selectionStart")
                     saved.remove<Long>("selectionEnd")
                     saved["draftAction"] = AudioEditAction.KEEP_RANGE.name
                     saved["cursor"] = 0L
                     saved.remove<String>("draftSegments"); saved.remove<ArrayList<Bundle>>("redoHistory"); saved.remove<Long>("sourceStart"); saved.remove<Long>("sourceEnd"); saved.remove<ArrayList<Bundle>>("undoHistory")
+                    saved.remove<Long>("splitPosition")
+                    saved.remove<ArrayList<String>>("splitNames")
                 }
                 saved["path"] = record.path
                 val start = (saved.get<Long>("sourceStart") ?: 0).coerceIn(0, record.duration - 1)
@@ -150,6 +158,7 @@ class AudioEditorViewModel @Inject constructor(
                     runCatching { decodeSnapshot(bundle, record.duration) }.getOrNull()?.let(future::add)
                 }
                 state = state.copy(record = record, draft = draft,
+                    source = AudioEditSource(record.id, sourceHash, record.added, record.duration),
                     position = (saved.get<Long>("cursor") ?: saved.get<Long>("position") ?: 0).coerceIn(0, selection.duration),
                     zoomLevel = (saved.get<Float>("zoom") ?: 0f).coerceIn(0f, 20f),
                     loop = saved.get<Boolean>("loop") ?: state.loop,
@@ -157,6 +166,8 @@ class AudioEditorViewModel @Inject constructor(
                     initialTranscriptInteraction = session?.takeIf { incoming != null }?.transcript ?: state.initialTranscriptInteraction,
                     loading = false, canUndo = history.isNotEmpty(), canRedo = future.isNotEmpty())
                 saved["sourceDuration"] = record.duration
+                saved["sourceHash"] = sourceHash
+                saved["sourceAdded"] = record.added
                 prepareWaveform(record)
                 if (record.format.lowercase() != "wav") {
                     val profile = withContext(io) { try { AudioEncoding.inspect(application, record.path, record.format.lowercase()) } catch (_: Exception) { null } }

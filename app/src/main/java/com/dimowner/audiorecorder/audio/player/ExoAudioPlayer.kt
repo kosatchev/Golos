@@ -145,13 +145,22 @@ class ExoAudioPlayer(
 					pauseTimeMills = absolutePosition()
 					prevPosMills = pauseTimeMills
 					resetPositionInterpolation()
-					playerState = if (exoPlayer.playWhenReady) PlayerState.PLAYING else PlayerState.PAUSED
+					playerState = if (exoPlayer.playWhenReady && exoPlayer.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+						PlayerState.PLAYING else PlayerState.PAUSED
 					if (playerState == PlayerState.PLAYING) { onStartPlay(); schedulePlaybackTimeUpdate() }
 					else onPausePlay()
 				}
 				Player.STATE_ENDED -> stop()
 				else -> { /* STATE_IDLE and STATE_BUFFERING need no handling */ }
 			}
+		}
+
+		override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+			if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) reconcileAudioFocus()
+		}
+
+		override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+			reconcileAudioFocus()
 		}
 
 		override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
@@ -204,10 +213,28 @@ class ExoAudioPlayer(
 					.setUsage(C.USAGE_MEDIA)
 					.setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
 					.build(),
-				/* handleAudioFocus = */ false
+				/* handleAudioFocus = */ true
 			)
 			addListener(playerListener)
 		}
+
+	/** Automatic focus changes must update the same facade/notification state as UI pauses. */
+	private fun reconcileAudioFocus() {
+		if (isPreparing || isReleased || playerState == PlayerState.STOPPED) return
+		val playing = exoPlayer.playWhenReady && exoPlayer.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+		if (playing && playerState != PlayerState.PLAYING) {
+			playerState = PlayerState.PLAYING
+			resetPositionInterpolation()
+			onStartPlay()
+			schedulePlaybackTimeUpdate()
+		} else if (!playing && playerState == PlayerState.PLAYING) {
+			pauseTimeMills = maxOf(currentPositionMills(), prevPosMills)
+			playerState = PlayerState.PAUSED
+			stopPlaybackTimeUpdate()
+			resetPositionInterpolation()
+			onPausePlay()
+		}
+	}
 
 	override fun addPlayerCallback(callback: PlayerContractNew.PlayerCallback) {
 		actionsListeners.add(callback)
@@ -266,7 +293,7 @@ class ExoAudioPlayer(
 			pauseTimeMills = (if (playerState == PlayerState.STOPPED) requestedInterval else activeInterval)?.seekPosition(mills) ?: mills
 			prevPosMills = 0
 			resetPositionInterpolation()
-			if (playerState == PlayerState.PLAYING || playerState == PlayerState.PAUSED) {
+			if (isPreparing || playerState == PlayerState.PLAYING || playerState == PlayerState.PAUSED) {
 				exoPlayer.seekTo(relativePosition(pauseTimeMills))
 				onSeek(pauseTimeMills)
 			}
@@ -292,6 +319,9 @@ class ExoAudioPlayer(
 				resetPositionInterpolation()
 				playerState = PlayerState.PAUSED
 				onPausePlay()
+			} else if (playerState == PlayerState.PAUSED && exoPlayer.playWhenReady) {
+				// A user/noisy-output pause while focus is suppressed must cancel auto-resume.
+				exoPlayer.pause()
 			}
 		}
 	}
@@ -304,10 +334,10 @@ class ExoAudioPlayer(
 				exoPlayer.setPlaybackSpeed(playbackSpeed)
 				exoPlayer.play()
 				resetPositionInterpolation()
-				pauseTimeMills = 0
-				playerState = PlayerState.PLAYING
-				onStartPlay()
-				schedulePlaybackTimeUpdate()
+				val playing = exoPlayer.playWhenReady && exoPlayer.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+				if (playing) pauseTimeMills = 0
+				playerState = if (playing) PlayerState.PLAYING else PlayerState.PAUSED
+				if (playing) { onStartPlay(); schedulePlaybackTimeUpdate() } else onPausePlay()
 			}
 		}
 	}

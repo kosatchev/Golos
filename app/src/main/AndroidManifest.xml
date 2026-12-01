@@ -48,6 +48,7 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/provider_paths" />
         </provider>
         <activity android:name=".v2.app.RecordingShortcutActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/Theme.Transparent" />
+        <activity android:name=".v2.app.ExportPermissionActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/Theme.Transparent" />
         <service android:name=".v2.audio.AudioExportService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".v2.audio.WaveformDecodeService" android:exported="false" android:foregroundServiceType="dataSync" />
         <receiver android:name=".v2.audio.WaveformDecodeService$StopDecodeReceiver" android:exported="false" />

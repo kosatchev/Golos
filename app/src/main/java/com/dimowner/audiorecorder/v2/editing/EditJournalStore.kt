@@ -112,7 +112,7 @@ internal class EditJournalStore(private val context: Context, private val db: Ap
                     }
                 }
                 else job.created.asReversed().forEach { reserved ->
-                    val documents = children(reserved.parent)
+                    val documents = rollbackChildren(job, reserved.parent)
                     val path = documents.firstOrNull { SafStorage.identity(it.uri) == SafStorage.identity(reserved.path) }?.uri
                         ?: if (!reserved.finalName.isNullOrEmpty()) {
                             documents.firstOrNull { it.name == reserved.finalName && storage.digest(it.uri) == reserved.sha256 }?.uri.orEmpty()
@@ -127,6 +127,24 @@ internal class EditJournalStore(private val context: Context, private val db: Ap
         // Also removes orphaned directories from a kill between mkdir and journal creation.
         workRoot.listFiles().orEmpty().forEach { work ->
             if (!work.deleteRecursively()) timber.log.Timber.w("Audio edit working-copy cleanup deferred")
+        }
+    }
+
+    /** Prove a reserved parent was removed by listing its own parent. An unavailable tree
+     * or a directory still present under its reserved name must retain the journal. */
+    private fun rollbackChildren(job: Journal, parent: String, visited: Set<String> = emptySet()): List<LibraryDocument> {
+        val identity = SafStorage.identity(parent)
+        check(identity !in visited)
+        return try { children(parent) } catch (failure: IOException) {
+            val missing = if (isDocumentPath(parent)) failure is java.io.FileNotFoundException
+                else java.nio.file.Files.notExists(File(parent).toPath())
+            if (!missing) throw failure
+            val owner = job.created.singleOrNull { it.path.isNotEmpty() && SafStorage.identity(it.path) == identity }
+                ?: throw failure
+            val siblings = rollbackChildren(job, owner.parent, visited + identity)
+            if (siblings.any { SafStorage.identity(it.uri) == identity || it.name == owner.name || it.name == owner.finalName })
+                throw failure
+            emptyList()
         }
     }
 
@@ -183,6 +201,27 @@ internal class EditJournalStore(private val context: Context, private val db: Ap
 
     fun hasPendingPromotion(id: Long): Boolean = dao.jobs().any { row ->
         gson.fromJson(row.payload, Journal::class.java).promotions.orEmpty().any { it.recordId == id && !it.done }
+    }
+
+    /** Permit correcting an oversized name from an older release without discarding edit work. */
+    fun releaseInvalidRename(id: Long) {
+        for (row in dao.jobs()) {
+            val job = gson.fromJson(row.payload, Journal::class.java)
+            val promotions = job.promotions.orEmpty()
+            if (!job.committed || job.created.isNotEmpty() || job.retire.isNotEmpty() ||
+                job.original != null || !job.emptyDirectories.isNullOrEmpty() ||
+                promotions.isEmpty() || promotions.any { it.recordId != id }) continue
+            val pending = promotions.filterNot { it.done }
+            if (pending.none { it.name.toByteArray(Charsets.UTF_8).size > 255 }) continue
+            val sourcesIntact = pending.all { item ->
+                val current = if (item.document) db.transcriptDao().get(id)?.sidecarPath
+                    else db.recordDao().getRecordById(id)?.path
+                current != null && SafStorage.identity(current) == SafStorage.identity(item.from) &&
+                    children(item.parent).any { SafStorage.identity(it.uri) == SafStorage.identity(current) } &&
+                    storage.digest(current) == item.hash
+            }
+            if (sourcesIntact) dao.deleteJob(row.id)
+        }
     }
 
 

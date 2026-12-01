@@ -54,12 +54,16 @@ class ARApplication : Application() {
     @Inject
     lateinit var audioPlayerV2: PlayerContractNew.Player
 
+    @Inject
+    lateinit var recordingPrefs: com.dimowner.audiorecorder.v2.data.PrefsV2
+
     override fun onCreate() {
         if (BuildConfig.DEBUG) {
             //Timber initialization
             Timber.plant(DebugTree())
         }
         super.onCreate()
+        com.dimowner.audiorecorder.v2.audio.resetRecordingSessionAfterProcessStart(recordingPrefs)
         PACKAGE_NAME = applicationContext.packageName
         applicationHandler = Handler(applicationContext.mainLooper)
         screenWidthDp = AndroidUtils.pxToDp(

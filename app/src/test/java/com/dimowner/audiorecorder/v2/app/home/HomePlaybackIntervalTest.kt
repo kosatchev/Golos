@@ -40,6 +40,7 @@ class HomePlaybackIntervalTest {
     @Before fun setup() {
         Dispatchers.setMain(dispatcher)
         every { prefs.recordedRecordId } returns -1
+        every { prefs.activeRecordId } answers { current.id }
         every { prefs.settingAudioSource } returns AudioSource.MIC
         every { audio.bluetoothMicState } returns MutableStateFlow(BluetoothMicState())
         every { player.addPlayerCallback(capture(callback)) } just Runs

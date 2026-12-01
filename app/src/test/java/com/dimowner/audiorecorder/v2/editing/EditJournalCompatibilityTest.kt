@@ -70,6 +70,54 @@ class EditJournalCompatibilityTest {
         assertTrue(db.editDao().jobs().isEmpty())
     }
 
+    @Test fun interruptedRollbackCanFinishAfterItsReservedParentWasDeleted() = withStore { db, edits, _ ->
+        val removed = File(directory.root, "removed-reservation")
+        val job = LibraryEdits.Journal("interrupted", created = mutableListOf(
+            LibraryEdits.Reservation(directory.root.path, removed.name, removed.path),
+            LibraryEdits.Reservation(removed.path, "original.wav", File(removed, "original.wav").path)))
+        db.editDao().save(EditJob(job.id, Gson().toJson(job)))
+        edits.recover(); edits.recover()
+        assertTrue(db.editDao().jobs().isEmpty())
+        assertFalse(removed.exists())
+    }
+
+    @Test fun missingProviderReservationIsProvenFromItsReachableParent() {
+        val root = "content://provider/tree/root/document/root"
+        val removed = "content://provider/tree/root/document/removed"
+        mockkConstructor(SafStorage::class)
+        try {
+            every { anyConstructed<SafStorage>().children(removed) } throws java.io.FileNotFoundException()
+            every { anyConstructed<SafStorage>().children(root) } returns emptyList()
+            withStore { db, edits, _ ->
+                val job = LibraryEdits.Journal("missing-provider", created = mutableListOf(
+                    LibraryEdits.Reservation(root, "removed", removed),
+                    LibraryEdits.Reservation(removed, "original.wav", "content://provider/tree/root/document/original-audio")))
+                db.editDao().save(EditJob(job.id, Gson().toJson(job)))
+                edits.recover(); edits.recover()
+                assertTrue(db.editDao().jobs().isEmpty())
+                verify(exactly = 0) { anyConstructed<SafStorage>().delete(any()) }
+            }
+        } finally { unmockkConstructor(SafStorage::class) }
+    }
+
+    @Test fun anUnavailableProviderMustRetainTheRollbackJournal() {
+        val root = "content://provider/tree/root/document/root"
+        val folder = "content://provider/tree/root/document/reserved"
+        mockkConstructor(SafStorage::class)
+        try {
+            every { anyConstructed<SafStorage>().children(any()) } throws java.io.FileNotFoundException("Offline tree")
+            withStore { db, edits, _ ->
+                val job = LibraryEdits.Journal("offline-provider", created = mutableListOf(
+                    LibraryEdits.Reservation(root, "reserved", folder),
+                    LibraryEdits.Reservation(folder, "original.wav", "content://provider/tree/root/document/original-audio")))
+                db.editDao().save(EditJob(job.id, Gson().toJson(job)))
+                edits.recover()
+                assertEquals(1, db.editDao().jobs().size)
+                verify(exactly = 0) { anyConstructed<SafStorage>().delete(any()) }
+            }
+        } finally { unmockkConstructor(SafStorage::class) }
+    }
+
     @Test fun aProviderDirectoryWithForeignChildrenIsNeverPassedToDelete() {
         val parent = "content://provider/tree/root/document/root"
         val folder = "content://provider/tree/root/document/folder"

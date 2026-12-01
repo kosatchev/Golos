@@ -45,8 +45,9 @@ internal class LibraryDocuments(private val context: Context, private val databa
     private val records get() = database.recordDao()
     suspend fun deleteTranscript(id: Long) = mutex.withLock {
         val bookmarks = database.bookmarkDao().get(id).map { it.bookmark() }
-        if (bookmarks.isNotEmpty()) transcriptFiles.updateBookmarks(id, bookmarks, clearText = true)
-        else { transcriptFiles.delete(id); database.transcriptDao().delete(id) }
+        if (database.transcriptDao().get(id) == null && bookmarks.isEmpty()) return@withLock
+        // An empty canonical document suppresses legacy TXT discovery across scans and restarts.
+        transcriptFiles.updateBookmarks(id, bookmarks, clearText = true)
         File(context.cacheDir, "transcript-share/$id").deleteRecursively()
         publish()
     }

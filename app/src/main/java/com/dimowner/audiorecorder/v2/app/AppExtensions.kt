@@ -39,6 +39,7 @@ import com.dimowner.audiorecorder.v2.data.model.BitRate
 import com.dimowner.audiorecorder.v2.data.model.ChannelCount
 import com.dimowner.audiorecorder.v2.data.model.NameFormat
 import com.dimowner.audiorecorder.v2.data.model.formatRecordName
+import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
 import com.dimowner.audiorecorder.v2.data.model.presetTokens
 import com.dimowner.audiorecorder.v2.data.model.Record
 import com.dimowner.audiorecorder.v2.data.model.RecordingFormat
@@ -304,10 +305,10 @@ fun formatDuration(
  * @receiver The [RecordsDataSource] instance.
  */
 suspend fun RecordsDataSource.removeOutdatedTrashRecords() {
-    val currentTime = System.currentTimeMillis()
+    val expiredBefore = System.currentTimeMillis() - AppConstants.RECORD_IN_TRASH_MAX_DURATION
     this.getMovedToRecycleRecords().forEach { removedRecord ->
-        if (currentTime > removedRecord.removed + AppConstants.RECORD_IN_TRASH_MAX_DURATION) {
-            this.deleteRecordAndFileForever(removedRecord.id)
+        if (removedRecord.removed < expiredBefore) {
+            this.deleteRecycledRecord(removedRecord.id, removedRecord.removed)
         }
     }
 }
@@ -351,5 +352,5 @@ fun NameFormat.getNewRecordName(prefs: PrefsV2): String {
     }
     prefs.incrementRecordCounter()
 
-    return recordName
+    return safeRecordingName(recordName)
 }

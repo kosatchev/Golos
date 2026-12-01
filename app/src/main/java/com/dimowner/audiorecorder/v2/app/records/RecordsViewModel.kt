@@ -486,77 +486,61 @@ internal class RecordsViewModel @Inject constructor(
         )
     }
 
-    private fun moveRecordToRecycle(recordId: Long) {
-        val activeRecordId = prefs.activeRecordId
-        if (audioPlayer.isPlaying() && recordId == activeRecordId) {
+    /** Called on main after a confirmed mutation, using the player target at that moment. */
+    private fun applyRecycledRecords(ids: Set<Long>) {
+        if (prefs.activeRecordId in ids) {
+            // Includes paused and preparing playback, whose isPlaying() is false.
             audioPlayer.stop()
+            prefs.activeRecordId = -1
+            _state.value = _state.value.copy(showRecordPlaybackPanel = false)
         }
-        showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            val record = recordsDataSource.getRecord(recordId)
-            if (record != null && operations.recycle(recordId).isSuccess) {
-                if (recordId == activeRecordId) {
-                    prefs.activeRecordId = -1
-                }
-                withContext(mainDispatcher) {
-                    _state.value = _state.value.copy(
-                        recordsMap = _state.value.recordsMap.removeRecordFromMap(recordId),
-                        showMoveToRecycleDialog = false,
-                        showDeletedRecordsButton = true,
-                        operationSelectedRecord = null,
-                        activeRecord = if (recordId == activeRecordId) null else _state.value.activeRecord,
-                        isShowLoadingProgress = false
-                    )
-                }
-                emitEvent(
-                    RecordsScreenEvent.RecordMovedToRecycleSnack(
-                        recordId,
-                        record.name
-                    )
-                )
-            } else {
-                val context: Context = getApplication<Application>().applicationContext
-                emitEvent(
-                    RecordsScreenEvent.ShowErrorSnack(
-                        context.getString(R.string.msg_move_to_trash_failed)
-                    )
-                )
+        _state.value = _state.value.copy(
+            recordsMap = _state.value.recordsMap.mapValues { (_, rows) -> rows.filterNot { it.recordId in ids } }
+                .filterValues { it.isNotEmpty() },
+            activeRecord = _state.value.activeRecord?.takeUnless { it.recordId in ids },
+        )
+    }
 
-                withContext(mainDispatcher) {
-                    showLoadingProgress(false)
-                }
-            }
+    private fun moveRecordToRecycle(recordId: Long) {
+        showLoadingProgress(true)
+        viewModelScope.launch(mainDispatcher) {
+            var confirmed = false
+            try {
+                val record = withContext(ioDispatcher) { recordsDataSource.getRecord(recordId) }
+                if (record != null && withContext(ioDispatcher) {
+                    operations.recycle(recordId).also { confirmed = it.isSuccess }
+                }.isSuccess) {
+                    applyRecycledRecords(setOf(recordId))
+                    _state.value = _state.value.copy(showMoveToRecycleDialog = false,
+                        showDeletedRecordsButton = true, operationSelectedRecord = null)
+                    emitEvent(RecordsScreenEvent.RecordMovedToRecycleSnack(recordId, record.name))
+                } else showInfoMessage(R.string.msg_move_to_trash_failed)
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                if (confirmed) applyRecycledRecords(setOf(recordId))
+                throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not recycle recording")
+                showInfoMessage(R.string.msg_move_to_trash_failed)
+            } finally { showLoadingProgress(queryLoader.state.value.loading) }
         }
     }
 
     fun handleRestoreRecordFromRecycle(recordId: Long) {
         showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            if (operations.restore(recordId).isSuccess) {
-                prefs.activeRecordId = recordId
-                val record = recordsDataSource.getRecord(recordId)
-                showInfoMessage(R.string.msg_recording_restored, record?.name ?: "")
-
-                //Update list state. Put removed record back into the list.
-                if (record != null) {
-                    withContext(mainDispatcher) {
-                        val context: Context = getApplication<Application>().applicationContext
-                        _state.value = _state.value.copy(
-                            recordsMap = _state.value.recordsMap.addRecordToMap(
-                                context,
-                                record.toRecordListItem(context),
-                                state.value.sortOrder
-                            ),
-                        )
-                    }
-                }
-            } else {
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                if (withContext(ioDispatcher) { operations.restore(recordId) }.isSuccess) {
+                    if (prefs.activeRecordId < 0) prefs.activeRecordId = recordId
+                    // Reload through the current query so undo also respects filters and paging.
+                    reloadFirstPage()
+                    val record = withContext(ioDispatcher) { recordsDataSource.getRecord(recordId) }
+                    showInfoMessage(R.string.msg_recording_restored, record?.name ?: "")
+                } else showInfoMessage(R.string.msg_operation_failed_generic)
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not restore recording")
                 showInfoMessage(R.string.msg_operation_failed_generic)
-
-                withContext(mainDispatcher) {
-                    showLoadingProgress(false)
-                }
-            }
+            } finally { showLoadingProgress(queryLoader.state.value.loading) }
         }
     }
 
@@ -707,23 +691,30 @@ internal class RecordsViewModel @Inject constructor(
     private fun multiSelectMoveToRecycle() {
         val selected = state.value.selectedRecords
         showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            val result = operations.recycleMany(selected.map { it.recordId })
-            if (result.successCount > 0) {
-                val removedIds = result.results.filterValues { it.isSuccess }.keys
-                val activeDeleted = prefs.activeRecordId in removedIds
-                if (activeDeleted) prefs.activeRecordId = -1
-                withContext(mainDispatcher) {
-                    multiSelectCancel()
-                    _state.value = _state.value.copy(showMoveToRecycleMultipleDialog = false,
-                        activeRecord = if (activeDeleted) null else _state.value.activeRecord)
-                    reloadFirstPage()
+        viewModelScope.launch(mainDispatcher) {
+            var confirmed: com.dimowner.audiorecorder.v2.data.BatchRecordResult? = null
+            try {
+                val result = withContext(ioDispatcher) {
+                    operations.recycleMany(selected.map { it.recordId }).also { confirmed = it }
                 }
-                multipleMoveToRecycleSuccessSnack(selected, result.successCount)
-            } else {
-                multipleMoveToRecycleFailSnack()
-                withContext(mainDispatcher) { showLoadingProgress(false) }
-            }
+                if (result.successCount > 0) {
+                    applyRecycledRecords(result.results.filterValues { it.isSuccess }.keys)
+                    multiSelectCancel()
+                    _state.value = _state.value.copy(showMoveToRecycleMultipleDialog = false)
+                    reloadFirstPage()
+                    multipleMoveToRecycleSuccessSnack(selected, result.successCount)
+                } else multipleMoveToRecycleFailSnack()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                // A cancelled batch can already have committed some rows. Reconcile those IDs
+                // even when navigation cancelled the ViewModel's job, then propagate cancellation.
+                val completed = (cancel as? com.dimowner.audiorecorder.v2.data.BatchRecordCancelled)?.completed ?: confirmed
+                val removed = completed?.results?.filterValues { it.isSuccess }?.keys.orEmpty()
+                applyRecycledRecords(removed)
+                val remaining = _state.value.selectedRecords.filterNot { it.recordId in removed }
+                _state.value = _state.value.copy(selection = RecordSelection(remaining))
+                savedStateHandle["records.selection"] = remaining.map { it.recordId }.toLongArray()
+                throw cancel
+            } finally { showLoadingProgress(queryLoader.state.value.loading) }
         }
     }
 

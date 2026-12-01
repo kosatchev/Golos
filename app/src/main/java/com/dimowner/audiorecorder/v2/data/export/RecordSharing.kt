@@ -29,7 +29,7 @@ class RecordSharing @Inject constructor(@ApplicationContext private val context:
     suspend fun share(ids: List<Long>): RecordResult<Unit> = perform {
         val sources = withContext(Dispatchers.IO) { library.shareSources(ids) }
         val uris = sources.map(::uri)
-        val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).setType("audio/${sources.single().format}")
+        val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).setType(audioMime(sources.single().format))
             .putExtra(Intent.EXTRA_STREAM, uris.single()) else Intent(Intent.ACTION_SEND_MULTIPLE).setType("audio/*")
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -48,6 +48,19 @@ class RecordSharing @Inject constructor(@ApplicationContext private val context:
         withContext(Dispatchers.Main) { context.startActivity(Intent.createChooser(view,
             context.getString(R.string.open_record_with, source.name)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+}
+
+private fun audioMime(format: String): String = when (format.lowercase(java.util.Locale.ROOT)) {
+    "m4a", "mp4" -> "audio/mp4"
+    "mp3" -> "audio/mpeg"
+    "3gp", "3gpp" -> "audio/3gpp"
+    "amr" -> "audio/amr"
+    "awb" -> "audio/amr-wb"
+    "aac" -> "audio/aac"
+    "wav" -> "audio/wav"
+    "ogg", "opus" -> "audio/ogg"
+    "flac" -> "audio/flac"
+    else -> "audio/*"
 }
 
 data class ShareSource(val path: String, val name: String, val format: String)

@@ -27,6 +27,8 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
 
     fun read(id: Long): String {
         val transcript = requireNotNull(dao.get(id))
+        // A pending clear may still reference the old TXT until its empty document is published.
+        if (transcript.state == Transcript.DOCUMENT) return ""
         val path = if (transcript.fileError.isNotEmpty()) transcript.previousSidecarPath else transcript.sidecarPath
         return if (path.isEmpty()) transcript.text else try {
             val contents = storage.input(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -235,17 +237,25 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
             sameFile(initial.previousSidecarPath, initial.sidecarPath))) throw TranscriptFileConflict(name, existing)
         if (existing != null && !owns && (fileDocument == null || fileDocument.sourceHash != hash || fileDocument.durationMs != record.duration))
             throw TranscriptFileConflict(name, existing)
-        if (fileDocument != null && (fileDocument.sourceHash != hash || fileDocument.durationMs != record.duration))
+        if (fileDocument != null && (fileDocument.sourceHash != hash || fileDocument.durationMs != record.duration) &&
+            !(clearText && owns && bookmarks.isEmpty() && fileDocument.bookmarks.isEmpty()))
             throw TranscriptFileConflict(name, existing!!)
         val empty = TimedTranscript(text = "", sourceHash = hash, durationMs = record.duration, engineId = "", completedSamples = 0, tokens = emptyList())
         val linkedDocument = initial?.sidecarPath?.takeIf { it.isNotEmpty() }?.let { path -> try {
             if (isTimedPath(path)) storage.input(path).bufferedReader(Charsets.UTF_8).use { TimedTranscript.decode(it.readText()) } else null
         } catch (_: Exception) { null } }
+        val bookmarkDocument = fileDocument ?: linkedDocument
+        if (clearText && bookmarkDocument?.bookmarks?.isNotEmpty() == true &&
+            (bookmarkDocument.sourceHash != hash || bookmarkDocument.durationMs != record.duration))
+            throw TranscriptFileConflict(name, existing ?: requireNotNull(initial).sidecarPath)
         val base = if (clearText) empty else if (initial?.fileError?.isNotEmpty() == true && initial.state in listOf(Transcript.DONE, Transcript.DOCUMENT)) cachedDocument(initial) ?: empty
             else fileDocument ?: linkedDocument ?: initial?.takeIf { it.state == Transcript.DONE }?.let { cachedDocument(it) ?:
                 empty.copy(text = read(id), engineId = Transcript.EXISTING_TEXT) } ?: empty
         require(base.sourceHash == hash && base.durationMs == record.duration)
-        val document = base.copy(version = 2, bookmarks = bookmarks.numberedOrder()).validated()
+        // A normal clear preserves external bookmark edits. An unpublished Room patch stays authoritative.
+        val keptBookmarks = if (clearText && initial?.fileError.isNullOrEmpty() && bookmarkDocument != null &&
+            bookmarkDocument.sourceHash == hash && bookmarkDocument.durationMs == record.duration) bookmarkDocument.bookmarks else bookmarks
+        val document = base.copy(version = 2, bookmarks = keptBookmarks.numberedOrder()).validated()
         val previousHashes = listOfNotNull(initial?.sidecarPath, initial?.previousSidecarPath).filter(String::isNotEmpty).associateWith { path ->
             try { if (isTimedPath(path)) storage.digest(path) else null } catch (_: IOException) { null }
         }
@@ -276,7 +286,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         if (external) (context.contentResolver.openOutputStream(Uri.parse(target), "wt") ?: throw IOException("Document write unavailable"))
             .use { it.write(bytes); it.flush() }
         else {
-            val temporary = File(directory, ".$name.${java.util.UUID.randomUUID()}.tmp")
+            val temporary = File(directory, ".golos-${java.util.UUID.randomUUID()}.tmp")
             try {
                 temporary.outputStream().use { it.write(bytes); it.flush(); it.fd.sync() }
                 check(temporary.renameTo(File(target)))

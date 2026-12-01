@@ -67,4 +67,46 @@ class AudioImporterTest {
         verify(exactly = 0) { resolver.openInputStream(any()) }
         verify(exactly = 0) { files.createRecordFile(any()) }
     }
+
+    @Test fun sharedUnicodeImportLeavesRoomForItsTranscriptDocument() = runTest {
+        val (importer, _) = setup()
+        val name = "界".repeat(75) + ".wav"
+        every { resolver.query(uri, any(), null, null, null) } answers {
+            MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)).apply { addRow(arrayOf<Any>(name, 4L)) }
+        }
+        every { reader.read(any()) } returns AudioMetadata(1000, 8000, 1, 128000)
+        val copied = slot<File>()
+        coEvery { library.importAudio(capture(copied), any(), any(), any()) } coAnswers {
+            arg<() -> Unit>(3).invoke(); 41L
+        }
+        assertEquals(41L, importer.import(uri, LibrarySnapshot(), false))
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), copied.captured.readBytes())
+        assertTrue(File(copied.captured.path + ".golos").createNewFile())
+        assertTrue(TransferNames.reserved(copied.captured.name))
+        assertEquals(copied.captured.name, copied.captured.name.toByteArray(Charsets.UTF_8).toString(Charsets.UTF_8))
+    }
+
+    @Test fun pickerUnicodeImportAndItsDuplicateBothSupportTranscriptDocuments() = runTest {
+        val (importer, _) = setup()
+        val name = "界".repeat(80) + ".wav"
+        every { resolver.query(uri, any(), null, null, null) } answers {
+            MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)).apply { addRow(arrayOf<Any>(name, 4L)) }
+        }
+        every { resolver.openInputStream(uri) } answers { ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)) }
+        every { files.createRecordFile(any()) } answers {
+            com.dimowner.audiorecorder.v2.data.extensions.createFile(directory.root, firstArg())
+        }
+        every { reader.read(any()) } returns AudioMetadata(1000, 8000, 1, 128000)
+        val copied = mutableListOf<File>()
+        coEvery { library.importAudio(capture(copied), any(), any(), any()) } coAnswers {
+            arg<() -> Unit>(3).invoke(); copied.size.toLong()
+        }
+        importer.import(uri, LibrarySnapshot(), true)
+        importer.import(uri, LibrarySnapshot(), true)
+        assertEquals(2, copied.map { it.name }.toSet().size)
+        copied.forEach { audio ->
+            assertArrayEquals(byteArrayOf(1, 2, 3, 4), audio.readBytes())
+            assertTrue(File(audio.path + ".golos").createNewFile())
+        }
+    }
 }

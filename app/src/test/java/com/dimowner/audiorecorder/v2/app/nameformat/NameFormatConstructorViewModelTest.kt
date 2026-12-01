@@ -21,6 +21,10 @@ import com.dimowner.audiorecorder.v2.data.PrefsV2
 import com.dimowner.audiorecorder.v2.data.model.NameFormatToken
 import com.dimowner.audiorecorder.v2.data.model.NameFormatTokenType
 import io.mockk.mockk
+import io.mockk.every
+import com.dimowner.audiorecorder.v2.data.model.NameFormat
+import com.dimowner.audiorecorder.v2.data.model.MAX_RECORDING_NAME_BYTES
+import com.dimowner.audiorecorder.v2.app.getNewRecordName
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -48,6 +52,25 @@ class NameFormatConstructorViewModelTest {
     }
 
     private fun NameFormatConstructorViewModel.tokenTypes() = state.value.tokens.map { it.type }
+
+    @Test fun oversizedUtf8TextIsRejectedBeforeItBecomesTheActiveFormat() {
+        val viewModel = NameFormatConstructorViewModel(prefs)
+        val token = NameFormatToken(NameFormatTokenType.Text, "界".repeat(30))
+        repeat(3) { viewModel.onAction(NameFormatConstructorAction.AddToken(token)) }
+        assertEquals(2, viewModel.state.value.tokens.size)
+        assertEquals("界".repeat(60) + ".m4a", viewModel.state.value.preview)
+    }
+
+    @Test fun anOlderOversizedFormatHasABoundedPreviewMatchingTheGeneratedName() {
+        every { prefs.settingNamingFormat } returns NameFormat.Custom
+        every { prefs.customNameFormat } returns List(3) { NameFormatToken(NameFormatTokenType.Text, "界".repeat(30)) }
+        val viewModel = NameFormatConstructorViewModel(prefs)
+        viewModel.onAction(NameFormatConstructorAction.InitScreen)
+        val name = prefs.settingNamingFormat.getNewRecordName(prefs)
+        assertEquals(name + ".m4a", viewModel.state.value.preview)
+        assertEquals("界".repeat(73) + ".m4a", viewModel.state.value.preview)
+        org.junit.Assert.assertTrue(viewModel.state.value.preview.removeSuffix(".m4a").toByteArray(Charsets.UTF_8).size <= MAX_RECORDING_NAME_BYTES)
+    }
 
     @Test
     fun `moving a token forward reorders it into the target slot`() {

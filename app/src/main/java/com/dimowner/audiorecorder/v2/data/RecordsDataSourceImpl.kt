@@ -194,20 +194,21 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     override suspend fun deleteRecordAndFileForever(id: Long): Boolean = library.deleteRecord(id)
+    override suspend fun deleteRecycledRecord(id: Long, expectedRemoved: Long): Boolean =
+        library.deleteRecycledRecord(id, expectedRemoved)
     override suspend fun moveRecordToRecycle(id: Long): Boolean = library.setRecycled(listOf(id), true) == 1
     override suspend fun moveRecordsToRecycle(ids: List<Long>): Int = library.setRecycled(ids.distinct(), true)
     override suspend fun restoreRecordFromRecycle(id: Long): Boolean = library.setRecycled(listOf(id), false) == 1
     override suspend fun clearRecycle(): Boolean {
         val records = getMovedToRecycleRecords()
         var success = true
-        for (record in records) if (!library.deleteRecord(record.id)) success = false
+        for (record in records) if (!library.deleteRecycledRecord(record.id, record.removed)) success = false
         return success
     }
 
     override suspend fun deleteLostRecord(id: Long): Boolean {
         return try {
-            // For lost records, the file doesn't exist, so we only need to delete from DB
-            recordDao.deleteRecordById(id)
+            if (!library.deleteLostRecord(id)) return false
             if (prefs.activeRecordId == id) {
                 prefs.activeRecordId = -1
             }

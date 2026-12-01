@@ -27,6 +27,8 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
@@ -65,6 +67,7 @@ class RecordsDataSourceImplTest {
     lateinit var brokenRecordRestorer: BrokenRecordRestorer
 
     private lateinit var recordsDataSourceImpl: RecordsDataSourceImpl
+    private val library = mockk<com.dimowner.audiorecorder.v2.library.LibraryRepository>(relaxed = true)
 
     private val testRecordEntity =  RecordEntity(
         id = 101,
@@ -93,7 +96,7 @@ class RecordsDataSourceImplTest {
             prefs,
             recordDao,
             fileDataSource,
-            brokenRecordRestorer, mockk(relaxed = true)
+            brokenRecordRestorer, library
         )
     }
 
@@ -726,14 +729,15 @@ class RecordsDataSourceImplTest {
     fun test_deleteLostRecord_success() = runBlocking {
         val recordId = 101L
 
-        every { recordDao.deleteRecordById(recordId) } returns Unit
+        coEvery { library.deleteLostRecord(recordId) } returns true
         every { prefs.activeRecordId } returns recordId
         every { prefs.activeRecordId = -1 } returns Unit
 
         val result = recordsDataSourceImpl.deleteLostRecord(recordId)
 
         assertTrue(result)
-        verify(exactly = 1) { recordDao.deleteRecordById(recordId) }
+        coVerify(exactly = 1) { library.deleteLostRecord(recordId) }
+        verify(exactly = 0) { recordDao.deleteRecordById(any()) }
         verify(exactly = 1) { prefs.activeRecordId = -1 }
     }
 
@@ -741,13 +745,13 @@ class RecordsDataSourceImplTest {
     fun test_deleteLostRecord_success_activeRecordIdDifferent() = runBlocking {
         val recordId = 101L
 
-        every { recordDao.deleteRecordById(recordId) } returns Unit
+        coEvery { library.deleteLostRecord(recordId) } returns true
         every { prefs.activeRecordId } returns 999L
 
         val result = recordsDataSourceImpl.deleteLostRecord(recordId)
 
         assertTrue(result)
-        verify(exactly = 1) { recordDao.deleteRecordById(recordId) }
+        coVerify(exactly = 1) { library.deleteLostRecord(recordId) }
         verify(exactly = 0) { prefs.activeRecordId = -1 }
     }
 
@@ -755,11 +759,18 @@ class RecordsDataSourceImplTest {
     fun test_deleteLostRecord_dbFailure_returnsFalse() = runBlocking {
         val recordId = 101L
 
-        every { recordDao.deleteRecordById(recordId) } throws Exception("DB error")
+        coEvery { library.deleteLostRecord(recordId) } throws Exception("DB error")
 
         val result = recordsDataSourceImpl.deleteLostRecord(recordId)
 
         assertFalse(result)
+    }
+
+    @Test fun rejectedLostDeletionKeepsTheActiveRecord() = runBlocking {
+        coEvery { library.deleteLostRecord(101) } returns false
+        every { prefs.activeRecordId } returns 101
+        assertFalse(recordsDataSourceImpl.deleteLostRecord(101))
+        verify(exactly = 0) { prefs.activeRecordId = any() }
     }
 
     // ==================== deleteRecordAndFileForever - record not found ====================

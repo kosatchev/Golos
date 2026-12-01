@@ -193,6 +193,45 @@ class SafEditingTest {
         assertTrue(db.editDao().jobs().isEmpty())
     }
 
+    @Test fun aDraftCannotDeleteAnExternalDocumentReplacementWhenAnOlderOriginalExists() = kotlinx.coroutines.runBlocking {
+        val category = temporary.newFolder("category")
+        val file = File(category, "speech.wav")
+        RandomAccessFile(file, "rw").use { output ->
+            WaveFile.header(output, WaveFile.pcmFormat(8000, 1), 32000)
+            output.write(ByteArray(32000) { (it % 127).toByte() })
+        }
+        val id = db.recordDao().insertRecord(RecordEntity(name = "Speech", path = uri("root/category/speech.wav"), duration = 2000,
+            created = 1, added = 1, removed = Long.MAX_VALUE, format = "wav", size = file.length(), sampleRate = 8000,
+            channelCount = 1, bitrate = 128000, isBookmarked = false, isWaveformProcessed = false,
+            isMovedToRecycle = false, amps = intArrayOf()))
+        db.libraryDao().save(LibraryEntry(id, tree, uri("root/category"), "category",
+            documentUri = uri("root/category/speech.wav"), state = LibraryEntry.READY))
+        val prefs = io.mockk.mockk<com.dimowner.audiorecorder.v2.data.PrefsV2>(relaxed = true)
+        io.mockk.every { prefs.recordedRecordId } returns -1L
+        val library = LibraryRepository(context, db, prefs)
+        library.editRecord(id, 0, AudioEditAction.KEEP_RANGE, end = 1500)
+        val (record, hash) = library.prepareEditorSource(id)!!
+        val expected = AudioEditSource(id, hash, record.added, record.duration)
+        val storage = SafStorage(context)
+        val origin = db.editDao().origin(id)!!
+        val archived = storage.input(origin.audio).use { it.readBytes() }
+        RandomAccessFile(file, "rw").use { output ->
+            output.seek(44); output.write(ByteArray((file.length() - 44).toInt()) { 42 })
+        }
+        val replacement = file.readBytes()
+        try {
+            library.editRecord(id, 0, AudioEditAction.KEEP_RANGE, end = 1000, expectedSource = expected)
+            fail("The changed document must be preserved")
+        } catch (failure: com.dimowner.audiorecorder.v2.data.RecordOperationRejected) {
+            assertEquals(com.dimowner.audiorecorder.v2.data.RecordFailure.SOURCE_CHANGED, failure.reason)
+        }
+        assertArrayEquals(replacement, storage.input(record.path).use { it.readBytes() })
+        assertArrayEquals(archived, storage.input(origin.audio).use { it.readBytes() })
+        assertEquals(record.path, db.recordDao().getRecordById(id)!!.path)
+        assertEquals(1500L, db.recordDao().getRecordById(id)!!.duration)
+        assertTrue(db.editDao().jobs().isEmpty())
+    }
+
     class FilesProvider : DocumentsProvider() {
         lateinit var root: File
         var failRenames = false

@@ -216,8 +216,9 @@ class AudioPlaybackService : Service() {
             error = null
         )
 
-        audioPlayer.play(filePath)
+        // Android 15+ permits background audio focus only after foreground promotion.
         startForegroundWithNotification()
+        audioPlayer.play(filePath)
     }
 
     fun pause() {

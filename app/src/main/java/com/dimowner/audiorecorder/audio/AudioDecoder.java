@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.annotation.NonNull;
 import timber.log.Timber;
@@ -103,10 +104,38 @@ public class AudioDecoder {
 		return (int)(sampleRate / dpPerSec);
 	}
 
+	/** One attempt owns its codec/extractor, including setup failures and late callbacks. */
+	private static final class DecodeResources {
+		final MediaExtractor extractor = new MediaExtractor();
+		final AtomicBoolean closed = new AtomicBoolean();
+		MediaCodec codec;
+
+		boolean close() {
+			if (!closed.compareAndSet(false, true)) return false;
+			if (codec != null) {
+				try { codec.stop(); } catch (RuntimeException error) { Timber.w(error); }
+				try { codec.release(); } catch (RuntimeException error) { Timber.w(error); }
+			}
+			try { extractor.release(); } catch (RuntimeException error) { Timber.w(error); }
+			return true;
+		}
+	}
+
 	private void decodeFile(@NonNull final File mInputFile, @NonNull final AudioDecodingListener decodeListener, final int queueType)
 			throws IOException, OutOfMemoryError, IllegalStateException {
+		DecodeResources resources = new DecodeResources();
+		try {
+			startDecode(mInputFile, decodeListener, queueType, resources);
+		} catch (IOException | RuntimeException | Error failure) {
+			resources.close();
+			throw failure;
+		}
+	}
+
+	private void startDecode(@NonNull final File mInputFile, @NonNull final AudioDecodingListener decodeListener,
+			final int queueType, final DecodeResources resources) throws IOException {
 		gains = new IntArrayList();
-		final MediaExtractor extractor = new MediaExtractor();
+		final MediaExtractor extractor = resources.extractor;
 		MediaFormat format = null;
 		int i;
 
@@ -162,6 +191,7 @@ public class AudioDecoder {
 		}
 		//Start decoding
 		MediaCodec decoder = MediaCodec.createDecoderByType(mimeType);
+		resources.codec = decoder;
 
 		decodeListener.onStartProcessing(duration, channelCount, sampleRate);
 		decoder.setCallback(new MediaCodec.Callback() {
@@ -172,17 +202,19 @@ public class AudioDecoder {
 			private long totalSize = documentUri == null ? mInputFile.length() : documentSize;
 			private int percent = 0;
 
-			@Override
-			public void onError(@NonNull MediaCodec codec, @NonNull MediaCodec.CodecException exception) {
+			private void fail(Exception exception, boolean retry) {
+				if (!resources.close()) return;
 				Timber.e(exception);
-				if (queueType == QUEUE_INPUT_BUFFER_EFFECTIVE) {
+				if (decodeListener.isCanceled()) {
+					decodeListener.onProcessingCancel();
+				} else if (retry && queueType == QUEUE_INPUT_BUFFER_EFFECTIVE) {
 					try {
 						AudioDecoder decoder = new AudioDecoder();
 						decoder.documentContext = documentContext;
 						decoder.documentUri = documentUri;
 						decoder.documentSize = documentSize;
 						decoder.decodeFile(mInputFile, decodeListener, QUEUE_INPUT_BUFFER_SIMPLE);
-					} catch (IllegalStateException | IOException | OutOfMemoryError e) {
+					} catch (RuntimeException | IOException | OutOfMemoryError e) {
 						decodeListener.onError(exception);
 					}
 				} else {
@@ -191,20 +223,24 @@ public class AudioDecoder {
 			}
 
 			@Override
+			public void onError(@NonNull MediaCodec codec, @NonNull MediaCodec.CodecException exception) {
+				fail(exception, true);
+			}
+
+			@Override
 			public void onOutputFormatChanged(@NonNull MediaCodec codec, @NonNull MediaFormat format) {
 			}
 
 			@Override
 			public void onInputBufferAvailable(@NonNull MediaCodec codec, int index) {
-				if (mOutputEOS | mInputEOS) return;
-				if (decodeListener.isCanceled()) {
-					codec.queueInputBuffer(index, 0, 0, -1, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-					mInputEOS = true;
-					return;
-				}
+				if (resources.closed.get() || mOutputEOS || mInputEOS) return;
 				try {
+					if (decodeListener.isCanceled()) {
+						if (resources.close()) decodeListener.onProcessingCancel();
+						return;
+					}
 					ByteBuffer inputBuffer = codec.getInputBuffer(index);
-					if (inputBuffer == null) return;
+					if (inputBuffer == null) throw new IllegalStateException("Missing decoder input buffer");
 					long sampleTime = 0;
 					int result;
 					if (queueType == QUEUE_INPUT_BUFFER_EFFECTIVE) {
@@ -249,8 +285,9 @@ public class AudioDecoder {
 							mInputEOS = true;
 						}
 					}
-				} catch (IllegalStateException | IllegalArgumentException e) {
-					Timber.e(e);
+				} catch (RuntimeException e) {
+					fail(e, false);
+					return;
 				}
 				int curProgress = totalSize > 0 ? Math.min(100, (int)(100*decoded/(float)totalSize)) : 0;
 				if (curProgress != percent) {
@@ -261,10 +298,13 @@ public class AudioDecoder {
 
 			@Override
 			public void onOutputBufferAvailable(@NonNull MediaCodec codec, int index, @NonNull MediaCodec.BufferInfo info) {
+				if (resources.closed.get()) return;
 				try {
 					ByteBuffer outputBuffer = codec.getOutputBuffer(index);
-					if (outputBuffer != null) {
-						outputBuffer.rewind();
+					if (info.size > 0) {
+						if (outputBuffer == null) throw new IllegalStateException("Missing decoder output buffer");
+						outputBuffer.limit(info.offset + info.size);
+						outputBuffer.position(info.offset);
 						outputBuffer.order(ByteOrder.LITTLE_ENDIAN);
 						while (outputBuffer.remaining() > 0) {
 							oneFrameAmps[frameIndex] = outputBuffer.getShort();
@@ -314,18 +354,16 @@ public class AudioDecoder {
 							gains.add((int) Math.sqrt(Math.max(gain, 0)));
 							frameIndex = 0;
 						}
+						if (!resources.close()) return;
 						if (decodeListener.isCanceled()) {
 							decodeListener.onProcessingCancel();
 						} else {
 							decodeListener.onProcessingProgress(100);
 							decodeListener.onFinishProcessing(gains.getData(), duration);
 						}
-						codec.stop();
-						codec.release();
-						extractor.release();
 					}
-				} catch (IllegalStateException e) {
-					Timber.e(e);
+				} catch (RuntimeException e) {
+					fail(e, false);
 				}
 			}
 		});

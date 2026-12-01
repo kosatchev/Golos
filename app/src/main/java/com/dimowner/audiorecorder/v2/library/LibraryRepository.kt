@@ -149,15 +149,26 @@ class LibraryRepository @Inject constructor(
 
     suspend fun manages(id: Long): Boolean = dao.get(id) != null || database.transcriptDao().get(id) != null || database.editDao().origin(id) != null
 
+    /** Read the editor's row and audio identity together with respect to edits and transfers. */
+    suspend fun prepareEditorSource(id: Long): Pair<RecordEntity, String>? = mutex.withLock {
+        val record = records.getRecordById(id) ?: return@withLock null
+        if (record.duration <= 0 || record.isMovedToRecycle || id == recorderPrefs.recordedRecordId)
+            return@withLock null
+        val task = currentCoroutineContext()
+        record to storage.digest(_snapshot.value.playbackLocation(record.path)) { task.ensureActive() }
+    }
+
     suspend fun editRecord(id: Long, at: Long, action: AudioEditAction,
         cancellation: com.dimowner.audiorecorder.v2.editing.EditCancellation = com.dimowner.audiorecorder.v2.editing.EditCancellation(),
-        onCommit: () -> Unit = {}, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, output: com.dimowner.audiorecorder.v2.editing.AudioEditOutput = com.dimowner.audiorecorder.v2.editing.AudioEditOutput.AUTO): List<Long> = mutex.withLock {
+        onCommit: () -> Unit = {}, end: Long? = null, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, output: com.dimowner.audiorecorder.v2.editing.AudioEditOutput = com.dimowner.audiorecorder.v2.editing.AudioEditOutput.AUTO,
+        expectedSource: com.dimowner.audiorecorder.v2.editing.AudioEditSource? = null): List<Long> = mutex.withLock {
         require(id != recorderPrefs.recordedRecordId)
         val lease = processing.acquire(id)
         _snapshot.update { it.copy(busy = true) }
         try {
             val coroutine = currentCoroutineContext()
-            edits.apply(id, at, action, end = end, splitNames = splitNames, sourceStart = sourceStart, segments = segments, output = output, beforeCommit = { cancellation.commit(); onCommit() }) {
+            edits.apply(id, at, action, end = end, splitNames = splitNames, sourceStart = sourceStart, segments = segments, output = output,
+                expectedSource = expectedSource, beforeCommit = { cancellation.commit(); onCommit() }) {
                 coroutine.ensureActive(); cancellation.check()
             }
         } finally {
@@ -384,6 +395,33 @@ class LibraryRepository @Inject constructor(
 
     suspend fun deleteRecord(id: Long): Boolean = mutex.withLock {
         val record = records.getRecordById(id) ?: return@withLock false
+        deleteRecordLocked(record)
+    }
+
+    /** A stale lost-records screen must never forget a live or managed recording. */
+    suspend fun deleteLostRecord(id: Long): Boolean = mutex.withLock {
+        val record = records.getRecordById(id) ?: return@withLock false
+        if (record.isMovedToRecycle || id == recorderPrefs.recordedRecordId || id in processing.ids || dao.get(id) != null)
+            return@withLock false
+        val source = AudioLocation.parse(record.path) as? AudioLocation.LocalFile ?: return@withLock false
+        // exists() == false also covers access failures. Only proven absence permits forgetting.
+        if (!java.nio.file.Files.notExists(source.file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+            return@withLock false
+        records.deleteRecordById(id)
+        publish()
+        true
+    }
+
+    /** A restore or a new recycle operation invalidates a previously selected trash entry. */
+    suspend fun deleteRecycledRecord(id: Long, expectedRemoved: Long): Boolean = mutex.withLock {
+        val record = records.getRecordById(id) ?: return@withLock false
+        if (!record.isMovedToRecycle || record.removed != expectedRemoved || id == recorderPrefs.recordedRecordId)
+            return@withLock false
+        deleteRecordLocked(record)
+    }
+
+    private fun deleteRecordLocked(record: RecordEntity): Boolean {
+        val id = record.id
         val entry = dao.get(id)
         val reserved = if (entry != null && entry.state != LibraryEntry.READY && entry.documentUri.isEmpty() &&
             entry.folderUri.isNotEmpty() && TransferNames.reserved(entry.targetName)) {
@@ -398,7 +436,7 @@ class LibraryRepository @Inject constructor(
             true
         }
         publish()
-        deleted
+        return deleted
     }
 
     suspend fun recoverEdits() = mutex.withLock { edits.recover(); publish() }

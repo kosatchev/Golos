@@ -84,6 +84,9 @@ interface RecordsDataSource {
 
     suspend fun deleteRecordAndFileForever(id: Long): Boolean
 
+    /** Delete only the same recycle-bin entry that the caller selected. */
+    suspend fun deleteRecycledRecord(id: Long, expectedRemoved: Long): Boolean
+
     suspend fun moveRecordToRecycle(id: Long): Boolean
 
     suspend fun moveRecordsToRecycle(ids: List<Long>): Int

@@ -59,6 +59,9 @@ abstract class MediaRecorderBase(
     private val stopDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : RecorderV2 {
 
+    // Platform reads run outside this lock. Only their current generation may publish state.
+    private val progressLock = Any()
+    private var progressGeneration = 0L
     private var timerProgress: Timer? = null
     private val amplitudesBuffer: IntArrayList = IntArrayList()
     @Volatile private var lastNonZeroAmplitude: Int = 0
@@ -68,10 +71,7 @@ abstract class MediaRecorderBase(
     @Volatile private var mediaRecorder: MediaRecorder? = null
     private var recordFile: File? = null
 
-    // updateTime is written by the sampling thread and read by the timerProgress thread;
-    // durationMills is written by timerProgress and read on pause/stop. Volatile publishes
-    // those writes - it does not make `durationMills +=` atomic, which is fine because the
-    // increment only ever runs on the timerProgress thread.
+    // Pause/resume, buffered ticks and teardown update the clock under progressLock.
     @Volatile private var updateTime: Long = 0
     @Volatile private var durationMills: Long = 0
 
@@ -146,19 +146,21 @@ abstract class MediaRecorderBase(
             emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
             return false
         }
-        // _isRecording only flips to true once the first valid amplitude arrives, so it is still
-        // false while the recorder is starting up. Checking the recorder instance as well closes
-        // that window: without it a second start would overwrite (and then release) a live
-        // MediaRecorder that the amplitude ticks are still reading from.
+        // The instance reserves setup before start() succeeds. A duplicate start must not
+        // replace or release the recorder whose platform initialization is still in progress.
         if (_isRecording || mediaRecorder != null) {
             Timber.e("Recording is already in progress.")
             emitEvent(RecorderEvent.OnError(AlreadyRecordingException()), sessionId)
             return false
         }
-        eventSessionId = sessionId
-        amplitudesBuffer.clear()
-        lastNonZeroAmplitude = 0
-        maxDurationMills = maxRecordingDurationMills
+        synchronized(progressLock) {
+            progressGeneration++
+            eventSessionId = sessionId
+            synchronized(amplitudesBuffer) { amplitudesBuffer.clear() }
+            durationMills = 0
+            lastNonZeroAmplitude = 0
+            maxDurationMills = maxRecordingDurationMills
+        }
         return if (outputFile.exists() && outputFile.isFile) {
             recordFile = outputFile
             val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -167,7 +169,7 @@ abstract class MediaRecorderBase(
                 @Suppress("DEPRECATION")
                 MediaRecorder()
             }
-            this.mediaRecorder = recorder
+            synchronized(progressLock) { this.mediaRecorder = recorder }
 
             try {
                 recorder.apply {
@@ -180,87 +182,96 @@ abstract class MediaRecorderBase(
                     // the reservation at its 3 KB minimum; the limit is enforced in
                     // readBufferedProgress() instead, the same way WavRecorderV2 does it.
                     setMaxDuration(NO_MAX_DURATION)
-                    setOnInfoListener { _, what, _ -> if (eventSessionId == sessionId) handleRecorderInfo(what) }
-                    setOnErrorListener { _, what, extra -> if (eventSessionId == sessionId) handleRecorderError(what, extra) }
+                    setOnInfoListener { _, what, _ -> synchronized(progressLock) {
+                        if (mediaRecorder === recorder && eventSessionId == sessionId) handleRecorderInfo(what)
+                    } }
+                    setOnErrorListener { _, what, extra -> synchronized(progressLock) {
+                        if (mediaRecorder === recorder && eventSessionId == sessionId) handleRecorderError(what, extra)
+                    } }
                     setOutputFile(outputFile.absolutePath)
                 }
                 recorder.prepare()
                 recorder.start()
-                _isPaused = false
-                updateTime = SystemClock.elapsedRealtime()
-                startSamplingThread()
-                scheduleRecordingTimeUpdate()
-                scheduleRecordingTimeUpdateBuffered()
-                emitEvent(RecorderEvent.OnStartRecording)
+                synchronized(progressLock) {
+                    if (mediaRecorder !== recorder) return false
+                    _isRecording = true
+                    _isPaused = false
+                    updateTime = SystemClock.elapsedRealtime()
+                    startSamplingThread()
+                    scheduleRecordingTimeUpdate()
+                    scheduleRecordingTimeUpdateBuffered()
+                    emitEvent(RecorderEvent.OnStartRecording, sessionId)
+                }
                 true
             } catch (e: IOException) {
                 Timber.e(e, "prepare() failed")
-                releaseRecorder()
-                emitEvent(RecorderEvent.OnError(RecorderInitException()))
+                releaseRecorder(recorder)
+                emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
                 false
             } catch (e: IllegalStateException) {
                 Timber.e(e, "Recorder setup or start() failed due to illegal state")
-                releaseRecorder()
-                emitEvent(RecorderEvent.OnError(RecorderInitException()))
+                releaseRecorder(recorder)
+                emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
                 false
             } catch (e: RuntimeException) {
                 // MediaRecorder.start() throws a plain RuntimeException (not a subclass) when
                 // the hardware source is unavailable or the codec rejects the configuration.
                 Timber.e(e, "start() failed")
-                releaseRecorder()
-                emitEvent(RecorderEvent.OnError(RecorderInitException()))
+                releaseRecorder(recorder)
+                emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
                 false
             }
         } else {
-            emitEvent(RecorderEvent.OnError(InvalidOutputFile()))
+            emitEvent(RecorderEvent.OnError(InvalidOutputFile()), sessionId)
             false
         }
     }
 
     override fun resumeRecording(): Boolean {
-        if (!_isRecording || !_isPaused) return false
-
+        val (recorder, sessionId) = synchronized(progressLock) {
+            if (!_isRecording || !_isPaused) return false
+            (mediaRecorder ?: return false) to eventSessionId
+        }
         return try {
-            mediaRecorder?.let { recorder ->
-                recorder.resume()
+            recorder.resume()
+            synchronized(progressLock) {
+                if (mediaRecorder !== recorder) return false
+                progressGeneration++
                 updateTime = SystemClock.elapsedRealtime()
                 _isPaused = false
                 startSamplingThread()
                 scheduleRecordingTimeUpdate()
                 scheduleRecordingTimeUpdateBuffered()
-                emitEvent(RecorderEvent.OnResumeRecording)
+                emitEvent(RecorderEvent.OnResumeRecording, sessionId)
                 true
-            } ?: false
+            }
         } catch (e: IllegalStateException) {
             Timber.e(e, "resumeRecording() failed")
-            emitEvent(RecorderEvent.OnError(RecorderInitException()))
+            emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
             false
         }
     }
 
     override fun pauseRecording(): Boolean {
-        if (!_isRecording) {
-            Timber.e("Recording has already stopped or hasn't started")
-            return false
+        val (recorder, sessionId) = synchronized(progressLock) {
+            if (!_isRecording || _isPaused) return false
+            (mediaRecorder ?: return false) to eventSessionId
         }
-        return if (!_isPaused) {
-            try {
-                mediaRecorder?.let { recorder ->
-                    recorder.pause()
-                    durationMills += SystemClock.elapsedRealtime() - updateTime
-                    _isPaused = true
-                    pauseRecordingTimer()
-                    pauseRecordingTimerBuffered()
-                    emitEvent(RecorderEvent.OnPauseRecording)
-                    true
-                } ?: false
-            } catch (e: IllegalStateException) {
-                Timber.e(e, "pauseRecording() failed")
-                emitEvent(RecorderEvent.OnError(RecorderInitException()))
-                false
+        return try {
+            recorder.pause()
+            synchronized(progressLock) {
+                if (mediaRecorder !== recorder) return false
+                progressGeneration++
+                durationMills += SystemClock.elapsedRealtime() - updateTime
+                _isPaused = true
+                pauseRecordingTimer()
+                pauseRecordingTimerBuffered()
+                emitEvent(RecorderEvent.OnPauseRecording, sessionId)
+                true
             }
-        } else {
-            Timber.e("Recording has already paused")
+        } catch (e: IllegalStateException) {
+            Timber.e(e, "pauseRecording() failed")
+            emitEvent(RecorderEvent.OnError(RecorderInitException()), sessionId)
             false
         }
     }
@@ -277,35 +288,22 @@ abstract class MediaRecorderBase(
      * stop reports [RecordingStopFailedException] instead, whatever the caller asked for.
      */
     private fun stopRecording(completionEvent: RecorderEvent): Boolean {
-        // A recorder that started but hasn't reported an amplitude yet still has _isRecording
-        // false, and it must be released here - otherwise it would keep holding the microphone
-        // and block every subsequent startRecording().
-        val recorder = mediaRecorder
-        if (!_isRecording && recorder == null) {
-            Timber.e("Recording has already stopped or hasn't started")
-            return false
-        }
-        // Hand the instance to the teardown below right away, so a second stop (the notification
-        // action racing the stop button, or a max-duration tick landing on top of either) finds
-        // no recorder and cannot start a second teardown of the same one.
-        mediaRecorder = null
-
-        stopRecordingTimer()
-        stopRecordingTimerBuffered()
-        stopSamplingThread()
-
-        // Reset all state
-        durationMills = 0
-        maxDurationMills = 0
-        recordFile = null
-        _isRecording = false
-        _isPaused = false
-        synchronized(amplitudesBuffer) { amplitudesBuffer.clear() }
-
-        if (recorder == null) {
-            // _isRecording is flipped by the sampling thread, which can land just after the
-            // instance was released: there is nothing left to finalise and nothing to report.
-            return false
+        val (recorder, stoppedSession) = synchronized(progressLock) {
+            val current = mediaRecorder ?: return false
+            // Detach and invalidate in one transition. An already running amplitude read or
+            // TimerTask must not restore state, cancel a new timer or consume its clock.
+            mediaRecorder = null
+            progressGeneration++
+            stopRecordingTimer()
+            stopRecordingTimerBuffered()
+            stopSamplingThread()
+            durationMills = 0
+            maxDurationMills = 0
+            recordFile = null
+            _isRecording = false
+            _isPaused = false
+            synchronized(amplitudesBuffer) { amplitudesBuffer.clear() }
+            current to eventSessionId
         }
 
         // MediaRecorder.stop() finalises the container through the media server and does not
@@ -315,7 +313,6 @@ abstract class MediaRecorderBase(
         // recorder scope instead; everything the caller observes has already been reset above.
         // Acquire before dispatch: capture can end while this job is waiting for its thread.
         val finalizationLease = recordingFinalizationLease(applicationContext)
-        val stoppedSession = eventSessionId
         coroutineScope.launch(stopDispatcher) { finishStop(recorder, completionEvent, stoppedSession) }
             .invokeOnCompletion { finalizationLease.close() }
         return true
@@ -415,57 +412,35 @@ abstract class MediaRecorderBase(
      * duration + amplitude progress events.
      */
     private val recordingTimeUpdateRunnable = Runnable {
-        val currentRecorder = mediaRecorder
-        if (currentRecorder != null) {
-            if (!isPaused) {
-                // The recorder can be released on another thread right after the null check
-                // above (a failed start(), or stopRecording() racing with this tick), which
-                // makes getMaxAmplitude() throw. Like stop(), it reports every failure as a
-                // RuntimeException - IllegalStateException when the recorder was never
-                // initialised, and a plain RuntimeException("getMaxAmplitude failed.") when the
-                // native call fails (already released, or the media server died). Catching only
-                // the subclass let the latter kill the sampling thread, and an uncaught
-                // exception there takes down the process. Give up on the loop instead - the
-                // next start/resume reschedules it.
-                val amplitude = try {
-                    currentRecorder.maxAmplitude
-                } catch (e: RuntimeException) {
-                    Timber.e(e, "Error reading amplitude, stopping progress updates")
-                    return@Runnable
-                }
-                if (!isRecording) {
-                    //Set that recording is started only after receiving a valid amplitude value,
-                    //which indicates that recording has actually started.
-                    if (amplitude > 0) {
-                        _isRecording = true
-                        synchronized(amplitudesBuffer) { amplitudesBuffer.add(amplitude) }
-                    }
-                } else {
-                    synchronized(amplitudesBuffer) { amplitudesBuffer.add(amplitude) }
-                }
-                scheduleRecordingTimeUpdate()
-            }
+        val (recorder, generation) = synchronized(progressLock) {
+            if (_isPaused) return@Runnable
+            (mediaRecorder ?: return@Runnable) to progressGeneration
+        }
+        // Never hold progressLock across a platform call: Stop must remain responsive even
+        // when audioserver is slow. Ownership is checked again before any shared write.
+        val amplitude = try { recorder.maxAmplitude } catch (e: RuntimeException) {
+            Timber.e(e, "Error reading amplitude, stopping progress updates")
+            return@Runnable
+        }
+        synchronized(progressLock) {
+            if (mediaRecorder !== recorder || generation != progressGeneration || _isPaused) return@Runnable
+            if (_isRecording) synchronized(amplitudesBuffer) { amplitudesBuffer.add(amplitude) }
+            scheduleRecordingTimeUpdate()
         }
     }
 
-    /**
-     * Stops the progress timers and releases [mediaRecorder]. Safe to call from any thread.
-     *
-     * The field is cleared *before* [MediaRecorder.release] so a tick that is already running on
-     * the sampling thread cannot pick up an instance that is about to be released. It can still
-     * be mid-read when we release, which is why the amplitude read is guarded as well.
-     */
-    private fun releaseRecorder() {
-        val recorder = mediaRecorder
-        mediaRecorder = null
-        releaseRecorder(recorder)
-    }
-
-    /** Releases an instance the caller has already detached from [mediaRecorder]. */
-    private fun releaseRecorder(recorder: MediaRecorder?) {
-        stopSamplingThread()
-        stopRecordingTimerBuffered()
-        recorder?.release()
+    private fun releaseRecorder(recorder: MediaRecorder) {
+        synchronized(progressLock) {
+            // A concurrent stop already owns teardown of this instance.
+            if (mediaRecorder !== recorder) return
+            mediaRecorder = null
+            progressGeneration++
+            _isRecording = false
+            _isPaused = false
+            stopSamplingThread()
+            stopRecordingTimerBuffered()
+        }
+        recorder.release()
     }
 
     /**
@@ -507,11 +482,12 @@ abstract class MediaRecorderBase(
     private fun scheduleRecordingTimeUpdateBuffered() {
         timerProgress?.cancel()
         timerProgress?.purge()
+        val generation = synchronized(progressLock) { progressGeneration }
         timerProgress = Timer()
         timerProgress?.schedule(object : TimerTask() {
             override fun run() {
                 try {
-                    readBufferedProgress()
+                    readBufferedProgress(generation)
                 } catch (e: java.lang.IllegalStateException) {
                     Timber.e(e)
                 }
@@ -531,10 +507,9 @@ abstract class MediaRecorderBase(
         updateTime = 0
     }
 
-    private fun readBufferedProgress() {
-        // Timer.cancel() doesn't prevent an already-scheduled task from running; skip stale
-        // fires so a late progress event can't flip state back to RECORDING after stop.
-        if (mediaRecorder == null || _isPaused) return
+    private fun readBufferedProgress(generation: Long) = synchronized(progressLock) {
+        // Timer.cancel() does not prevent a task already running on the old Timer thread.
+        if (generation != progressGeneration || mediaRecorder == null || _isPaused) return@synchronized
         val curTime = SystemClock.elapsedRealtime()
         durationMills += curTime - updateTime
         updateTime = curTime
@@ -551,8 +526,7 @@ abstract class MediaRecorderBase(
                 }
             }
         }
-        // Stopping outside the lock: stopRecording() clears the same buffer and cancels the timer
-        // this call runs on.
+        // Release the amplitude buffer lock before stopping; progressLock still owns this run.
         if (isMaxDurationReached()) {
             handleMaxDurationReached()
         }

@@ -1,6 +1,15 @@
 package com.dimowner.audiorecorder.v2.audio
 
 import java.util.concurrent.atomic.AtomicLong
+import com.dimowner.audiorecorder.v2.data.PrefsV2
+
+/** Call once from Application.onCreate, before any service can own a recording in this process.
+ * Unfinished audio stays in Room for recovery; persisted IDs cannot represent a live recorder. */
+internal fun resetRecordingSessionAfterProcessStart(prefs: PrefsV2) {
+    prefs.recordedRecordId = -1
+    prefs.recordedRecordPartCounter = 0
+    prefs.recordedRecordBaseName = null
+}
 
 internal enum class RecordingPhase { STARTING, RECORDING, PAUSED, FINALIZING }
 internal data class RecordingSession(val id: Long, val recordId: Long = -1,

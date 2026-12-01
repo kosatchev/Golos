@@ -125,6 +125,113 @@ class TranscriptPersistenceTest {
         assertTrue(File(temporary.root,"meeting.txt").exists())
         assertEquals(doc, files.readTimed(id))
     }
+
+    @Test fun deletedRecognitionCannotReturnFromTheTxtRetainedDuringAnUpgrade() = runBlocking {
+        completed(); files.ensure(id)
+        val legacy = File(temporary.root, "meeting.txt")
+        val originalText = legacy.readText()
+        val doc = timed()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text = doc.text,
+            sourceHash = doc.sourceHash, alignmentJson = doc.encode(), phase = "saving"))
+        files.ensure(id)
+        library.deleteTranscript(id)
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertEquals("", files.read(id))
+        assertNull(files.readTimed(id))
+        assertFalse(library.discoverTranscriptFile(id))
+        assertEquals(originalText, legacy.readText())
+        // The canonical marker also wins when discovery has to rebuild the cached row.
+        db.transcriptDao().delete(id)
+        assertTrue(library.discoverTranscriptFile(id))
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertEquals("", files.read(id))
+        assertNull(files.readTimed(id))
+        assertTrue(db.transcriptDao().tokenRows(id).isEmpty())
+    }
+
+    @Test fun deletingLegacyTextRetainsItsFileAndAnEmptyCanonicalDocument() = runBlocking {
+        completed(); files.ensure(id)
+        val legacy = File(temporary.root, "meeting.txt")
+        library.deleteTranscript(id)
+        assertEquals("Привет, world!", legacy.readText())
+        val document = TimedTranscript.decode(File(temporary.root, "meeting.wav.golos").readText())
+        assertFalse(document.hasRecognition)
+        assertTrue(document.bookmarks.isEmpty())
+        assertEquals(0L, db.transcriptDao().get(id)!!.completedSamples)
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+    }
+
+    @Test fun staleOwnedRecognitionCanBeClearedAfterTheAudioChanges() = runBlocking {
+        saveTimed(); files.ensure(id)
+        audio.writeBytes(byteArrayOf(4, 5, 6))
+        library.deleteTranscript(id)
+        assertFalse(files.readDocument(id)!!.hasRecognition)
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertTrue(db.transcriptDao().tokenRows(id).isEmpty())
+    }
+
+    @Test fun deletingTextDoesNotOverwriteAnUnrelatedCanonicalDocument() = runBlocking {
+        completed(); files.ensure(id)
+        val foreign = File(temporary.root, "meeting.wav.golos").apply {
+            writeText(timed().copy(sourceHash = "a".repeat(64)).encode())
+        }
+        val before = foreign.readText()
+        val row = db.transcriptDao().get(id)
+        try { library.deleteTranscript(id); fail("An unrelated document must be retained") }
+        catch (_: TranscriptFileConflict) { }
+        assertEquals(before, foreign.readText())
+        assertEquals(row, db.transcriptDao().get(id))
+    }
+
+    @Test fun clearingTextPreservesBookmarksEditedOutsideTheApp() = runBlocking {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val mark = AudioBookmark("external", 350, "External change")
+        File(temporary.root, "meeting.wav.golos").writeText(doc.copy(bookmarks = listOf(mark)).encode())
+        assertTrue(db.bookmarkDao().get(id).isEmpty())
+        library.deleteTranscript(id)
+        val cleared = files.readDocument(id)!!
+        assertFalse(cleared.hasRecognition)
+        assertEquals(listOf(mark), cleared.bookmarks)
+        assertEquals(listOf(mark), db.bookmarkDao().get(id).map { it.bookmark() })
+    }
+
+    @Test fun clearingTextKeepsAnUnpublishedBookmarkPatchInsteadOfTheOlderFile() = runBlocking {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val mark = AudioBookmark("pending", 450, "Pending change")
+        db.bookmarkDao().replace(id, listOf(mark))
+        val row = db.transcriptDao().get(id)!!
+        db.transcriptDao().fileState(id, row.sidecarPath, "", "Pending")
+        library.deleteTranscript(id)
+        assertFalse(files.readDocument(id)!!.hasRecognition)
+        assertEquals(listOf(mark), files.readDocument(id)!!.bookmarks)
+        assertEquals(listOf(mark), db.bookmarkDao().get(id).map { it.bookmark() })
+    }
+
+    @Test fun clearingLegacyJsonTextPreservesExternalBookmarksInTheCanonicalDocument() = runBlocking {
+        val doc = timed(); saveTimed(doc)
+        val mark = AudioBookmark("legacy", 550, "External legacy change")
+        val legacy = File(temporary.root, "meeting.golos.json").apply {
+            writeText(doc.copy(bookmarks = listOf(mark)).encode())
+        }
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(sidecarPath = legacy.path))
+        library.deleteTranscript(id)
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertFalse(files.readDocument(id)!!.hasRecognition)
+        assertEquals(listOf(mark), files.readDocument(id)!!.bookmarks)
+        assertTrue(File(temporary.root, "meeting.wav.golos").exists())
+    }
+
+    @Test fun clearingStaleTextCannotDiscardBookmarksFromThePreviousAudio() = runBlocking {
+        val doc = timed(); saveTimed(doc); files.ensure(id)
+        val sidecar = File(temporary.root, "meeting.wav.golos")
+        sidecar.writeText(doc.copy(bookmarks = listOf(AudioBookmark("old-audio", 250))).encode())
+        val before = sidecar.readText()
+        audio.writeBytes(byteArrayOf(4, 5, 6))
+        try { library.deleteTranscript(id); fail("Unmatched bookmarks must be retained") }
+        catch (_: TranscriptFileConflict) { }
+        assertEquals(before, sidecar.readText())
+        assertEquals(Transcript.DONE, db.transcriptDao().get(id)!!.state)
+    }
     @Test fun unrelatedCanonicalDocumentIsNotOverwritten() {
         val doc=timed(); saveTimed(doc)
         val unrelated = File(temporary.root,"meeting.wav.golos").apply { writeText("user data") }

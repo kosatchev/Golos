@@ -124,7 +124,7 @@ class HomeViewModel @Inject constructor(
         onRecordingConnected = { service ->
             subscribeRecordingServiceState(service)
             subscribeRecordingServiceEvents(service)
-            if (!service.recordingState.value.isRecording() && prefs.recordedRecordId >= 0) {
+            if (!service.recordingState.value.isRecording()) {
                 viewModelScope.launch(ioDispatcher) { checkForBrokenRecords() }
             }
         },
@@ -482,7 +482,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             updateState(false)
             // Check for broken records after a potentially interrupted recording
-            if (!state.value.isRecording() && prefs.recordedRecordId >= 0) {
+            if (recordingService?.recordingState?.value?.isRecording() == false) {
                 checkForBrokenRecords()
             }
             //Update playback progress if playback service is running and paused.
@@ -856,34 +856,35 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun moveRecordToRecycle(recordId: Long, showName: Boolean = true) {
-        if (audioPlayer.isPlaying()) {
-            audioPlayer.stop()
-        }
         showLoadingProgress(true)
-        viewModelScope.launch(ioDispatcher) {
-            val record = recordsDataSource.getRecord(recordId)
-            if (record != null && operations.recycle(recordId).isSuccess) {
-                prefs.activeRecordId = -1
-                updateState()
-                emitEvent(
-                    HomeScreenEvent.RecordMovedToRecycleSnack(
-                        recordId,
-                        if (showName) record.name else null
-                    )
-                )
-            } else {
-                val context: Context = getApplication<Application>().applicationContext
-                emitEvent(
-                    HomeScreenEvent.ShowErrorSnack(
-                        context.getString(R.string.msg_move_to_trash_failed)
-                    )
-                )
-
-                withContext(mainDispatcher) {
-                    showLoadingProgress(false)
+        viewModelScope.launch(mainDispatcher) {
+            var confirmed = false
+            try {
+                val record = withContext(ioDispatcher) { recordsDataSource.getRecord(recordId) }
+                if (record != null && withContext(ioDispatcher) {
+                    operations.recycle(recordId).also { confirmed = it.isSuccess }
+                }.isSuccess) {
+                    applyRecycledRecord(recordId)
+                    withContext(ioDispatcher) { updateState(resetPlayProgress = false) }
+                    emitEvent(HomeScreenEvent.RecordMovedToRecycleSnack(recordId, if (showName) record.name else null))
+                } else {
+                    handleError(getApplication<Application>().getString(R.string.msg_move_to_trash_failed))
                 }
-            }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                if (confirmed) applyRecycledRecord(recordId)
+                throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not recycle recording")
+                handleError(getApplication<Application>().getString(R.string.msg_move_to_trash_failed))
+            } finally { showLoadingProgress(false) }
         }
+    }
+
+    /** Recheck the target on main after IO; a newer player must keep its ownership. */
+    private fun applyRecycledRecord(recordId: Long) {
+        if (prefs.activeRecordId != recordId) return
+        audioPlayer.stop() // Includes paused and preparing playback.
+        prefs.activeRecordId = -1
     }
 
     fun handleSeekStart() {
@@ -996,6 +997,8 @@ class HomeViewModel @Inject constructor(
             val activeRecord = recordsDataSource.getActiveRecord()
             if (activeRecord != null) {
                 withContext(mainDispatcher) {
+                    if (prefs.activeRecordId != activeRecord.id || prefs.recordedRecordId >= 0 ||
+                        _state.value.bottomBarState != BottomBarState.READY_TO_START_RECORDING) return@withContext
                     val bounds = _state.value.playbackInterval?.takeIf { it.path == activeRecord.path }
                     audioPlayer.setPlaybackInterval(bounds)
                     val position = bounds?.playPosition(_state.value.waveformState.progressMills) ?: _state.value.waveformState.progressMills
@@ -1050,6 +1053,8 @@ class HomeViewModel @Inject constructor(
         projectionResultCode: Int = Activity.RESULT_CANCELED,
         projectionData: Intent? = null,
     ) {
+        playbackStartJob?.cancel()
+        playbackStartJob = null
         audioPlayer.stop()
         val context: Context = getApplication<Application>().applicationContext
 
@@ -1265,21 +1270,11 @@ class HomeViewModel @Inject constructor(
     private suspend fun checkForBrokenRecords() {
         // Recording was in progress but the app restarted - recording was interrupted
         withContext(ioDispatcher) {
-            // Only exclude the current recording ID when the service is actually alive and
-            // recording/paused. If the service was killed (e.g. app force-stopped), the
-            // recordedRecordId pref is stale and must not suppress broken-record detection.
-            val isServiceActivelyRecording = recordingService?.recordingState?.value?.isRecording() == true
-            // Also exclude the current recording ID when the service is not yet bound.
-            // This prevents a false-positive broken-record dialog when recording was started
-            // from a widget and the app opens while the recording is still in progress —
-            // the service binding is async so recordingService may be null even though
-            // the service is alive and actively recording.
-            // See onServiceConnected: when binding completes as idle it re-runs this check,
-            // so genuinely interrupted recordings (force-kill) are still detected.
-            val isServiceNotYetBound = recordingService == null && prefs.recordedRecordId >= 0
-            val currentRecordingId = if (isServiceActivelyRecording || isServiceNotYetBound) prefs.recordedRecordId else -1L
+            // Wait for the binding: an unbound widget capture may still be reserving its row.
+            // The process-start reset clears stale preferences; Room owns unfinished recovery.
+            if (recordingService?.recordingState?.value?.isRecording() != false) return@withContext
             val brokenRecords = recordsDataSource.getBrokenRecords()
-                .filter { it.id != currentRecordingId }
+                .filter { it.id != prefs.recordedRecordId }
             if (brokenRecords.isNotEmpty()) {
                 // Show the last broken record for restoration
                 val brokenRecord = brokenRecords.last()
@@ -1288,7 +1283,9 @@ class HomeViewModel @Inject constructor(
                     format = brokenRecord.format,
                     count = brokenRecords.size,
                 )
-                withContext(mainDispatcher) {
+                withContext(mainDispatcher) publishRecovery@ {
+                    if (recordingService?.recordingState?.value?.isRecording() != false ||
+                        brokenRecord.id == prefs.recordedRecordId) return@publishRecovery
                     _state.value = _state.value.copy(
                         showBrokenRecordDialog = true,
                         brokenRecord = brokenRecord,

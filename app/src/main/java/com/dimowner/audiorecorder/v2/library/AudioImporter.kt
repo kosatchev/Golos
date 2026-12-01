@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.dimowner.audiorecorder.v2.audio.NotEnoughSpaceException
 import com.dimowner.audiorecorder.v2.data.FileDataSource
+import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -41,10 +42,12 @@ class AudioImporter @Inject constructor(@ApplicationContext private val context:
         } }.getOrDefault(0L)
         if (size > 0 && available in 1 until size) throw NotEnoughSpaceException()
         val name = File(displayName.replace('\\', '/')).name
-        val file = if (openAfter) files.createRecordFile(name) else {
+        val extension = name.substringAfterLast('.').lowercase(Locale.ROOT)
+        val stem = name.substringBeforeLast('.')
+        val file = if (openAfter) files.createRecordFile("${safeRecordingName(stem)}.$extension") else {
             val directory = File(context.filesDir, LibraryRepository.IMPORT_DIRECTORY)
             check(directory.isDirectory || directory.mkdirs())
-            File(directory, "${name.substringBeforeLast('.').take(100)} (${UUID.randomUUID()}).${name.substringAfterLast('.').lowercase(Locale.ROOT)}")
+            File(directory, "${safeRecordingName(stem, " (${UUID.randomUUID()})")}.$extension")
         }
         var registered = false
         try {

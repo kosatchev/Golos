@@ -59,6 +59,10 @@ class AudioEditorViewModelTest {
         every { database.recordDao() } returns dao
         every { dao.getIdByPath(record.path) } returns record.id
         every { dao.getRecordById(record.id) } returns record
+        coEvery { library.prepareEditorSource(any()) } answers {
+            dao.getRecordById(firstArg())?.takeIf { it.duration > 0 && !it.isMovedToRecycle }
+                ?.let { it to "%064x".format(it.id) }
+        }
         every { factory.create() } returns player
         every { player.currentPosition } answers { playerPosition }
         every { player.addListener(capture(listener)) } returns Unit

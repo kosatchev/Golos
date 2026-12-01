@@ -59,9 +59,9 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
         }
     }
     fun start(at: Long, action: AudioEditAction, end: Long?, names: List<String>? = null, sourceStart: Long = 0, segments: String? = null) {
-        val record = vm.state.record ?: return
+        val source = vm.state.source ?: return
         if (editState.busy || vm.state.isRenaming) return
-        edits.start(record.path, at, action, end, names, sourceStart, segments, transcribeAfterSave, output,
+        edits.start(source, at, action, end, names, sourceStart, segments, transcribeAfterSave, output,
             prepare = vm::prepareSave)
     }
     AudioEditorScreen(state = vm.state, busy = editState.busy || vm.state.isRenaming, hasOriginal = hasOriginal,

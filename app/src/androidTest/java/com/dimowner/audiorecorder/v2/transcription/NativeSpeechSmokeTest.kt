@@ -28,6 +28,9 @@ class NativeSpeechSmokeTest {
             assertTrue(CpuSpeechNative.tokenData(handle).isNotEmpty())
             CpuSpeechNative.reset(handle)
             assertEquals(160, CpuSpeechNative.transcribe(handle, FloatArray(160), true, NativeSegment { _, _ -> }))
+            val skipped = com.google.gson.JsonParser.parseString(CpuSpeechNative.tokenData(handle).toString(Charsets.UTF_8)).asJsonObject
+            assertEquals("", skipped.get("text").asString)
+            assertEquals(0, skipped.getAsJsonArray("tokens").size())
         } finally {
             if (handle != 0L) CpuSpeechNative.close(handle)
             directory.deleteRecursively()

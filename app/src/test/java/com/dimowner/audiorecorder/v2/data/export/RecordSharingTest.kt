@@ -42,4 +42,20 @@ class RecordSharingTest {
         assertEquals(RecordFailure.PERMISSION, result.reason)
         assertNull(shadowOf(context as Application).nextStartedActivity)
     }
+
+    @Test fun singleRecordingChoosersUseContainerMimeTypesAndRetainUriGrants() = runTest(dispatcher) {
+        val formats = mapOf("m4a" to "audio/mp4", "MP3" to "audio/mpeg", "3gp" to "audio/3gpp",
+            "wav" to "audio/wav", "opus" to "audio/ogg", "flac" to "audio/flac", "unknown" to "audio/*")
+        for ((format, mime) in formats) {
+            val path = "content://documents/opaque-audio"
+            coEvery { library.shareSources(listOf(7)) } returns listOf(ShareSource(path, "Recording", format))
+            assertTrue(RecordSharing(context, library).share(listOf(7)).isSuccess)
+            val chooser = shadowOf(context as Application).nextStartedActivity
+            val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+            assertEquals(mime, send.type)
+            assertEquals(path, send.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM).toString())
+            assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+            assertEquals(path, send.clipData!!.getItemAt(0).uri.toString())
+        }
+    }
 }

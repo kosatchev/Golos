@@ -71,5 +71,11 @@ class RecordOperations @Inject constructor(private val records: RecordsDataSourc
         return BatchRecordResult(completed)
     }
     suspend fun recycleMany(ids: List<Long>) = batch(ids, ::recycle)
-    suspend fun deleteRecycled(): BatchRecordResult = batch(records.getMovedToRecycleRecords().map { it.id }, ::delete)
+    suspend fun deleteRecycled(): BatchRecordResult {
+        val trash = records.getMovedToRecycleRecords().associateBy { it.id }
+        return batch(trash.keys.toList()) { id -> perform {
+            editable(id)
+            records.deleteRecycledRecord(id, trash.getValue(id).removed)
+        } }
+    }
 }

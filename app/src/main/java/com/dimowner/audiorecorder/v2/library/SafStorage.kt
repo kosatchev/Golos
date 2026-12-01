@@ -125,7 +125,9 @@ class SafStorage(private val context: Context) {
         val extensions = setOf("m4a", "wav", "3gp", "3gpp", "amr", "mp3", "ogg", "flac", "aac", "opus", "mp4")
         fun supported(name: String) = name.substringAfterLast('.', "").lowercase(Locale.ROOT) in extensions
         fun validName(name: String) = name.isNotBlank() && name !in setOf(".", "..") &&
-            name.none { it == '/' || it == '\\' || it.code < 32 } && name.length <= 180
+            name.none { it == '/' || it == '\\' || it.code < 32 } && name.length <= 180 &&
+            // Leave room for the audio extension and both current/legacy document suffixes.
+            name.toByteArray(Charsets.UTF_8).size <= 240
         fun sha256(input: InputStream, checkCancelled: () -> Unit = {}): String {
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(64 * 1024)

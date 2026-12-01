@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.DocumentsContract
 import com.dimowner.audiorecorder.v2.data.room.AppDatabase
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
 import com.dimowner.audiorecorder.v2.library.*
 import com.dimowner.audiorecorder.v2.transcription.Transcript
 import com.dimowner.audiorecorder.v2.transcription.rows
@@ -135,9 +136,11 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
     }
 
     fun apply(id: Long, at: Long, action: AudioEditAction, end: Long? = null,
-        beforeCommit: () -> Unit = {}, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, output: AudioEditOutput = AudioEditOutput.AUTO, check: () -> Unit): List<Long> {
+        beforeCommit: () -> Unit = {}, splitNames: List<String>? = null, sourceStart: Long = 0, segments: String? = null, output: AudioEditOutput = AudioEditOutput.AUTO,
+        expectedSource: AudioEditSource? = null, check: () -> Unit): List<Long> {
         check(); recover(); check()
         val record = requireNotNull(db.recordDao().getRecordById(id))
+        expectedSource?.checkRecord(record)
         require(!record.isMovedToRecycle && record.duration > 0)
         require(dao.jobs().none { row ->
             val pending = gson.fromJson(row.payload, Journal::class.java)
@@ -221,6 +224,9 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
             }
             if (action != AudioEditAction.RESTORE && currentDocument != null) require(currentDocument.sourceHash == sourceHash) { "Audio changed while preparing its document" }
             val replacedHash = if (action == AudioEditAction.RESTORE) storage.digest(record.path, check) else sourceHash
+            // Compare the copied bytes with the draft, not only with a fresh pre-save digest.
+            // Restore reads the archive but must still verify the current audio it will replace.
+            expectedSource?.checkHash(replacedHash)
             val outputHashes = mutableMapOf<String, String>()
             val ranges = editRanges(action, if (action == AudioEditAction.RESTORE) 0 else at,
                 if (action == AudioEditAction.RESTORE) sourceRecord.duration else workingDuration,
@@ -270,8 +276,8 @@ class LibraryEdits(private val context: Context, private val db: AppDatabase, pr
                     children(parent).firstOrNull { it.name.equals(documentName, true) && it.uri !in textHashes }
                         ?.let { throw AudioSplitNameConflict(it.name) }
                 }
-                val safeTitle = title.take(100).replace('/', '_').replace('\\', '_')
-                var target = reserve(job, parent, "${safeTitle}_${job.id.take(8)}_${index}.$extension", when (extension) {
+                val safeTitle = safeRecordingName(title, "_${job.id.take(8)}_$index")
+                var target = reserve(job, parent, "$safeTitle.$extension", when (extension) {
                     "wav" -> "audio/wav"; "3gp" -> "audio/3gpp"; "m4a" -> "audio/mp4"; else -> "application/octet-stream"
                 })
                 val clippedSize = clipped.file.length()

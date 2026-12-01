@@ -72,6 +72,56 @@ class SafTranscriptFilesTest {
         return TimedTranscript(text="Привет", sourceHash=hash, durationMs=1000, engineId="test",
             completedSamples=16000, tokens=listOf(SpeechToken(1,"▁Привет",100,140)))
     }
+
+    private fun library(): com.dimowner.audiorecorder.v2.library.LibraryRepository {
+        val prefs = io.mockk.mockk<com.dimowner.audiorecorder.v2.data.PrefsV2>(relaxed = true)
+        io.mockk.every { prefs.recordedRecordId } returns -1L
+        return com.dimowner.audiorecorder.v2.library.LibraryRepository(context, db, prefs)
+    }
+
+    @Test fun deletingRecognitionSuppressesLegacyTxtThroughOpaqueDocumentUris() = kotlinx.coroutines.runBlocking {
+        files.ensure(id)
+        val legacy = File(category, "speech.txt")
+        val original = legacy.readText()
+        val doc = document()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text = doc.text,
+            sourceHash = doc.sourceHash, alignmentJson = doc.encode(), phase = "saving"))
+        files.ensure(id)
+        library().deleteTranscript(id)
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertTrue(db.transcriptDao().get(id)!!.sidecarPath.endsWith("opaque-subtitle"))
+        assertFalse(files.readDocument(id)!!.hasRecognition)
+        assertEquals(original, legacy.readText())
+        db.transcriptDao().delete(id)
+        assertTrue(library().discoverTranscriptFile(id))
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertEquals("", files.read(id))
+        assertNull(files.readTimed(id))
+    }
+
+    @Test fun interruptedTextDeletionRetriesTheEmptyDocumentInsteadOfRestoringRecognition() = kotlinx.coroutines.runBlocking {
+        files.ensure(id)
+        val legacy = File(category, "speech.txt")
+        val original = legacy.readText()
+        val doc = document()
+        db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text = doc.text,
+            sourceHash = doc.sourceHash, alignmentJson = doc.metadataJson()))
+        db.transcriptDao().insertTokens(doc.tokens.rows(id))
+        provider.failWrites = true
+        try { library().deleteTranscript(id); fail("Provider failure must be reported") }
+        catch (_: java.io.IOException) { }
+        assertEquals(Transcript.DOCUMENT, db.transcriptDao().get(id)!!.state)
+        assertTrue(db.transcriptDao().get(id)!!.fileError.isNotEmpty())
+        assertTrue(db.transcriptDao().tokenRows(id).isEmpty())
+        assertEquals("", files.read(id))
+        assertEquals(original, legacy.readText())
+        provider.failWrites = false
+        files.ensure(id)
+        assertEquals("", db.transcriptDao().get(id)!!.fileError)
+        assertFalse(files.readDocument(id)!!.hasRecognition)
+        assertNull(files.readTimed(id))
+        assertEquals(original, legacy.readText())
+    }
     @Test fun structuredTranscriptReadsThroughAnOpaqueDocumentId() {
         val doc=document()
         db.transcriptDao().update(db.transcriptDao().get(id)!!.copy(text=doc.text,
