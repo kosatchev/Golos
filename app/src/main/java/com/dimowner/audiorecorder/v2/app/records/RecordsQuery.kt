@@ -5,9 +5,9 @@ import com.dimowner.audiorecorder.v2.app.records.models.RecordsFilter
 import com.dimowner.audiorecorder.v2.data.model.SortOrder
 
 data class RecordsQuery(val sortOrder: SortOrder = SortOrder.DateDesc,
-    val filter: RecordsFilter = RecordsFilter(), val search: String = "") {
+    val filter: RecordsFilter = RecordsFilter(), val search: String = "", val searchInTranscripts: Boolean = false) {
     fun toBundle() = Bundle().apply {
-        putString("sort", sortOrder.name); putString("search", search)
+        putBoolean("transcripts", searchInTranscripts); putString("sort", sortOrder.name); putString("search", search)
         putBoolean("bookmarked", filter.bookmarkedOnly)
         putString("folder", filter.folderUri); putBoolean("pending", filter.pendingOnly)
         putStringArrayList("formats", ArrayList(filter.formats))
@@ -24,7 +24,7 @@ data class RecordsQuery(val sortOrder: SortOrder = SortOrder.DateDesc,
                     formats = bundle.getStringArrayList("formats").orEmpty().toSet(),
                     sampleRates = bundle.getIntArray("rates")?.toSet().orEmpty(),
                     channelCounts = bundle.getIntArray("channels")?.toSet().orEmpty(),
-                    bitrates = bundle.getIntArray("bitrates")?.toSet().orEmpty()), bundle.getString("search").orEmpty())
+                    bitrates = bundle.getIntArray("bitrates")?.toSet().orEmpty()), bundle.getString("search").orEmpty(), bundle.getBoolean("transcripts"))
         }
     }
 }

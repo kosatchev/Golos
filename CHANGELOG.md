@@ -7,6 +7,7 @@ Dates below identify source snapshots, not publication dates.
 ## Unreleased
 
 - Keep timed word boundaries and highlighting correct when intervals overlap.
+- Search folders, recording names and transcript words or phrases; navigate highlighted results with arrows and a counter.
 
 ## 3.0.0-rc.1 — 2026-12-01
 

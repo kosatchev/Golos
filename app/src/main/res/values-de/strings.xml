@@ -155,7 +155,6 @@
 	<string name="search">Suche</string>
 	<string name="search_records_hint">Aufnahmen durchsuchen</string>
 	<string name="search_close">Suche schließen</string>
-	<string name="search_clear">Suche löschen</string>
 	<string name="no_search_results">Keine Aufnahmen für „%1$s“ gefunden</string>
 	<string name="rec_name">Name:</string>
 	<string name="rec_format">Format:</string>
@@ -362,4 +361,5 @@
     <string name="operation_source_changed">Die Audiodatei oder ihr Dokument wurde geändert. Aktualisiere die Aufnahme und versuche es erneut.</string>
     <string name="operation_busy">Diese Aufnahme ist beschäftigt. Warte, bis der aktuelle Vorgang beendet ist.</string>
     <string name="operation_not_found">Die Aufnahme ist nicht mehr verfügbar.</string>
+    <string name="search_in_transcripts">In Transkripten</string>
 </resources>

@@ -44,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private data class SearchRequest(val index: TranscriptSearchIndex, val query: String, val scope: IntRange?)
+private data class SearchRequest(val index: TranscriptSearchIndex, val query: String, val scope: TranscriptWordScope?)
 private data class SearchResults(val request: SearchRequest, val matches: List<TranscriptMatch>, val underlined: BooleanArray)
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -95,7 +95,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
         if (!open || request.query.isEmpty()) { value = null; return@produceState }
         delay(120)
         value = withContext(Dispatchers.Default) {
-            val matches = request.index.find(request.query, request.scope)
+            val matches = request.scope?.let { request.index.find(request.query, it) } ?: request.index.find(request.query)
             val underlined = BooleanArray(content.labels.size)
             matches.forEach { match -> for (i in match.words) underlined[i] = true }
             SearchResults(request, matches, underlined)

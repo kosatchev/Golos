@@ -162,7 +162,6 @@
     <string name="search">Pesquisar</string>
     <string name="search_records_hint">Pesquisar gravações</string>
     <string name="search_close">Fechar pesquisa</string>
-    <string name="search_clear">Limpar pesquisa</string>
     <string name="no_search_results">Nenhuma gravação encontrada para “%1$s”</string>
     <string name="rec_name">Nome:</string>
     <string name="rec_format">Formato:</string>
@@ -369,4 +368,5 @@
     <string name="operation_source_changed">O áudio ou o seu documento foi alterado. Atualize a gravação e tente novamente.</string>
     <string name="operation_busy">A gravação está ocupada. Aguarde o fim da operação atual.</string>
     <string name="operation_not_found">A gravação já não está disponível.</string>
+    <string name="search_in_transcripts">Nas transcrições</string>
 </resources>

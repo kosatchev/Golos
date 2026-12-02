@@ -43,3 +43,4 @@ export tasks belong to `app/build.gradle.kts`; their generated JSON is under
 ## Changes under development
 
 - Keep timed word boundaries and highlighting correct when intervals overlap.
+- Search folders, recording names and transcript words or phrases; navigate highlighted results with arrows and a counter.

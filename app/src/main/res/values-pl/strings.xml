@@ -174,7 +174,6 @@
 	<string name="search">Szukaj</string>
 	<string name="search_records_hint">Szukaj nagrań</string>
 	<string name="search_close">Zamknij wyszukiwanie</string>
-	<string name="search_clear">Wyczyść wyszukiwanie</string>
 	<string name="no_search_results">Nie znaleziono nagrań dla „%1$s”</string>
 	<string name="rec_name">Nazwa:</string>
 	<string name="rec_format">Format:</string>
@@ -381,4 +380,5 @@
     <string name="operation_source_changed">Plik audio lub jego dokument uległ zmianie. Odśwież nagranie i spróbuj ponownie.</string>
     <string name="operation_busy">Nagranie jest zajęte. Poczekaj na zakończenie bieżącej operacji.</string>
     <string name="operation_not_found">Nagranie nie jest już dostępne.</string>
+    <string name="search_in_transcripts">W transkrypcjach</string>
 </resources>

@@ -107,7 +107,14 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
-@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, BookmarkRow::class, EditOrigin::class, EditJob::class], version = 8, exportSchema = false)
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `transcript_search` USING FTS4(`text` TEXT NOT NULL, content=`transcripts`, tokenize=unicode61)")
+        db.execSQL("INSERT INTO transcript_search(transcript_search) VALUES('rebuild')")
+    }
+}
+
+@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, BookmarkRow::class, EditOrigin::class, EditJob::class, com.dimowner.audiorecorder.v2.transcription.TranscriptSearchDocument::class], version = 9, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun recordDao(): RecordDao
@@ -127,7 +134,15 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            for (phase in listOf("BEFORE", "AFTER"))
+                                db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_transcript_search_${phase}_UPDATE")
+                            db.execSQL("CREATE TRIGGER room_fts_content_sync_transcript_search_BEFORE_UPDATE BEFORE UPDATE ON transcripts WHEN OLD.text IS NOT NEW.text BEGIN DELETE FROM transcript_search WHERE docid=OLD.rowid; END")
+                            db.execSQL("CREATE TRIGGER room_fts_content_sync_transcript_search_AFTER_UPDATE AFTER UPDATE ON transcripts WHEN OLD.text IS NOT NEW.text BEGIN INSERT INTO transcript_search(docid,text) VALUES(NEW.rowid,NEW.text); END")
+                        }
+                    })
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                 INSTANCE = instance
                 instance

@@ -126,7 +126,6 @@
     <string name="search">搜索</string>
     <string name="search_records_hint">搜索录音</string>
     <string name="search_close">关闭搜索</string>
-    <string name="search_clear">清除搜索</string>
     <string name="no_search_results">未找到与“%1$s”匹配的录音</string>
     <string name="rec_name">名称：</string>
     <string name="rec_format">格式：</string>
@@ -321,4 +320,5 @@
     <string name="operation_source_changed">音频或其文档已更改。请刷新录音后重试。</string>
     <string name="operation_busy">录音正在使用中。请等待当前操作完成。</string>
     <string name="operation_not_found">录音已不可用。</string>
+    <string name="search_in_transcripts">在转写中</string>
 </resources>

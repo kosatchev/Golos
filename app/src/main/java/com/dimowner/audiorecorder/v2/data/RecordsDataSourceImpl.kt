@@ -29,6 +29,8 @@ import com.dimowner.audiorecorder.v2.data.room.RecordDao
 import com.dimowner.audiorecorder.v2.data.room.RecordEntity
 import timber.log.Timber
 import java.io.File
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,6 +43,9 @@ class RecordsDataSourceImpl @Inject internal constructor(
     private val brokenRecordRestorer: BrokenRecordRestorer,
     private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository,
 ) : RecordsDataSource {
+
+    @Inject lateinit var transcriptSearch: com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptSearch
+    override suspend fun transcriptMatches(id: Long, query: String) = transcriptSearch.matches(id, query)
 
     override suspend fun getRecord(id: Long): Record? {
         return if (id >= 0) {
@@ -90,10 +95,13 @@ class RecordsDataSourceImpl @Inject internal constructor(
         sortOrder: SortOrder,
         filter: RecordsFilter,
         searchQuery: String,
+        searchInTranscripts: Boolean,
     ): List<Record> {
+        val matchingText = searchInTranscripts && searchQuery.isNotBlank()
         val args = mutableListOf<Any>()
         val sb = StringBuilder()
-        sb.append("SELECT * FROM records")
+        sb.append(if (matchingText) "SELECT records.id FROM records JOIN transcripts ON transcripts.recordId = records.id"
+            else "SELECT * FROM records")
         sb.append(" WHERE isMovedToRecycle = 0")
         if (filter.folderUri != null) {
             if (filter.folderUri.isEmpty()) {
@@ -109,12 +117,27 @@ class RecordsDataSourceImpl @Inject internal constructor(
         if (filter.bookmarkedOnly) {
             sb.append(" AND isBookmarked = 1")
         }
-        appendSearchClause(sb, args, searchQuery)
+        if (matchingText) sb.append(" AND transcripts.state = 'done' AND transcripts.text != ''")
+        else if (searchInTranscripts) sb.append(" AND id IN (SELECT recordId FROM transcripts WHERE state = 'done' AND text != '')")
+        else appendSearchClause(sb, args, searchQuery)
         appendInClause(sb, args, "format", filter.formats)
         appendInClause(sb, args, "sampleRate", filter.sampleRates)
         appendInClause(sb, args, "channelCount", filter.channelCounts)
         appendInClause(sb, args, "bitrate", filter.bitrates)
         sb.append(" ORDER BY ${sortOrder.toRecordsSortColumnName()} ${sortOrder.toSqlSortOrder()}")
+        if (matchingText) {
+            val coroutine = currentCoroutineContext()
+            val check = { coroutine.ensureActive() }
+            val ids = transcriptSearch.matchingRecordIds(SimpleSQLiteQuery(sb.toString(), args.toTypedArray()),
+                searchQuery, (page - 1L) * pageSize, pageSize, check)
+            // Keep each IN query below SQLite's bind limit, including an unpaged library search.
+            val records = mutableMapOf<Long, RecordEntity>()
+            for (batch in ids.chunked(200)) {
+                check()
+                recordDao.getRecordMetadata(batch).forEach { records[it.id] = it }
+            }
+            return ids.mapNotNull { records[it]?.toRecord() }
+        }
         sb.append(" LIMIT $pageSize")
         sb.append(" OFFSET " + ((page - 1) * pageSize))
         return recordDao.getRecordsRewQuery(SimpleSQLiteQuery(sb.toString(), args.toTypedArray()))
@@ -122,8 +145,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
     }
 
     /**
-     * Appends an `AND (name LIKE ? OR description LIKE ?)` clause matching [query] anywhere in
-     * either column. Blank queries are ignored. SQLite's LIKE is case-insensitive for ASCII,
+     * Appends a bound LIKE clause matching [query] in record names, descriptions or folder paths. Blank queries are ignored. SQLite's LIKE is case-insensitive for ASCII,
      * which is what the records list needs. The wildcards `%` and `_` (and the escape
      * character itself) are escaped so a user typing them searches for the literal character
      * instead of matching everything.
@@ -139,7 +161,8 @@ class RecordsDataSourceImpl @Inject internal constructor(
             .replace("%", "\\%")
             .replace("_", "\\_")
         val pattern = "%$escaped%"
-        sb.append(" AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
+        sb.append(" AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR id IN (SELECT recordId FROM library_entries WHERE folderPath LIKE ? ESCAPE '\\'))")
+        args.add(pattern)
         args.add(pattern)
         args.add(pattern)
     }

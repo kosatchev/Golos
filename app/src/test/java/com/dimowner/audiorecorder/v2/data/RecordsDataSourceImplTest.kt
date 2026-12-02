@@ -498,7 +498,7 @@ class RecordsDataSourceImplTest {
     }
 
     @Test
-    fun test_getRecords_paged_withSearchQuery_buildsLikeClauseOverNameAndDescription() = runBlocking {
+    fun test_getRecords_paged_withSearchQuery_buildsLikeClauseOverNameDescriptionAndFolderPath() = runBlocking {
         val querySlot = slot<SupportSQLiteQuery>()
         every { recordDao.getRecordsRewQuery(capture(querySlot)) } returns listOf(testRecordEntity)
 
@@ -512,8 +512,9 @@ class RecordsDataSourceImplTest {
         val sql = querySlot.captured.sql
         assertTrue(sql.contains("name LIKE ? ESCAPE '\\'"))
         assertTrue(sql.contains("description LIKE ? ESCAPE '\\'"))
-        // One bound argument per LIKE.
-        assertEquals(2, querySlot.captured.argCount)
+        assertTrue(sql.contains("folderPath LIKE ? ESCAPE '\\'"))
+        // One bound argument per LIKE: name, description and folder path.
+        assertEquals(3, querySlot.captured.argCount)
     }
 
     @Test
@@ -540,7 +541,7 @@ class RecordsDataSourceImplTest {
 
         querySlot.captured.bindTo(bindStatement)
         // The literal % and _ the user typed must not act as LIKE wildcards.
-        assertEquals(listOf("%50\\%\\_off%", "%50\\%\\_off%"), boundArgs)
+        assertEquals(listOf("%50\\%\\_off%", "%50\\%\\_off%", "%50\\%\\_off%"), boundArgs)
     }
 
     @Test
@@ -559,8 +560,8 @@ class RecordsDataSourceImplTest {
         assertTrue(sql.contains("isBookmarked = 1"))
         assertTrue(sql.contains("format IN (?)"))
         assertTrue(sql.contains("LIKE"))
-        // 2 search patterns + 1 format
-        assertEquals(3, querySlot.captured.argCount)
+        // 3 search patterns + 1 format
+        assertEquals(4, querySlot.captured.argCount)
     }
 
     @Test

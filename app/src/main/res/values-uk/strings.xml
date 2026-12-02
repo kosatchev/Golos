@@ -154,7 +154,6 @@
 	<string name="search">Пошук</string>
 	<string name="search_records_hint">Пошук записів</string>
 	<string name="search_close">Закрити пошук</string>
-	<string name="search_clear">Очистити пошук</string>
 	<string name="no_search_results">Немає записів за запитом «%1$s»</string>
 	<string name="rec_name">Назва:</string>
 	<string name="rec_format">Формат:</string>
@@ -353,4 +352,5 @@
     <string name="operation_source_changed">Аудіо або пов’язаний документ змінено. Оновіть запис і спробуйте ще раз.</string>
     <string name="operation_busy">Запис зайнятий. Дочекайтеся завершення поточної операції.</string>
     <string name="operation_not_found">Запис більше недоступний.</string>
+    <string name="search_in_transcripts">У розшифровках</string>
 </resources>

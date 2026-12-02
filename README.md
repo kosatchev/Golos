@@ -83,3 +83,4 @@ Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app i
 ## Changes under development
 
 - Keep timed word boundaries and highlighting correct when intervals overlap.
+- Search folders, recording names and transcript words or phrases; navigate highlighted results with arrows and a counter.

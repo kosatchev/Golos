@@ -98,9 +98,20 @@ class TranscriptSearchTest {
     }
 
     @Test fun abScopeFollowsDisplayedWordOverlapAndExcludesBoundaryOnlyTouches() {
-        assertEquals(1..3, transcriptWordScope(words, 500, 1100))
-        assertEquals(1..2, transcriptWordScope(words, 300, 1000))
+        assertEquals(listOf(1, 2, 3), words.indices.filter { transcriptWordScope(words, 500, 1100).includes(it) })
+        assertEquals(listOf(1, 2), words.indices.filter { transcriptWordScope(words, 300, 1000).includes(it) })
         assertTrue(transcriptWordScope(words, 301, 399).isEmpty())
         assertTrue(transcriptWordScope(emptyList(), 0, 100).isEmpty())
+    }
+
+    @Test fun timedScopeExcludesNestedOutsideWordsAndPhrasesCrossingThem() {
+        val overlap = listOf(TranscriptWord("длинное", 0, 4000), TranscriptWord("лишнее", 1000, 2000),
+            TranscriptWord("нужное", 3000, 5000))
+        val scope = transcriptWordScope(overlap, 2500, 3500)
+        val index = TranscriptSearchIndex(overlap.map { it.text })
+        assertTrue(index.find("лишнее", scope).isEmpty())
+        assertTrue(index.find("длинное лишнее нужное", scope).isEmpty())
+        assertEquals(listOf(TranscriptMatch(0, 0)), index.find("длинное", scope))
+        assertEquals(listOf(TranscriptMatch(2, 2)), index.find("нужное", scope))
     }
 }

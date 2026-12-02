@@ -153,7 +153,6 @@
 	<string name="search">Ara</string>
 	<string name="search_records_hint">Kayıtlarda ara</string>
 	<string name="search_close">Aramayı kapat</string>
-	<string name="search_clear">Aramayı temizle</string>
 	<string name="no_search_results">“%1$s” için kayıt bulunamadı</string>
 	<string name="rec_name">İsim:</string>
 	<string name="rec_format">Format:</string>
@@ -355,4 +354,5 @@
     <string name="operation_source_changed">Ses veya belgesi değişti. Kaydı yenileyip tekrar deneyin.</string>
     <string name="operation_busy">Kayıt meşgul. Geçerli işlemin bitmesini bekleyin.</string>
     <string name="operation_not_found">Kayıt artık kullanılamıyor.</string>
+    <string name="search_in_transcripts">Dökümlerde</string>
 </resources>

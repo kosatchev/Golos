@@ -16,6 +16,14 @@
 
 package com.dimowner.audiorecorder.v2.app.records
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.IconButton
+
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.activity.compose.BackHandler
@@ -129,8 +137,12 @@ internal fun RecordsScreen(
     var collapsedCategories by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val recordingCategories = remember(uiState.recordsMap, librarySnapshot.folders, librarySnapshot.entries,
         uiState.filter, uiState.searchQuery, libraryFolderFilter, pendingOnly) {
-        buildRecordingTree(uiState.recordsMap.values.flatten(), librarySnapshot.folders, librarySnapshot.entries,
-            includeEmpty = uiState.searchQuery.isBlank() && uiState.filter.isEmpty && !pendingOnly,
+        val query = uiState.searchQuery.trim()
+        val matchingFolders = librarySnapshot.folders.filter {
+            query.isEmpty() || it.path.contains(query, ignoreCase = true)
+        }
+        buildRecordingTree(uiState.recordsMap.values.flatten(), matchingFolders, librarySnapshot.entries,
+            includeEmpty = !uiState.searchInTranscripts && uiState.filter.isEmpty && !pendingOnly,
             selectedFolder = libraryFolderFilter)
     }
     val treeRows = remember(recordingCategories, collapsedCategories, uiState.searchQuery) {
@@ -177,7 +189,7 @@ internal fun RecordsScreen(
         when (event) {
             is RecordsScreenEvent.StartPlayback -> {
                 if (uiState.showRecordPlaybackPanel && uiState.activeRecord?.recordId == event.recordId) {
-                    onPlayerAction(PlaybackAction.LoadAndPlay)
+                    onPlayerAction(event.timeMs?.let { PlaybackAction.LoadAndPlayAt(it) } ?: PlaybackAction.LoadAndPlay)
                 }
             }
             is RecordsScreenEvent.StopPlayback -> onPlayerAction(PlaybackAction.Stop)
@@ -246,6 +258,21 @@ internal fun RecordsScreen(
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val listState = rememberLazyListState()
+    val textSearching = uiState.isSearchActive && uiState.searchInTranscripts && uiState.searchQuery.isNotBlank()
+    val searchHits = remember(treeRows, uiState.transcriptMatches, textSearching) {
+        if (!textSearching) emptyList() else treeRows.filterIsInstance<RecordingTreeRow.Recording>().map { it.record }.flatMap { record ->
+            uiState.transcriptMatches[record.recordId].orEmpty().mapIndexed { index, match -> Triple(record.recordId, index, match) }
+        }
+    }
+    var searchHitIndex by rememberSaveable(uiState.searchQuery, uiState.searchInTranscripts, uiState.filter, uiState.sortOrder) { mutableIntStateOf(0) }
+    val searchHit = searchHits.getOrNull(searchHitIndex.coerceAtMost((searchHits.size - 1).coerceAtLeast(0)))
+    LaunchedEffect(searchHit?.first, textSearching, uiState.isShowLoadingProgress) {
+        if (textSearching && !uiState.isShowLoadingProgress && searchHit != null) {
+            val row = treeRows.indexOfFirst { it is RecordingTreeRow.Recording && it.record.recordId == searchHit.first }
+            if (row >= 0) listState.animateScrollToItem(row + if (uiState.showDeletedRecordsButton) 1 else 0)
+        }
+    }
+
 
     val shouldLoadMore = remember {
         derivedStateOf {
@@ -267,24 +294,14 @@ internal fun RecordsScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
+            Column {
             val mode = when {
                 uiState.selectedRecords.isNotEmpty() -> RecordsHeaderMode.SELECTION
-                uiState.isSearchActive -> RecordsHeaderMode.SEARCH
                 else -> RecordsHeaderMode.BROWSE
             }
             RecordsHeaderTransition(mode) { shown, active ->
                 when (shown) {
-                    RecordsHeaderMode.SEARCH -> {
-                        RecordsSearchTopBar(
-                            query = uiState.searchQuery,
-                            onQueryChange = { query ->
-                                onAction(RecordsScreenAction.UpdateSearchQuery(query))
-                            },
-                            onCloseSearch = { onAction(RecordsScreenAction.CloseSearch) },
-                            active = active,
-                        )
-                    }
-                    RecordsHeaderMode.BROWSE -> {
+                    RecordsHeaderMode.SEARCH, RecordsHeaderMode.BROWSE -> {
                         ScrollableRecordsTopBar(
                             stringResource(id = R.string.records),
                             uiState.sortOrder,
@@ -297,11 +314,15 @@ internal fun RecordsScreen(
                                 onAction(RecordsScreenAction.UpdateListWithSortOrder(order))
                             },
                             onSearchClick = {
-                                onAction(RecordsScreenAction.OpenSearch)
+                                onAction(if (uiState.isSearchActive) RecordsScreenAction.CloseSearch else RecordsScreenAction.OpenSearch)
                             },
                             transcriptionCancel = { TranscriptionCancelButton(transcriptionVm) },
                             speechSettings = { TranscriptionQueueSettings(transcriptionVm, enabled = !uiState.isRecording) },
-                            scrollBehavior = scrollBehavior
+                            scrollBehavior = scrollBehavior,
+                            searchActive = uiState.isSearchActive,
+                            query = uiState.searchQuery,
+                            onQueryChange = { onAction(RecordsScreenAction.UpdateSearchQuery(it)) },
+                            active = active,
                         )
                     }
                     RecordsHeaderMode.SELECTION -> {
@@ -325,6 +346,28 @@ internal fun RecordsScreen(
                         )
                     }
                 }
+            }
+            if (uiState.isSearchActive) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).toggleable(value = uiState.searchInTranscripts, role = Role.Checkbox,
+                    onValueChange = { onAction(RecordsScreenAction.SearchTranscripts(it)) }), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = uiState.searchInTranscripts, onCheckedChange = null)
+                    Text(stringResource(R.string.search_in_transcripts), style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1)
+                }
+                if (uiState.searchInTranscripts) {
+                    Text(if (uiState.isShowLoadingProgress) "…" else "${if (searchHits.isEmpty()) 0 else searchHitIndex.coerceAtMost(searchHits.lastIndex) + 1}/${searchHits.size}",
+                        style = MaterialTheme.typography.bodySmall)
+                    IconButton(onClick = { searchHitIndex = (searchHitIndex + searchHits.size - 1) % searchHits.size },
+                        enabled = searchHits.isNotEmpty() && !uiState.isShowLoadingProgress) {
+                        Icon(androidx.compose.material.icons.Icons.Default.KeyboardArrowUp, stringResource(R.string.transcript_search_previous))
+                    }
+                    IconButton(onClick = { searchHitIndex = (searchHitIndex + 1) % searchHits.size },
+                        enabled = searchHits.isNotEmpty() && !uiState.isShowLoadingProgress) {
+                        Icon(androidx.compose.material.icons.Icons.Default.KeyboardArrowDown, stringResource(R.string.transcript_search_next))
+                    }
+                }
+            }
             }
         }
     ) { innerPadding ->
@@ -478,9 +521,12 @@ internal fun RecordsScreen(
                                             transcriptionAction = if (transcriptionVm != null &&
                                                 (record.durationMills > 0 && record.recordId != uiState.recordedRecordId || transcript != null)) ({
                                                 TranscriptionRecordAction(transcript, enabled = !uiState.isRecording,
-                                                    expanded = record.recordId in expandedTranscripts,
-                                                    onRead = { expandedTranscripts = if (record.recordId in expandedTranscripts)
-                                                        expandedTranscripts - record.recordId else expandedTranscripts + record.recordId },
+                                                    expanded = if (textSearching) searchHit?.first == record.recordId else record.recordId in expandedTranscripts,
+                                                    onRead = {
+                                                        if (textSearching) searchHits.indexOfFirst { it.first == record.recordId }.takeIf { it >= 0 }?.let { searchHitIndex = it }
+                                                        else expandedTranscripts = if (record.recordId in expandedTranscripts)
+                                                            expandedTranscripts - record.recordId else expandedTranscripts + record.recordId
+                                                    },
                                                     onStart = { transcriptionVm.start(record.recordId) },
                                                     onCancel = { transcriptionVm.cancel(record.recordId) })
                                             }) else null,
@@ -593,8 +639,12 @@ internal fun RecordsScreen(
                                         }
                                         if (transcriptionVm != null) {
                                             key(transcript?.textPath) {
-                                                ExpandableTranscriptPanel(record.recordId in expandedTranscripts && transcript?.state == Transcript.DONE,
-                                                    record.recordId, record.name, transcriptionVm)
+                                                ExpandableTranscriptPanel((if (textSearching) searchHit?.first == record.recordId else record.recordId in expandedTranscripts) && transcript?.state == Transcript.DONE,
+                                                    record.recordId, record.name, transcriptionVm,
+                                                    searchQuery = if (textSearching) uiState.searchQuery else "",
+                                                    selectedMatch = searchHit?.takeIf { it.first == record.recordId }?.second ?: 0,
+                                                    matchTime = searchHit?.takeIf { it.first == record.recordId }?.third?.startMs,
+                                                    onPlayMatch = { time -> onAction(RecordsScreenAction.PlaySearchMatch(record, time)) })
                                             }
                                         }
                                     }

@@ -87,6 +87,22 @@ interface TranscriptDao {
         "NULLIF(substr(CAST(alignmentJson AS BLOB), :start, :size), X'') AS alignmentJson FROM transcripts WHERE recordId = :id")
     fun payload(id: Long, start: Int, size: Int): TranscriptPayload?
 
+    @Query("SELECT NULLIF(substr(CAST(text AS BLOB), :start, :size), X'') FROM transcripts WHERE recordId = :id")
+    fun searchTextChunk(id: Long, start: Int, size: Int): ByteArray?
+
+    /** Text alone, in one snapshot; no unbounded field may enter Android CursorWindow. */
+    @Transaction fun searchText(id: Long, check: () -> Unit): String {
+        val text = ByteArrayOutputStream()
+        var start = 1
+        do {
+            check()
+            val chunk = searchTextChunk(id, start, TRANSCRIPT_CHUNK_BYTES)
+            chunk?.let { text.write(it) }
+            start += TRANSCRIPT_CHUNK_BYTES
+        } while (chunk?.size == TRANSCRIPT_CHUNK_BYTES)
+        return text.toString("UTF-8")
+    }
+
     @Transaction fun get(id: Long): Transcript? = header(id)?.let(::withPayload)
     fun observe(id: Long): Flow<Transcript?> = observeHeader(id).map { row -> row?.let { get(it.recordId) } }
         .flowOn(Dispatchers.IO)

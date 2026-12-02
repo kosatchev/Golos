@@ -987,7 +987,7 @@ class HomeViewModel @Inject constructor(
                         name = activeRecord.name,
                         path = activeRecord.path,
                         durationMills = activeRecord.durationMills,
-                        request = audioPlayer.prepareStart(),
+                        request = audioPlayer.prepareStart(), positionMs = position,
                     )
                 }
             }
@@ -1111,6 +1111,15 @@ class HomeViewModel @Inject constructor(
     override fun onAction(action: HomeScreenAction) {
         when (action) {
             HomeScreenAction.OnStartHomeScreen -> onStart()
+            is HomeScreenAction.LoadActiveRecordAndPlayAt -> {
+                playbackStartJob?.cancel()
+                playbackStartJob = viewModelScope.launch(mainDispatcher) {
+                    updateState()
+                    resetPlaybackMarkers()
+                    handleSeekProgress(action.millis)
+                    handlePlayClick()
+                }
+            }
             HomeScreenAction.LoadActiveRecordAndPlay -> {
                 playbackStartJob?.cancel()
                 playbackStartJob = viewModelScope.launch(ioDispatcher) {
@@ -1441,6 +1450,7 @@ sealed class HomeScreenAction {
     data class SeekToTime(val millis: Long) : HomeScreenAction()
     data object ReloadEditedRecord : HomeScreenAction()
     data object OnStartHomeScreen : HomeScreenAction()
+    data class LoadActiveRecordAndPlayAt(val millis: Long) : HomeScreenAction()
     data object LoadActiveRecordAndPlay : HomeScreenAction()
     data object OnStopHomeScreen : HomeScreenAction()
     data class ImportAudioFile(val uri: Uri) : HomeScreenAction()

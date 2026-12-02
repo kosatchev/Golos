@@ -156,7 +156,6 @@
 	<string name="search">Search</string>
 	<string name="search_records_hint">Search records</string>
 	<string name="search_close">Close search</string>
-	<string name="search_clear">Clear search</string>
 	<string name="no_search_results">No records found for “%1$s”</string>
 	<string name="rec_name">Name:</string>
 	<string name="rec_format">Format:</string>
@@ -375,4 +374,5 @@
     <string name="operation_source_changed">The audio or its document changed. Refresh the recording and try again.</string>
     <string name="operation_busy">This recording is busy. Wait for the current operation to finish.</string>
     <string name="operation_not_found">The recording is no longer available.</string>
+    <string name="search_in_transcripts">In transcripts</string>
 </resources>

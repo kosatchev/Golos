@@ -145,7 +145,6 @@
 	<string name="search">Rechercher</string>
 	<string name="search_records_hint">Rechercher des enregistrements</string>
 	<string name="search_close">Fermer la recherche</string>
-	<string name="search_clear">Effacer la recherche</string>
 	<string name="no_search_results">Aucun enregistrement trouvé pour « %1$s »</string>
 	<string name="rec_name">Nom :</string>
 	<string name="rec_format">Format :</string>
@@ -343,4 +342,5 @@
     <string name="operation_source_changed">Le fichier audio ou son document a changé. Actualisez cet enregistrement et réessayez.</string>
     <string name="operation_busy">Cet enregistrement est occupé. Attendez la fin de la tâche en cours.</string>
     <string name="operation_not_found">Cet enregistrement est indisponible.</string>
+    <string name="search_in_transcripts">Dans les transcriptions</string>
 </resources>

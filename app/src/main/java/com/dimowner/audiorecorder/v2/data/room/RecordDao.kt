@@ -16,6 +16,7 @@
 
 package com.dimowner.audiorecorder.v2.data.room
 
+import android.database.Cursor
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -110,6 +111,13 @@ interface RecordDao {
 
     @RawQuery
     fun getRecordsRewQuery(query: SupportSQLiteQuery): List<RecordEntity>
+
+    /** The caller closes the cursor after checking normalized transcript text. */
+    @RawQuery
+    fun getTranscriptSearchCandidates(query: SupportSQLiteQuery): Cursor
+
+    @Query("SELECT id, name, duration, created, added, removed, path, format, size, sampleRate, channelCount, bitrate, isBookmarked, isWaveformProcessed, isMovedToRecycle, '' AS amps, description FROM records WHERE id IN (:recordIds) AND isMovedToRecycle = 0")
+    fun getRecordMetadata(recordIds: List<Long>): List<RecordEntity>
 
     @Query("SELECT DISTINCT format FROM records WHERE isMovedToRecycle = 0 AND format != '' ORDER BY format ASC")
     fun getDistinctFormats(): List<String>

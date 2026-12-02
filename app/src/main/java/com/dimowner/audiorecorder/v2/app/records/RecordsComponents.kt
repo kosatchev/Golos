@@ -47,6 +47,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenu
@@ -197,101 +199,66 @@ fun ScrollableRecordsTopBar(
     onFilterClick: () -> Unit,
     onSortItemClick: (SortDropDownMenuItemId) -> Unit,
     onSearchClick: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
     transcriptionCancel: (@Composable () -> Unit)? = null,
     speechSettings: (@Composable () -> Unit)? = null,
+    searchActive: Boolean = false,
+    query: String = "",
+    onQueryChange: (String) -> Unit = {},
+    active: Boolean = true,
 ) {
     val expanded = remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(searchActive) { expanded.value = false }
 
     TopAppBar(
         title = {
-            Column(
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    modifier = Modifier
-                        .wrapContentWidth()
-                        .wrapContentHeight(),
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 22.sp,
-                    fontFamily = FontFamily(
-                        Font(
-                            DeviceFontFamilyName("sans-serif"),
-                            weight = FontWeight.Light
-                        )
-                    ),
-                    fontWeight = FontWeight.Light,
-                )
-            }
-        },
-        navigationIcon = {
-            IconButton(
-                onClick = onBackPressed,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.navigate_back),
-                    modifier = Modifier.size(24.dp)
-                )
+            RecordsHeaderTransition(
+                mode = if (searchActive) RecordsHeaderMode.SEARCH else RecordsHeaderMode.BROWSE,
+                horizontal = true,
+            ) { shown, current ->
+                if (shown == RecordsHeaderMode.SEARCH) {
+                    RecordsSearchInput(query, onQueryChange, active && current)
+                } else {
+                    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBackPressed) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(R.string.navigate_back), Modifier.size(24.dp))
+                        }
+                        Text(title, modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp,
+                            fontFamily = FontFamily(Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.Light)),
+                            fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BadgedBox(badge = {
+                            if (filterActiveCount > 0) Badge { Text(filterActiveCount.toString()) }
+                        }) {
+                            IconButton(onClick = onFilterClick) {
+                                Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filter),
+                                    Modifier.size(36.dp).padding(6.dp))
+                            }
+                        }
+                        Box {
+                            RecordsDropDownMenu(
+                                items = remember { getSortDroDownMenuItems() },
+                                onItemClick = onSortItemClick,
+                                expanded = expanded,
+                                selectedItem = SortDropDownMenuItemId.entries.first { it.toSortOrder() == sortOrder },
+                            )
+                            IconButton(onClick = { expanded.value = true }) {
+                                Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.golos_dropdown_menu),
+                                    Modifier.size(36.dp).padding(6.dp))
+                            }
+                        }
+                    }
+                }
             }
         },
         actions = {
-            BadgedBox(
-                badge = {
-                    if (filterActiveCount > 0) {
-                        Badge { Text(text = filterActiveCount.toString()) }
-                    }
-                }
-            ) {
-                IconButton(
-                    onClick = onFilterClick,
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_filter),
-                        contentDescription = stringResource(id = R.string.filter),
-                        modifier = Modifier
-                            .size(36.dp)
-                            .padding(6.dp)
-                    )
-                }
-            }
-            Box {
-                RecordsDropDownMenu(
-                    items = remember { getSortDroDownMenuItems() },
-                    onItemClick = { itemId ->
-                        onSortItemClick(itemId)
-                    },
-                    expanded = expanded,
-                    selectedItem = SortDropDownMenuItemId.entries.first { it.toSortOrder() == sortOrder },
-                )
-                IconButton(
-                    onClick = {
-                        expanded.value = true
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_sort),
-                        contentDescription = stringResource(id = R.string.golos_dropdown_menu),
-                        modifier = Modifier
-                            .size(36.dp)
-                            .padding(6.dp)
-                    )
-                }
-            }
+            RecordsSearchToggle(active = searchActive, onClick = {
+                if (searchActive) keyboardController?.hide()
+                onSearchClick()
+            })
             speechSettings?.invoke()
-            IconButton(
-                onClick = onSearchClick,
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_search),
-                    contentDescription = stringResource(id = R.string.search),
-                    modifier = Modifier
-                        .size(36.dp)
-                        .padding(6.dp)
-                )
-            }
             transcriptionCancel?.invoke()
         },
         scrollBehavior = scrollBehavior,
@@ -318,88 +285,83 @@ fun ScrollableRecordsTopBarPreview() {
     )
 }
 
-/**
- * Replaces [ScrollableRecordsTopBar] while a search is in progress. The input takes over the
- * whole bar so the query has the full width, gets focus (and the keyboard) as soon as it
- * appears, and every keystroke is reported through [onQueryChange]. The trailing button clears
- * a non-empty query, and the navigation icon leaves search mode.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Preview-compatible search header; the screen uses one persistent top bar for both modes. */
 @Composable
 fun RecordsSearchTopBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onCloseSearch: () -> Unit,
     active: Boolean = true,
+    speechSettings: (@Composable () -> Unit)? = null,
+    transcriptionCancel: (@Composable () -> Unit)? = null,
 ) {
+    ScrollableRecordsTopBar("", SortOrder.DateDesc, 0, {}, {}, {}, onCloseSearch,
+        searchActive = true, query = query, onQueryChange = onQueryChange, active = active,
+        speechSettings = speechSettings, transcriptionCancel = transcriptionCancel)
+}
+
+@Composable
+private fun RecordsSearchInput(query: String, onQueryChange: (String) -> Unit, active: Boolean) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-
     LaunchedEffect(active) {
-        if (active) focusRequester.requestFocus()
+        if (active) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
-
-    TopAppBar(
-        title = {
-            TextField(
-                enabled = active,
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                placeholder = {
-                    Text(
-                        text = stringResource(id = R.string.search_records_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 20.sp,
-                        fontFamily = FontFamily(
-                            Font(
-                                DeviceFontFamilyName("sans-serif"),
-                                weight = FontWeight.Light
-                            )
-                        ),
-                        fontWeight = FontWeight.Light,
+    TextField(
+        enabled = active,
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
+        placeholder = {
+            Text(
+                text = stringResource(id = R.string.search_records_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 20.sp,
+                fontFamily = FontFamily(
+                    Font(
+                        DeviceFontFamilyName("sans-serif"),
+                        weight = FontWeight.Light
                     )
-                },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.titleLarge,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
                 ),
+                fontWeight = FontWeight.Light,
             )
         },
-        navigationIcon = {
-            IconButton(onClick = onCloseSearch) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.search_close),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        },
-        actions = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.search_clear),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = MaterialTheme.colorScheme.surface,
-        )
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleLarge,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
     )
+}
+
+/** Keeps the search action in the same slot in browse and search mode. */
+@Composable
+private fun RecordsSearchToggle(active: Boolean, onClick: () -> Unit) {
+    IconToggleButton(
+        checked = active,
+        onCheckedChange = { onClick() },
+        colors = IconButtonDefaults.iconToggleButtonColors(
+            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_search),
+            contentDescription = stringResource(if (active) R.string.search_close else R.string.search),
+            modifier = Modifier.size(36.dp).padding(6.dp),
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

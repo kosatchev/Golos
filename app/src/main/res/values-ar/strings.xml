@@ -190,7 +190,6 @@
 	<string name="search">بحث</string>
 	<string name="search_records_hint">البحث في التسجيلات</string>
 	<string name="search_close">إغلاق البحث</string>
-	<string name="search_clear">مسح البحث</string>
 	<string name="no_search_results">لا توجد تسجيلات لـ «%1$s»</string>
 	<string name="rec_name">الاسم:</string>
 	<string name="rec_format">الصيغة:</string>
@@ -393,4 +392,5 @@
     <string name="operation_source_changed">تم تغيير الصوت أو المستند المرتبط به. حدّث التسجيل وحاول مرة أخرى.</string>
     <string name="operation_busy">التسجيل مشغول. انتظر حتى تنتهي العملية الحالية.</string>
     <string name="operation_not_found">لم يعد التسجيل متاحًا.</string>
+    <string name="search_in_transcripts">في النصوص المفرغة</string>
 </resources>

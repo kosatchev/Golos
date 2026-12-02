@@ -153,7 +153,6 @@
 	<string name="search">Поиск</string>
 	<string name="search_records_hint">Поиск записей</string>
 	<string name="search_close">Закрыть поиск</string>
-	<string name="search_clear">Очистить поиск</string>
 	<string name="no_search_results">Нет записей по запросу «%1$s»</string>
 	<string name="rec_name">Название:</string>
 	<string name="rec_format">Формат:</string>
@@ -355,4 +354,5 @@
     <string name="operation_source_changed">Аудио или его документ изменились. Обновите запись и повторите действие.</string>
     <string name="operation_busy">Запись занята. Дождитесь завершения текущей операции.</string>
     <string name="operation_not_found">Запись больше недоступна.</string>
+    <string name="search_in_transcripts">В расшифровках</string>
 </resources>

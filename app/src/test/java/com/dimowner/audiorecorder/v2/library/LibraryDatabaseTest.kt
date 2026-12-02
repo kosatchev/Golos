@@ -2,6 +2,7 @@ package com.dimowner.audiorecorder.v2.library
 
 import android.content.Context
 import androidx.room.Room
+import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -11,6 +12,7 @@ import com.dimowner.audiorecorder.v2.data.room.MIGRATION_2_3
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_3_4
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_4_5
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_7_8
+import com.dimowner.audiorecorder.v2.data.room.MIGRATION_8_9
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_6_7
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_5_6
 import com.dimowner.audiorecorder.v2.transcription.Transcript
@@ -20,9 +22,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = android.app.Application::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 class LibraryDatabaseTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -36,6 +40,25 @@ class LibraryDatabaseTest {
             isWaveformProcessed INTEGER NOT NULL, isMovedToRecycle INTEGER NOT NULL,
             amps TEXT NOT NULL, description TEXT NOT NULL DEFAULT ''
         )""")
+    }
+
+    @Test fun freshDatabaseCreatesWorkingTranscriptIndexAndCascade() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        try {
+            db.openHelper.writableDatabase.execSQL("INSERT INTO records VALUES (1, 'Synthetic', 1000, 1, 1, 0, '/fixture.wav', 'wav', 42, 16000, 1, 0, 0, 0, 0, '', '')")
+            fun indexed(word: String): List<Long> = db.query(SimpleSQLiteQuery(
+                "SELECT docid FROM transcript_search WHERE transcript_search MATCH ?", arrayOf(word))).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+            }
+            db.transcriptDao().save(Transcript(1, state = Transcript.DONE, text = "First"))
+            assertEquals(listOf(1L), indexed("First"))
+            db.transcriptDao().save(Transcript(1, state = Transcript.DONE, text = "Second"))
+            assertTrue(indexed("First").isEmpty())
+            assertEquals(listOf(1L), indexed("Second"))
+            db.recordDao().deleteRecordById(1)
+            assertNull(db.transcriptDao().get(1))
+            assertTrue(indexed("Second").isEmpty())
+        } finally { db.close() }
     }
 
     @Test fun migrationPreservesExistingRecordAndValidatesNewSchema() {
@@ -52,7 +75,7 @@ class LibraryDatabaseTest {
         helper.writableDatabase
         helper.close()
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).allowMainThreadQueries().build()
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).allowMainThreadQueries().build()
         try {
             val record = db.recordDao().getRecordById(1)!!
             assertEquals("Keep note", record.description)
@@ -82,7 +105,7 @@ class LibraryDatabaseTest {
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             }).build())
         helper.writableDatabase; helper.close()
-        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
             .allowMainThreadQueries().build()
         try {
             val done = db.transcriptDao().get(1)!!
@@ -116,7 +139,7 @@ class LibraryDatabaseTest {
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             }).build())
         helper.writableDatabase; helper.close()
-        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8).allowMainThreadQueries().build()
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8, MIGRATION_8_9).allowMainThreadQueries().build()
         try {
             assertEquals("metadata", db.transcriptDao().get(1)!!.alignmentJson)
             assertEquals(42, db.transcriptDao().tokenRows(1).single().tokenId)

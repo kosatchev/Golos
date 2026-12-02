@@ -10,8 +10,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 
 data class RecordsLoadState(val query: RecordsQuery = RecordsQuery(), val records: List<Record> = emptyList(),
+    val matches: Map<Long, List<com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptMatch>> = emptyMap(),
     val hasMore: Boolean = false, val loading: Boolean = false,
     val deletedCount: Int = 0, val options: RecordsFilterOptions = RecordsFilterOptions(),
     val revision: Long = 0, val requestId: Long = 0, val errorRevision: Long = 0, val error: Exception? = null,
@@ -62,7 +64,7 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
     }
 
     private suspend fun fetch(query: RecordsQuery, page: Int) = data.getRecords(page,
-        DEFAULT_PAGE_SIZE, query.sortOrder, query.filter, query.search)
+        DEFAULT_PAGE_SIZE, query.sortOrder, query.filter, query.search, query.searchInTranscripts)
 
     fun reload(query: RecordsQuery, resetPlayback: Boolean = false, showPlayer: Boolean = false, activeId: Long = -1) {
         val token = synchronized(guard) {
@@ -75,7 +77,12 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
             generation
         }
         start(token) {
-            val rows = fetch(query, 1)
+            val rows = if (query.searchInTranscripts && query.search.isNotBlank()) {
+                // The match counter needs all hits; the source streams text once and omits waveforms.
+                data.getRecords(1, Int.MAX_VALUE, query.sortOrder, query.filter, query.search, true)
+            } else fetch(query, 1)
+            val matches = searchMatches(rows, query)
+            val visibleRows = if (query.searchInTranscripts && query.search.isNotBlank()) rows.filter { !matches[it.id].isNullOrEmpty() } else rows
             // Playback is independent of list filters and pagination. Searching pages for an
             // excluded active ID would read the entire library whenever the screen resumes.
             val playerRecord = if (showPlayer && activeId > 0)
@@ -86,7 +93,7 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
             synchronized(guard) {
                 if (token == generation) {
                     page = 1
-                    mutable.value = mutable.value.copy(records = rows.distinctBy { it.id }.map(::applyPendingFields), hasMore = rows.size >= DEFAULT_PAGE_SIZE,
+                    mutable.value = mutable.value.copy(matches = matches, records = visibleRows.distinctBy { it.id }.map(::applyPendingFields), hasMore = !(query.searchInTranscripts && query.search.isNotBlank()) && rows.size >= DEFAULT_PAGE_SIZE,
                         loading = false, deletedCount = deleted, options = options, revision = mutable.value.revision + 1,
                         playerRecord = playerRecord?.let(::applyPendingFields), resetPlayback = resetPlayback, showPlayer = showPlayer)
                     pendingFields.clear()
@@ -108,15 +115,25 @@ class RecordsQueryLoader(private val data: RecordsDataSource, private val scope:
         }
         start(request.first) {
             val batch = fetch(request.third, request.second)
+            val matches = searchMatches(batch, request.third)
             synchronized(guard) {
                 if (request.first == generation) {
                     page = request.second
                     mutable.value = mutable.value.copy(
+                        matches = mutable.value.matches + matches,
                         records = (mutable.value.records + batch.map(::applyPendingFields)).associateBy { it.id }.values.toList(),
                         hasMore = batch.size >= DEFAULT_PAGE_SIZE, loading = false, revision = mutable.value.revision + 1)
                     pendingFields.clear()
                 }
             }
+        }
+    }
+
+    private suspend fun searchMatches(records: List<Record>, query: RecordsQuery): Map<Long, List<com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptMatch>> {
+        if (!query.searchInTranscripts || query.search.isBlank()) return emptyMap()
+        return records.associate { record ->
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            record.id to data.transcriptMatches(record.id, query.search)
         }
     }
 
