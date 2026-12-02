@@ -111,3 +111,5 @@ The signed subset and its metadata live in `artifacts/<version>-<selection>/`;
 the release notes identify the selected set. Pushes of tags always build all.
 A subset is not evidence that the other variant was built. Existing published
 releases are not replaced or incrementally extended by this workflow.
+
+For the transcript-search/folder-queue changes, verify the 8→9 Room migration, inline search navigation, background queue transitions/counter and both selection-sharing actions. No-selection actions must remain disabled; editor exports must match the draft timeline. Android chooser compatibility needs a real receiver check; successful compilation alone does not establish it.

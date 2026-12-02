@@ -21,6 +21,7 @@ data class PlayerUiState(
 
 sealed interface PlaybackAction {
     data object Reload : PlaybackAction
+    data class LoadAndPlayAt(val millis: Long) : PlaybackAction
     data object LoadAndPlay : PlaybackAction
     data object Play : PlaybackAction
     data object Pause : PlaybackAction

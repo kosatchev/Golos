@@ -23,6 +23,7 @@ import com.dimowner.audiorecorder.v2.data.model.RecordedAudioMetadata
 import com.dimowner.audiorecorder.v2.data.model.SortOrder
 
 interface RecordsDataSource {
+    suspend fun transcriptMatches(id: Long, query: String): List<com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptMatch> = emptyList()
 
     suspend fun getRecord(id: Long): Record?
     suspend fun getRecords(ids: List<Long>): List<Record>
@@ -36,7 +37,7 @@ interface RecordsDataSource {
 
     /**
      * Returns one page of records, optionally narrowed by [filter] and [searchQuery].
-     * [searchQuery] is matched case-insensitively against the record name and description; a
+     * [searchQuery] is matched case-insensitively against the record name, description and library folder path; a
      * blank query applies no text restriction.
      */
     suspend fun getRecords(
@@ -45,6 +46,7 @@ interface RecordsDataSource {
         sortOrder: SortOrder = SortOrder.DateDesc,
         filter: RecordsFilter = RecordsFilter(),
         searchQuery: String = "",
+        searchInTranscripts: Boolean = false,
     ): List<Record>
 
     /**

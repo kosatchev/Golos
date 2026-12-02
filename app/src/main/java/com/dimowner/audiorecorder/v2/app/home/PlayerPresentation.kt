@@ -10,6 +10,7 @@ fun HomeScreenState.toPlayerUiState() = PlayerUiState(recordId, recordName, reco
 internal fun HomeViewModel.dispatchPlaybackAction(action: PlaybackAction) {
     when (action) {
         PlaybackAction.Reload -> onAction(HomeScreenAction.ReloadEditedRecord)
+        is PlaybackAction.LoadAndPlayAt -> onAction(HomeScreenAction.LoadActiveRecordAndPlayAt(action.millis))
         PlaybackAction.LoadAndPlay -> onAction(HomeScreenAction.LoadActiveRecordAndPlay)
         PlaybackAction.Play -> onAction(HomeScreenAction.OnPlayClick)
         PlaybackAction.Pause -> handlePlaybackPauseClick()

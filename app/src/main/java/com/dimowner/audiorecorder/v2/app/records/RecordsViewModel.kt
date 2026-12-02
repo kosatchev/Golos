@@ -83,7 +83,7 @@ internal class RecordsViewModel @Inject constructor(
     @Inject lateinit var sharing: com.dimowner.audiorecorder.v2.data.export.RecordSharing
 
     private val _state = mutableStateOf(RecordsScreenState(sortOrder = restoredQuery.sortOrder,
-        filter = restoredQuery.filter, searchQuery = restoredQuery.search,
+        filter = restoredQuery.filter, searchQuery = restoredQuery.search, searchInTranscripts = savedStateHandle.get<Boolean>("records.transcriptScope") ?: restoredQuery.searchInTranscripts,
         isSearchActive = savedStateHandle.get<Boolean>("records.searchOpen") ?: restoredQuery.search.isNotBlank()))
     val state: State<RecordsScreenState> = _state
 
@@ -164,6 +164,7 @@ internal class RecordsViewModel @Inject constructor(
                     val selectionIsCurrent = selectionGeneration == selectionRequest
                     _state.value = _state.value.copy(
                         recordsMap = items.groupRecordsByDate(context, loaded.query.sortOrder),
+                        transcriptMatches = loaded.matches,
                         selection = if (selectionIsCurrent) RecordSelection(selected) else _state.value.selection,
                         filterOptions = loaded.options,
                         showDeletedRecordsButton = loaded.deletedCount > 0, deletedRecordsCount = loaded.deletedCount,
@@ -183,12 +184,13 @@ internal class RecordsViewModel @Inject constructor(
         val state = _state.value
         val filter = if (library == null) state.filter else state.filter.copy(
             folderUri = library.selectedFolder.value, pendingOnly = library.pendingOnly.value)
-        return RecordsQuery(state.sortOrder, filter, state.searchQuery)
+        return RecordsQuery(state.sortOrder, filter, state.searchQuery, state.isSearchActive && state.searchInTranscripts)
     }
 
     private fun saveQuery() {
         savedStateHandle["records.query"] = currentQuery().toBundle()
         savedStateHandle["records.searchOpen"] = _state.value.isSearchActive
+        savedStateHandle["records.transcriptScope"] = _state.value.searchInTranscripts
     }
 
     fun onStart(showPlayPanel: Boolean) {
@@ -215,12 +217,13 @@ internal class RecordsViewModel @Inject constructor(
             showFilterPanel = false,
         )
         saveQuery()
+        if (_state.value.searchInTranscripts) reloadFirstPage()
     }
 
     /** Closes the search input and reloads the unfiltered-by-text list. */
     private fun closeSearch() {
         if (!_state.value.isSearchActive) return
-        val hadQuery = _state.value.searchQuery.isNotEmpty()
+        val hadQuery = _state.value.searchQuery.isNotEmpty() || _state.value.searchInTranscripts
         _state.value = _state.value.copy(
             isSearchActive = false,
             searchQuery = "",
@@ -237,7 +240,7 @@ internal class RecordsViewModel @Inject constructor(
      */
     private fun updateSearchQuery(query: String) {
         if (_state.value.searchQuery == query) return
-        _state.value = _state.value.copy(searchQuery = query)
+        _state.value = _state.value.copy(searchQuery = query, transcriptMatches = emptyMap())
         saveQuery()
         reloadFirstPage()
     }
@@ -282,12 +285,12 @@ internal class RecordsViewModel @Inject constructor(
         )
     }
 
-    private fun playRecord(record: RecordListItem) {
+    private fun playRecord(record: RecordListItem, timeMs: Long? = null) {
         if (_state.value.isRecording || record.recordId == _state.value.recordedRecordId ||
             _state.value.selectedRecords.isNotEmpty()) return
         preparePlayback(record)
         _state.value = _state.value.copy(showRecordPlaybackPanel = true)
-        emitEvent(RecordsScreenEvent.StartPlayback(record.recordId))
+        emitEvent(RecordsScreenEvent.StartPlayback(record.recordId, timeMs))
     }
 
     private fun stopRecordPlayback() {
@@ -618,6 +621,10 @@ internal class RecordsViewModel @Inject constructor(
             is RecordsScreenAction.OnStartRecordsScreen -> onStart(action.showPlayPanel)
             is RecordsScreenAction.OnStopRecordsScreen -> onStop()
             is RecordsScreenAction.UpdateListWithSortOrder -> updateListWithSortOrder(action.sortOrderId)
+            is RecordsScreenAction.SearchTranscripts -> {
+                _state.value = _state.value.copy(searchInTranscripts = action.enabled, transcriptMatches = emptyMap())
+                saveQuery(); reloadFirstPage()
+            }
             RecordsScreenAction.OpenSearch -> openSearch()
             RecordsScreenAction.CloseSearch -> closeSearch()
             is RecordsScreenAction.UpdateSearchQuery -> updateSearchQuery(action.query)
@@ -629,6 +636,7 @@ internal class RecordsViewModel @Inject constructor(
             RecordsScreenAction.PlayNextRecord -> playNextRecord()
             RecordsScreenAction.PlayPreviousRecord -> playPreviousRecord()
             is RecordsScreenAction.OnItemSelect -> onItemSelect(action.record)
+            is RecordsScreenAction.PlaySearchMatch -> playRecord(action.record, action.timeMs)
             is RecordsScreenAction.PlayRecord -> playRecord(action.record)
             RecordsScreenAction.StopRecordPlayback -> stopRecordPlayback()
             is RecordsScreenAction.ShareRecord -> shareRecord(action.recordId)
@@ -854,6 +862,8 @@ data class RecordsScreenState(
     /** True while the top bar shows the search input instead of the title and actions. */
     val isSearchActive: Boolean = false,
     val searchQuery: String = "",
+    val searchInTranscripts: Boolean = false,
+    val transcriptMatches: Map<Long, List<com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptMatch>> = emptyMap(),
 
     val showRenameDialog: Boolean = false,
     val showEditDescriptionDialog: Boolean = false,
@@ -896,7 +906,7 @@ internal sealed class RecordsScreenEvent {
         RecordsScreenEvent()
     data class ShowErrorSnack(val message: String) : RecordsScreenEvent()
     data class ShowInfoSnack(val message: String) : RecordsScreenEvent()
-    class StartPlayback(val recordId: Long) : RecordsScreenEvent()
+    class StartPlayback(val recordId: Long, val timeMs: Long? = null) : RecordsScreenEvent()
     class StopPlayback : RecordsScreenEvent()
 }
 
@@ -905,6 +915,8 @@ internal sealed class RecordsScreenAction {
     data class OnStartRecordsScreen(val showPlayPanel: Boolean) : RecordsScreenAction()
     data object OnStopRecordsScreen : RecordsScreenAction()
     data class UpdateListWithSortOrder(val sortOrderId: SortDropDownMenuItemId) : RecordsScreenAction()
+    data class PlaySearchMatch(val record: RecordListItem, val timeMs: Long) : RecordsScreenAction()
+    data class SearchTranscripts(val enabled: Boolean) : RecordsScreenAction()
     data object OpenSearch : RecordsScreenAction()
     data object CloseSearch : RecordsScreenAction()
     data class UpdateSearchQuery(val query: String) : RecordsScreenAction()

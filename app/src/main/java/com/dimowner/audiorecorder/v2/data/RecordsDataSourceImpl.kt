@@ -42,6 +42,9 @@ class RecordsDataSourceImpl @Inject internal constructor(
     private val library: com.dimowner.audiorecorder.v2.library.LibraryRepository,
 ) : RecordsDataSource {
 
+    @Inject lateinit var transcriptSearch: com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptSearch
+    override suspend fun transcriptMatches(id: Long, query: String) = transcriptSearch.matches(id, query)
+
     override suspend fun getRecord(id: Long): Record? {
         return if (id >= 0) {
             recordDao.getRecordById(id)?.toRecord()
@@ -90,6 +93,7 @@ class RecordsDataSourceImpl @Inject internal constructor(
         sortOrder: SortOrder,
         filter: RecordsFilter,
         searchQuery: String,
+        searchInTranscripts: Boolean,
     ): List<Record> {
         val args = mutableListOf<Any>()
         val sb = StringBuilder()
@@ -109,7 +113,16 @@ class RecordsDataSourceImpl @Inject internal constructor(
         if (filter.bookmarkedOnly) {
             sb.append(" AND isBookmarked = 1")
         }
-        appendSearchClause(sb, args, searchQuery)
+        if (searchInTranscripts) sb.append(" AND id IN (SELECT recordId FROM transcripts WHERE state = 'done')")
+        if (searchInTranscripts && searchQuery.isNotBlank()) {
+            val expression = com.dimowner.audiorecorder.v2.transcription.LibraryTranscriptSearch.expression(searchQuery)
+            if (expression == null) sb.append(" AND 0") else {
+                sb.append(" AND id IN (SELECT docid FROM transcript_search WHERE transcript_search MATCH ?)")
+                args.add(expression)
+            }
+        } else if (searchInTranscripts) {
+            sb.append(" AND id IN (SELECT recordId FROM transcripts WHERE text != '')")
+        } else appendSearchClause(sb, args, searchQuery)
         appendInClause(sb, args, "format", filter.formats)
         appendInClause(sb, args, "sampleRate", filter.sampleRates)
         appendInClause(sb, args, "channelCount", filter.channelCounts)
@@ -139,7 +152,8 @@ class RecordsDataSourceImpl @Inject internal constructor(
             .replace("%", "\\%")
             .replace("_", "\\_")
         val pattern = "%$escaped%"
-        sb.append(" AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
+        sb.append(" AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR id IN (SELECT recordId FROM library_entries WHERE folderPath LIKE ? ESCAPE '\\'))")
+        args.add(pattern)
         args.add(pattern)
         args.add(pattern)
     }

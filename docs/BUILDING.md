@@ -228,3 +228,5 @@ pushes select `all`; `publish=false` builds a verified bundle without publicatio
 Application/device tests are separate commands; building APKs does not run device
 tests. Small-memory hosts can still use the documented controller to split
 compilation, lint, R8 and packaging into bounded Gradle processes.
+
+Development builds after the RC1 source snapshot use Room schema 9. Its 8→9 migration retains records, documents and journals and builds the transcript text index. A schema-8 binary cannot reopen that upgraded database; keep an independent backup before testing an older binary.

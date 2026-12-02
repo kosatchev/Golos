@@ -4,8 +4,14 @@
 
 Dates below identify source snapshots, not publication dates.
 
+## Unreleased
+
+- Library transcript search with inline highlighting, previous/next navigation and a match counter.
+- Room schema 9 adds a transactionally maintained transcript search index and preserves existing data.
+
 ## 3.0.0-rc.1 — 2026-12-01
 
+- Inline folder and recording search beside sorting, with a highlighted search toggle and recognition settings kept visible. The input slides in from the left while the action buttons stay in place.
 - Refined recording, library, bookmark and transcription controls.
 - More reliable recording sessions, audio exports and library recovery.
 - Fixes for transcript persistence, editor drafts and stale query results.

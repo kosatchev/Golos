@@ -355,4 +355,7 @@
     <string name="operation_source_changed">Аудио или его документ изменились. Обновите запись и повторите действие.</string>
     <string name="operation_busy">Запись занята. Дождитесь завершения текущей операции.</string>
     <string name="operation_not_found">Запись больше недоступна.</string>
+    <string name="search_names">Названия</string>
+    <string name="search_transcripts">Расшифровки</string>
+    <string name="search_in_transcripts">В расшифровках</string>
 </resources>

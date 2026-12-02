@@ -39,3 +39,7 @@ Public app/version/SDK inputs live in `gradle.properties`; plugin and dependency
 pins stay in `gradle/libs.versions.toml`. The inline `writeBuildInfo` and APK
 export tasks belong to `app/build.gradle.kts`; their generated JSON is under
 `app/build/reports/`. Local tools and GitHub consume the same variant definitions.
+
+The records header keeps one persistent top bar and animates only the region to the left of the search toggle horizontally, without resizing it. The search toggle stays before recognition settings. Search hides the browse controls, uses the left side for input and matches record names/descriptions and library folder paths; matching empty folders remain visible when no record filters are active.
+
+Transcript search uses the Room FTS4 external-content index (schema 9), updated in the same transaction as transcript text. Only text changes reindex existing rows; progress-only updates do not. Query generations own result publication. The existing transcript reader highlights and reveals the active match; its arrows navigate across matching recordings.

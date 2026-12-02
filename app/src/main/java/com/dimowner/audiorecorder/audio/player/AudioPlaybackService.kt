@@ -54,15 +54,17 @@ class AudioPlaybackService : Service() {
         const val EXTRA_FILE_PATH = "extra_file_path"
         const val EXTRA_FILE_NAME = "extra_file_name"
         const val EXTRA_DURATION = "extra_duration"
+        private const val EXTRA_POSITION = "start_position"
         private const val EXTRA_START_REQUEST = "start_request"
 
-        fun startServiceForeground(context: Context, name: String, path: String, durationMills: Long, request: String) {
+        fun startServiceForeground(context: Context, name: String, path: String, durationMills: Long, request: String, positionMs: Long? = null) {
             val intent = Intent(context, AudioPlaybackService::class.java)
             intent.setAction(ACTION_START_PLAYBACK)
             intent.putExtra(EXTRA_FILE_PATH, path)
             intent.putExtra(EXTRA_FILE_NAME, name)
             intent.putExtra(EXTRA_DURATION, durationMills)
             intent.putExtra(EXTRA_START_REQUEST, request)
+            if (positionMs != null) intent.putExtra(EXTRA_POSITION, positionMs)
             context.startForegroundService(intent)
         }
     }
@@ -258,6 +260,7 @@ class AudioPlaybackService : Service() {
 
         val accepted = filePath != null && audioPlayer.startIfCurrent(intent.getStringExtra(EXTRA_START_REQUEST)) {
             play(filePath, fileName, duration)
+            if (intent.hasExtra(EXTRA_POSITION)) audioPlayer.seek(intent.getLongExtra(EXTRA_POSITION, 0L))
         }
         if (!accepted && currentFilePath == null) {
             // A rejected startForegroundService command still owes Android a promotion.

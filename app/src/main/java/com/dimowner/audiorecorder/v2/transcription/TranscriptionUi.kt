@@ -70,19 +70,21 @@ fun TranscriptionRecordAction(status: TranscriptStatus?, enabled: Boolean, onRea
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ExpandableTranscriptPanel(expanded: Boolean, id: Long, name: String, vm: TranscriptionPresentation, modifier: Modifier = Modifier) {
+internal fun ExpandableTranscriptPanel(expanded: Boolean, id: Long, name: String, vm: TranscriptionPresentation, modifier: Modifier = Modifier,
+    searchQuery: String = "", selectedMatch: Int = 0, matchTime: Long? = null, onPlayMatch: (Long) -> Unit = {}) {
     AnimatedVisibility(visible = expanded, modifier = modifier,
         enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>(), expandFrom = Alignment.Top) +
             fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
         exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>(), shrinkTowards = Alignment.Top) +
             fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())) {
-        TranscriptTextPanel(id, name, vm, enabled = expanded)
+        TranscriptTextPanel(id, name, vm, enabled = expanded, searchQuery = searchQuery, selectedMatch = selectedMatch, matchTime = matchTime, onPlayMatch = onPlayMatch)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionPresentation, enabled: Boolean = true) {
+fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionPresentation, enabled: Boolean = true,
+    searchQuery: String = "", selectedMatch: Int = 0, matchTime: Long? = null, onPlayMatch: (Long) -> Unit = {}) {
     var text by remember(id) { mutableStateOf<String?>(null) }
     var failed by remember(id) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -96,8 +98,11 @@ fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionPresentation, e
     Column(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()).padding(bottom = 12.dp)) {
         if (text == null && !failed) LinearProgressIndicator(Modifier.fillMaxWidth())
         text?.let {
-            TranscriptReadingArea(it)
+            TranscriptReadingArea(it, searchQuery, selectedMatch)
             Row(Modifier.padding(horizontal = 8.dp)) {
+                if (matchTime != null && searchQuery.isNotBlank()) TextButton(onClick = { onPlayMatch(matchTime) }, enabled = enabled) {
+                    Text("▶ " + com.dimowner.audiorecorder.util.TimeUtils.formatTimeIntervalHourMinSec2(matchTime))
+                }
                 TranscriptIconAction(stringResource(R.string.transcription_share), { vm.export(context, id, name) }, enabled) { Icon(Icons.Outlined.Share, stringResource(R.string.transcription_share)) }
                 TranscriptIconAction(stringResource(R.string.transcription_save), { save.launch("$name.txt") }, enabled) { Icon(Icons.Outlined.SaveAlt, stringResource(R.string.transcription_save)) }
             }
@@ -107,13 +112,36 @@ fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionPresentation, e
 }
 
 @Composable
-internal fun TranscriptReadingArea(text: String) {
+internal fun TranscriptReadingArea(text: String, searchQuery: String = "", selectedMatch: Int = 0) {
+    val ranges by produceState<List<IntRange>>(emptyList(), text, searchQuery) {
+        value = if (searchQuery.isBlank()) emptyList() else withContext(Dispatchers.Default) {
+            val searchable = SearchableTranscript(text)
+            searchable.index.find(searchQuery).map { searchable.plainRanges[it.firstWord].first..searchable.plainRanges[it.lastWord].last }
+        }
+    }
+    val selected = ranges.getOrNull(selectedMatch)
+    var layout by remember(text) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val matchColor = MaterialTheme.colorScheme.secondaryContainer
+    val currentColor = MaterialTheme.colorScheme.primaryContainer
+    val highlighted = remember(text, ranges, selectedMatch, matchColor, currentColor) { androidx.compose.ui.text.buildAnnotatedString {
+        append(text)
+        ranges.forEachIndexed { index, range ->
+            addStyle(androidx.compose.ui.text.SpanStyle(background = if (index == selectedMatch)
+                currentColor else matchColor, fontWeight = if (index == selectedMatch) androidx.compose.ui.text.font.FontWeight.Bold else null), range.first, range.last + 1)
+        }
+    } }
+
     val scroll = rememberScrollState()
+    LaunchedEffect(selected, layout?.size) {
+        if (selected != null) layout?.let {
+            scroll.animateScrollTo((it.getBoundingBox(selected.first).top.toInt() - scroll.viewportSize / 3).coerceIn(0, scroll.maxValue))
+        }
+    }
     val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
     val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     Box(Modifier.fillMaxWidth().background(accent).heightIn(min = 48.dp, max = 280.dp)) {
         SelectionContainer {
-            Text(text.ifBlank { stringResource(R.string.transcription_no_speech) },
+            Text(if (text.isBlank()) androidx.compose.ui.text.AnnotatedString(stringResource(R.string.transcription_no_speech)) else highlighted, onTextLayout = { layout = it },
                 modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(start = 12.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         }

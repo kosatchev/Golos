@@ -11,6 +11,7 @@ import com.dimowner.audiorecorder.v2.data.room.MIGRATION_2_3
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_3_4
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_4_5
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_7_8
+import com.dimowner.audiorecorder.v2.data.room.MIGRATION_8_9
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_6_7
 import com.dimowner.audiorecorder.v2.data.room.MIGRATION_5_6
 import com.dimowner.audiorecorder.v2.transcription.Transcript
@@ -52,7 +53,7 @@ class LibraryDatabaseTest {
         helper.writableDatabase
         helper.close()
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).allowMainThreadQueries().build()
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).allowMainThreadQueries().build()
         try {
             val record = db.recordDao().getRecordById(1)!!
             assertEquals("Keep note", record.description)
@@ -82,7 +83,7 @@ class LibraryDatabaseTest {
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             }).build())
         helper.writableDatabase; helper.close()
-        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
             .allowMainThreadQueries().build()
         try {
             val done = db.transcriptDao().get(1)!!
@@ -116,7 +117,7 @@ class LibraryDatabaseTest {
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             }).build())
         helper.writableDatabase; helper.close()
-        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8).allowMainThreadQueries().build()
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8, MIGRATION_8_9).allowMainThreadQueries().build()
         try {
             assertEquals("metadata", db.transcriptDao().get(1)!!.alignmentJson)
             assertEquals(42, db.transcriptDao().tokenRows(1).single().tokenId)
