@@ -34,8 +34,11 @@ data class TimedTranscript(
         for (token in tokens) {
             val piece = token.text.replace('▁', ' ')
             if (piece.firstOrNull()?.isWhitespace() == true && (text.isNotEmpty() || bytes.size() > 0)) finish()
-            if (text.isEmpty() && bytes.size() == 0) start = token.startMs
-            end = token.endMs.coerceAtLeast(start)
+            if (text.isEmpty() && bytes.size() == 0) {
+                start = token.startMs
+                end = start
+            }
+            end = maxOf(end, token.endMs)
             if (piece.matches(BYTE_PIECE)) bytes.write(piece.substring(3, 5).toInt(16))
             else { flushBytes(); text.append(piece.trimStart()) }
         }
@@ -135,12 +138,32 @@ data class TimedTranscript(
     }
 }
 
-internal fun wordAt(words: List<TranscriptWord>, position: Long): Int {
-    var low = 0; var high = words.size
-    while (low < high) { val mid = (low + high) ushr 1
-        if (words[mid].startMs <= position) low = mid + 1 else high = mid }
-    return (low - 1).takeIf { it >= 0 && position < words[it].endMs } ?: -1
+/** Prepared once per word list; prefer the latest-starting interval that still covers the time. */
+internal class TranscriptWordLookup(words: List<TranscriptWord>) {
+    private val starts = LongArray(words.size) { words[it].startMs }
+    private val leaves = Integer.highestOneBit((words.size - 1).coerceAtLeast(1)) shl 1
+    private val ends = LongArray(leaves * 2) { Long.MIN_VALUE }
+    init {
+        words.forEachIndexed { index, word -> ends[leaves + index] = word.endMs }
+        for (node in leaves - 1 downTo 1) ends[node] = maxOf(ends[node * 2], ends[node * 2 + 1])
+    }
+    fun at(position: Long): Int {
+        var low = 0; var high = starts.size
+        while (low < high) { val mid = (low + high) ushr 1
+            if (starts[mid] <= position) low = mid + 1 else high = mid }
+        return lastActive(1, 0, leaves - 1, low - 1, position)
+    }
+    private fun lastActive(node: Int, left: Int, right: Int, limit: Int, position: Long): Int {
+        if (left > limit || ends[node] <= position) return -1
+        if (left == right) return left
+        val mid = (left + right) ushr 1
+        val later = lastActive(node * 2 + 1, mid + 1, right, limit, position)
+        return if (later >= 0) later else lastActive(node * 2, left, mid, limit, position)
+    }
 }
+
+// Convenience for isolated queries; animation and interaction owners reuse their prepared lookup.
+internal fun wordAt(words: List<TranscriptWord>, position: Long): Int = TranscriptWordLookup(words).at(position)
 internal fun wordOverlaps(word: TranscriptWord, a: Long, b: Long): Boolean =
     if (word.startMs == word.endMs) word.startMs >= a && word.startMs < b
     else word.startMs < b && word.endMs > a

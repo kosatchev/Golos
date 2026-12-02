@@ -4,6 +4,10 @@
 
 Dates below identify source snapshots, not publication dates.
 
+## Unreleased
+
+- Keep timed word boundaries and highlighting correct when intervals overlap.
+
 ## 3.0.0-rc.1 — 2026-12-01
 
 - Refined recording, library, bookmark and transcription controls.

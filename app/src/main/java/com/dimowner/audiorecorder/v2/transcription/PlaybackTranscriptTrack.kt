@@ -110,9 +110,11 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     // Match each side's actual layout rounding, including fractional screen densities.
     val wordPadding = with(density) { 2.0 * 6.dp.roundToPx() }
-    val duration = interval?.duration ?: words.last().endMs.coerceAtLeast(1)
+    val duration = interval?.duration ?: remember(words) { words.maxOf { it.endMs }.coerceAtLeast(1) }
     val track = remember(words, duration) { transcriptTrackItems(words, duration) }
     val trackWords = remember(track) { track.map { it.word } }
+    val trackLookup = remember(trackWords) { TranscriptWordLookup(trackWords) }
+    val wordLookup = remember(words) { TranscriptWordLookup(words) }
     val motion by produceState<TranscriptMotion?>(null, track, measurer, style, wordPadding, duration, density) {
         value = null
         val widths = DoubleArray(track.size)
@@ -127,7 +129,7 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
     val scale = motion ?: return
     val clock = remember(scale) { TranscriptPlaybackClock() }
     val initialOffset = remember(scale) {
-        wordAt(trackWords, positionMs).takeIf { it >= 0 }?.let(scale::wordCenter)
+        trackLookup.at(positionMs).takeIf { it >= 0 }?.let(scale::wordCenter)
             ?: scale.offsetAt(positionMs.toDouble())
     }
     val viewport = remember(scale) { TranscriptReadingViewport(initialOffset, scale.totalWidth) }
@@ -172,7 +174,7 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
         if (!playing) return@LaunchedEffect
         // Collection is deliberately conflated while moving and resting. Fast short words
         // form a readable group instead of repeatedly restarting the animation.
-        snapshotFlow { wordAt(trackWords, framePosition.toLong()) to viewportWidth }.collect { (item, width) ->
+        snapshotFlow { trackLookup.at(framePosition.toLong()) to viewportWidth }.collect { (item, width) ->
             val target = viewport.follow(item.takeIf { it >= 0 }?.let(scale::wordCenter), width.toDouble(),
                 pause = track.getOrNull(item)?.isPause == true)
             val offset = viewportFrom + (viewportTo - viewportFrom) * transition.value
@@ -185,7 +187,7 @@ internal fun TimedTextTrack(words: List<TranscriptWord>, positionMs: Long, playi
         }
     }
     val position = (drag?.time ?: framePosition).coerceIn(0.0, duration.toDouble())
-    val current = wordAt(words, position.toLong())
+    val current = wordLookup.at(position.toLong())
     val displayedOffset = drag?.offset ?: (viewportFrom + (viewportTo - viewportFrom) * transition.value)
     val scroll = scale.scrollPosition(displayedOffset)
     val list = rememberLazyListState()

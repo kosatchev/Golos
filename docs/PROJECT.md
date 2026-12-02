@@ -39,3 +39,7 @@ Public app/version/SDK inputs live in `gradle.properties`; plugin and dependency
 pins stay in `gradle/libs.versions.toml`. The inline `writeBuildInfo` and APK
 export tasks belong to `app/build.gradle.kts`; their generated JSON is under
 `app/build/reports/`. Local tools and GitHub consume the same variant definitions.
+
+## Changes under development
+
+- Keep timed word boundaries and highlighting correct when intervals overlap.

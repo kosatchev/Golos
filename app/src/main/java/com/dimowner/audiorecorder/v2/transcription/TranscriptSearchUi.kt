@@ -54,6 +54,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
     onSeekStart: () -> Unit, onSeekProgress: (Long) -> Unit, onSeekEnd: (Long) -> Unit,
     onPause: () -> Unit, onSelectRange: (Long, Long) -> Unit,
     enabled: Boolean = true, selectionResetKey: Int = 0, interaction: TranscriptInteractionState, bookmarks: List<AudioBookmark> = emptyList()) {
+    val wordLookup = remember(content) { TranscriptWordLookup(content.timedWords) }
     var open by interaction::open
     var query by interaction::query
     var withinSelection by interaction::withinSelection
@@ -187,7 +188,7 @@ internal fun TranscriptSearchPlayer(content: SearchableTranscript, positionMs: L
                     modifier = Modifier.weight(1f), matchedWords = ready?.underlined, enabled = enabled,
                     onWordTap = { word, position ->
                         if (selectingWords) interval?.let { bounds ->
-                            transcriptBoundaryAtWord(content.timedWords, word, position, bounds)?.let {
+                            transcriptBoundaryAtWord(content.timedWords, word, position, bounds, wordLookup.at(position))?.let {
                                 onSelectRange(it.first, it.second)
                             }
                         } else onSeek(content.timedWords[word].startMs)

@@ -74,9 +74,8 @@ internal data class TranscriptWordSelection(val first: Int, val last: Int = firs
 
 /** The highlighted word is the pivot, even when the viewport is holding a group still. */
 internal fun transcriptBoundaryAtWord(words: List<TranscriptWord>, index: Int,
-    positionMs: Long, interval: PlaybackInterval): Pair<Long, Long>? {
+    positionMs: Long, interval: PlaybackInterval, current: Int = wordAt(words, positionMs)): Pair<Long, Long>? {
     val word = words.getOrNull(index) ?: return null
-    val current = wordAt(words, positionMs)
     if (current == index) return null
     val start = if (current >= 0) index < current else word.startMs < positionMs
     val next = interval.marker(if (start) word.startMs else word.endMs, start)
