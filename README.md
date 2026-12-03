@@ -24,7 +24,7 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 ## Features
 
 - Record audio and browse a folder-based recording library.
-- Play recordings with a waveform and playback controls.
+- Play recordings with a waveform, playback controls and a shaded A–B selection matching the editor.
 - Trim and split recordings, preview edits, and import audio.
 - Transcribe recordings on the device with GigaAM or Parakeet.
 - Read timed transcripts, search text and follow playback.
@@ -32,6 +32,7 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 - Search transcript words and phrases across the library; arrows reveal and highlight each match in the existing transcript panel.
 - Play a folder in the current sort order, with a queue counter in the mini-player.
 - Share selected audio as M4A/AAC or the corresponding timed transcript text from the player and editor menus.
+- The player menu groups sharing and recording actions in adjacent panels; editor sharing actions use matching icons.
 - Add bookmarks and manage several recordings at once.
 - Share or export audio and transcripts; use light or dark themes.
 - Capture system audio with fresh Android consent where capture is permitted.

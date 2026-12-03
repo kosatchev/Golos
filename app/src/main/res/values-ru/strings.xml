@@ -363,4 +363,6 @@
     <string name="search_names">Названия</string>
     <string name="search_transcripts">Расшифровки</string>
     <string name="search_in_transcripts">В расшифровках</string>
+    <string name="player_menu_record">Запись</string>
+    <string name="share_entire_record">Вся запись</string>
 </resources>

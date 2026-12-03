@@ -6,6 +6,8 @@ Dates below identify source snapshots, not publication dates.
 
 ## Unreleased
 
+- Player A–B selections use the same translucent waveform fill as the editor; resetting the markers clears the fill.
+- Grouped player menu with adjacent Sharing/Recording panels and matching selection-sharing icons in the editor.
 - Library transcript search with inline highlighting, previous/next navigation and a match counter.
 - Folder playback queues that respect the current filters and sort order; the mini-player shows the queue position.
 - Player/editor actions to share selected M4A/AAC audio or aligned text, disabled without a selection.

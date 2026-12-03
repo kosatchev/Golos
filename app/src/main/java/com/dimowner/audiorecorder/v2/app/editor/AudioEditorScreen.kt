@@ -164,9 +164,11 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.share_fragment)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
                             enabled = !busy && draft?.selection?.hasMarkers == true,
                             onClick = { showMenu = false; onShareFragment() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.share_selected_text)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_description), null) },
                             enabled = !busy && draft?.selection?.hasMarkers == true && bookmarkState.captions?.words?.any {
                                 wordOverlaps(it, draft.selection.start, draft.selection.end) } == true,
                             onClick = { showMenu = false; onShareText() })

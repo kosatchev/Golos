@@ -91,7 +91,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dimowner.audiorecorder.R
-import com.dimowner.audiorecorder.v2.app.RecordsDropDownMenu
 import com.dimowner.audiorecorder.v2.app.components.onDebounceClick
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
 import com.dimowner.audiorecorder.v2.data.model.formatValue
@@ -194,7 +193,7 @@ fun TopAppBar(
                 Box(
                     modifier = Modifier
                 ) {
-                    RecordsDropDownMenu(
+                    HomeGroupedMenu(
                         items = remember(canSaveAs, hasRecord, fileFlagged, canRecognize, recognitionStatus?.state, canShareFragment, canShareText) { getHomeDroDownMenuItems(fileFlagged).filter {
                             it.id == HomeDropDownMenuItemId.IMPORT || hasRecord &&
                                 (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs)
@@ -204,10 +203,11 @@ fun TopAppBar(
                             enabled = canRecognize && recognitionStatus?.active != true,
                             textResId = if (recognitionStatus?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE)
                                 R.string.transcription_recognize_again else R.string.transcription_recognize) else item } },
-                        onItemClick = { itemId ->
+                        onAction = { itemId ->
                             onHomeMenuItemClick(itemId)
                         },
-                        expanded = expanded
+                        expanded = expanded.value,
+                        onDismiss = { expanded.value = false }
                     )
                     IconButton(
                         onClick = { expanded.value = true },
