@@ -64,6 +64,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -212,8 +215,8 @@ internal fun HomeScreen(
     // Starts recording, first collecting MediaProjection consent when the selected audio source
     // is system audio. RECORD_AUDIO is required for playback capture too, so it is checked first
     // either way.
-    val startRecording: () -> Unit = {
-        if (uiState.isSystemAudioRecordingSelected) {
+    val startRecording: (Boolean) -> Unit = { systemAudio ->
+        if (systemAudio) {
             val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE)
                 as? MediaProjectionManager
             try {
@@ -228,13 +231,15 @@ internal fun HomeScreen(
         }
     }
 
+    var pendingSystemAudio by rememberSaveable { mutableStateOf(false) }
+
     // Permission launcher for audio recording
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
             // Permission granted - start recording immediately
-            startRecording()
+            startRecording(pendingSystemAudio)
         } else {
             // Permission denied - show snackbar
             scope.launch {
@@ -246,17 +251,24 @@ internal fun HomeScreen(
         }
     }
 
-    // Helper function to handle record button click with permission check
-    val handleRecordButtonClick: () -> Unit = {
+    val requestRecording: (Boolean) -> Unit = { systemAudio ->
+        pendingSystemAudio = systemAudio
         when (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)) {
-            PackageManager.PERMISSION_GRANTED -> {
-                // Permission already granted - start recording
-                startRecording()
-            }
-            else -> {
-                // Permission not granted - request it
-                recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
+            PackageManager.PERMISSION_GRANTED -> startRecording(systemAudio)
+            else -> recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    val handleRecordButtonClick: () -> Unit = { requestRecording(uiState.isSystemAudioRecordingSelected) }
+    val currentRequestRecording by rememberUpdatedState(requestRecording)
+    val currentUiState by rememberUpdatedState(uiState)
+    val currentOnAction by rememberUpdatedState(onAction)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(uiState.launchRecordingRequest?.id, lifecycle) {
+        val request = uiState.launchRecordingRequest ?: return@LaunchedEffect
+        lifecycle.withResumed {
+            currentOnAction(HomeScreenAction.ConsumeLaunchRecording(request.id))
+            if (currentUiState.bottomBarState == BottomBarState.READY_TO_START_RECORDING)
+                currentRequestRecording(request.systemAudio)
         }
     }
 

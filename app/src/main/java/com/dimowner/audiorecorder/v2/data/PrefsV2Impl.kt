@@ -163,6 +163,10 @@ class PrefsV2Impl @Inject internal constructor(@ApplicationContext context: Cont
         }
     }
 
+    override var startRecordingOnLaunch: Boolean
+        get() = sharedPreferences.getBoolean("start_recording_on_launch", false)
+        set(value) { sharedPreferences.edit { putBoolean("start_recording_on_launch", value) } }
+
     override var isKeepScreenOn: Boolean
         get() = sharedPreferences.getBoolean(PREF_KEY_KEEP_SCREEN_ON, DefaultValues.IS_KEEP_SCREEN_ON)
         set(value) {
@@ -299,6 +303,7 @@ class PrefsV2Impl @Inject internal constructor(@ApplicationContext context: Cont
 
     override fun resetRecordingSettings() {
         sharedPreferences.edit {
+            putBoolean("start_recording_on_launch", false)
             putString(
                 PREF_KEY_SETTING_RECORDING_FORMAT,
                 DefaultValues.DefaultRecordingFormat.value

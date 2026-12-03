@@ -345,4 +345,5 @@
     <string name="operation_busy">录音正在使用中。请等待当前操作完成。</string>
     <string name="operation_not_found">录音已不可用。</string>
     <string name="search_in_transcripts">在轉寫中</string>
+    <string name="start_recording_on_launch">開啟應用程式時開始錄音</string>
 </resources>

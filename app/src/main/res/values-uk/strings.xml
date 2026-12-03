@@ -353,4 +353,5 @@
     <string name="operation_busy">Запис зайнятий. Дочекайтеся завершення поточної операції.</string>
     <string name="operation_not_found">Запис більше недоступний.</string>
     <string name="search_in_transcripts">У розшифровках</string>
+    <string name="start_recording_on_launch">Починати запис під час запуску застосунку</string>
 </resources>

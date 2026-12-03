@@ -45,6 +45,12 @@ import com.dimowner.audiorecorder.v2.app.settings.WelcomeSetupSettingsScreen
 import com.dimowner.audiorecorder.v2.app.welcome.WelcomeScreen
 import com.dimowner.audiorecorder.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import androidx.lifecycle.withResumed
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dimowner.audiorecorder.v2.app.AppLaunchViewModel
+import com.dimowner.audiorecorder.v2.app.AppLaunchRequest
+import com.dimowner.audiorecorder.v2.app.home.HomeScreenAction
 
 private const val ANIMATION_DURATION = 120
 
@@ -78,8 +84,20 @@ fun RecorderNavigationGraph(
     isFirstRun: Boolean,
     onCheckNotificationPermission: () -> Unit = {},
     screens: RecorderScreens = androidx.compose.runtime.remember { RecorderScreens() },
+    launchRequests: AppLaunchViewModel? = null,
 ) {
     val navController = rememberNavController()
+    val launch = launchRequests?.state?.collectAsStateWithLifecycle()?.value ?: AppLaunchRequest()
+    LaunchedEffect(launch.id, launch.navigationHandled) {
+        if (launch.id == 0L || launch.navigationHandled) return@LaunchedEffect
+        val origin = navController.currentBackStackEntryFlow.first()
+        origin.lifecycle.withResumed {
+            if (origin.destination.route != launch.destination) navController.navigateFrom(origin, launch.destination) {
+                launchSingleTop = true
+            }
+            launchRequests?.navigationHandled(launch.id)
+        }
+    }
     val playerTranscript = androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf<android.os.Bundle?>(null)
     }
@@ -107,9 +125,14 @@ fun RecorderNavigationGraph(
                 showLostRecordsScreen = { lostRecord ->
                     navController.navigateFrom(entry, Routes.lost(listOf(lostRecord.id)))
                 },
-                uiState = homeViewModel.state.value,
+                uiState = homeViewModel.state.value.copy(launchRecordingRequest = launch.takeIf { it.record }),
                 event = homeViewModel.event,
-                onAction = { homeViewModel.onAction(it) },
+                onAction = { action ->
+                    when (action) {
+                        is HomeScreenAction.ConsumeLaunchRecording -> launchRequests?.recordingHandled(action.requestId)
+                        else -> homeViewModel.onAction(action)
+                    }
+                },
                 showAudioEditorScreen = { session ->
                     if (entry.isResumed()) {
                         homeViewModel.onAction(com.dimowner.audiorecorder.v2.app.home.HomeScreenAction.OnStopClick)

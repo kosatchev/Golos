@@ -49,6 +49,7 @@ data class SettingsState(
     val audioSourceOptions: List<AudioSource> = AudioSource.entries,
     //Recording author name tag to be added to each new recording.
     val recordAuthorName: String,
+    val startRecordingOnLaunch: Boolean = false,
 ) : Parcelable
 
 @Parcelize

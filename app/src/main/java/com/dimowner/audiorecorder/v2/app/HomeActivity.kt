@@ -48,6 +48,7 @@ import javax.inject.Inject
 class HomeActivity: ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
+    private val launchRequests: AppLaunchViewModel by viewModels()
 
     @Inject
     lateinit var prefs: PrefsV2
@@ -71,7 +72,10 @@ class HomeActivity: ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         installSplashScreen()
-        if (savedInstanceState == null) receiveAudio(intent)
+        if (savedInstanceState == null) {
+            receiveAudio(intent)
+            launchRequests.accept(intent)
+        }
         setContent {
             val isDark by prefs.isDarkThemeFlow.collectAsStateWithLifecycle()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -90,6 +94,7 @@ class HomeActivity: ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         receiveAudio(intent)
+        launchRequests.accept(intent)
     }
 
     @Suppress("DEPRECATION")
@@ -119,7 +124,8 @@ class HomeActivity: ComponentActivity() {
             coroutineScope,
             viewModel,
             isFirstRun = prefs.isFirstRun,
-            onCheckNotificationPermission = { checkNotificationPermission() }
+            onCheckNotificationPermission = { checkNotificationPermission() },
+            launchRequests = launchRequests
         )
     }
 

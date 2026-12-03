@@ -1111,6 +1111,7 @@ class HomeViewModel @Inject constructor(
     override fun onAction(action: HomeScreenAction) {
         when (action) {
             HomeScreenAction.OnStartHomeScreen -> onStart()
+            is HomeScreenAction.ConsumeLaunchRecording -> Unit // Owned by the Activity launch coordinator.
             is HomeScreenAction.LoadActiveRecordAndPlayAt -> {
                 playbackStartJob?.cancel()
                 playbackStartJob = viewModelScope.launch(mainDispatcher) {
@@ -1396,6 +1397,7 @@ data class HomeScreenState(
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
     val playbackInterval: PlaybackInterval? = null,
     val playbackZoom: Float = 0f,
+    val launchRecordingRequest: com.dimowner.audiorecorder.v2.app.AppLaunchRequest? = null,
     val isSeek: Boolean = false,
     val isDeleteRecordingProgressRequested: Boolean = false,
     // Bluetooth mic state
@@ -1447,6 +1449,7 @@ enum class BottomBarState {
 }
 
 sealed class HomeScreenAction {
+    data class ConsumeLaunchRecording(val requestId: Long) : HomeScreenAction()
     data class SeekToTime(val millis: Long) : HomeScreenAction()
     data object ReloadEditedRecord : HomeScreenAction()
     data object OnStartHomeScreen : HomeScreenAction()

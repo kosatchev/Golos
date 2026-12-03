@@ -354,4 +354,5 @@
     <string name="operation_busy">録音を使用中です。現在の操作が完了するまでお待ちください。</string>
     <string name="operation_not_found">録音は利用できなくなりました。</string>
     <string name="search_in_transcripts">文字起こし内</string>
+    <string name="start_recording_on_launch">アプリ起動時に録音を開始</string>
 </resources>

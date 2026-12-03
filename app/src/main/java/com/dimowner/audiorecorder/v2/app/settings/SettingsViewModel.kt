@@ -106,6 +106,7 @@ internal class SettingsViewModel @Inject constructor(
             isDynamicColors = prefs.isDynamicTheme,
             isDarkTheme = prefs.isDarkTheme,
             isKeepScreenOn = prefs.isKeepScreenOn,
+            startRecordingOnLaunch = prefs.startRecordingOnLaunch,
             isShowRenameDialog = prefs.askToRenameAfterRecordingStopped,
             isRecordingSettingEditable = !recordingOwnership.active.value,
             selectedNameFormat = prefs.settingNamingFormat.toNameFormatItem(prefs.customNameFormat),
@@ -179,6 +180,7 @@ internal class SettingsViewModel @Inject constructor(
             withContext(mainDispatcher) {
                 _state.value = _state.value.copy(
                     isRecordingSettingEditable = !recordingOwnership.active.value,
+                    startRecordingOnLaunch = prefs.startRecordingOnLaunch,
                     totalRecordCount = recordsCount,
                     totalRecordDuration = recordsDuration,
                     availableSpaceMills = availableTimeMills,
@@ -272,8 +274,10 @@ internal class SettingsViewModel @Inject constructor(
         prefs.settingBitrate = DefaultValues.DefaultBitRate
         prefs.settingChannelCount = DefaultValues.DefaultChannelCount
         prefs.settingAudioSource = DefaultValues.DefaultAudioSource
+        prefs.startRecordingOnLaunch = false
         _state.value = _state.value.copy(
             selectedAudioSource = DefaultValues.DefaultAudioSource,
+            startRecordingOnLaunch = false,
             recordingSettings = _state.value.recordingSettings.map { formatSetting ->
                 RecordingSetting(
                     recordingFormat = formatSetting.recordingFormat.updateSelected(
@@ -306,6 +310,7 @@ internal class SettingsViewModel @Inject constructor(
         // so picking it gives up system audio capture.
         if (value == RecordingFormat.ThreeGp && prefs.settingAudioSource.isSystemAudio) {
             prefs.settingAudioSource = DefaultValues.DefaultAudioSource
+        prefs.startRecordingOnLaunch = false
             _state.value = _state.value.copy(
                 selectedAudioSource = DefaultValues.DefaultAudioSource
             )
@@ -439,6 +444,10 @@ internal class SettingsViewModel @Inject constructor(
             SettingsScreenAction.InitSettingsScreen -> initSettings()
             is SettingsScreenAction.SetDynamicTheme -> setDynamicTheme(action.value)
             is SettingsScreenAction.SetDarkTheme -> setDarkTheme(action.value)
+            is SettingsScreenAction.SetStartRecordingOnLaunch -> {
+                prefs.startRecordingOnLaunch = action.value
+                _state.value = _state.value.copy(startRecordingOnLaunch = action.value)
+            }
             is SettingsScreenAction.SetKeepScreenOn -> setKeepScreenOn(action.value)
             is SettingsScreenAction.SetShowRenamingDialog -> setShowRenamingDialog(action.value)
             is SettingsScreenAction.SetNameFormat -> setNameFormat(action.value)
@@ -499,6 +508,7 @@ internal sealed class SettingsScreenAction {
     data object InitSettingsScreen : SettingsScreenAction()
     data class SetDynamicTheme(val value: Boolean) : SettingsScreenAction()
     data class SetDarkTheme(val value: Boolean) : SettingsScreenAction()
+    data class SetStartRecordingOnLaunch(val value: Boolean) : SettingsScreenAction()
     data class SetKeepScreenOn(val value: Boolean) : SettingsScreenAction()
     data class SetShowRenamingDialog(val value: Boolean) : SettingsScreenAction()
     data class SetNameFormat(val value: NameFormatItem) : SettingsScreenAction()

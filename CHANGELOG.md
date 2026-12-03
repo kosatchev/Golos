@@ -8,6 +8,7 @@ Dates below identify source snapshots, not publication dates.
 
 - Keep timed word boundaries and highlighting correct when intervals overlap.
 - Search folders, recording names and transcript words or phrases; navigate highlighted results with arrows and a counter.
+- Optionally start recording from the launcher, with the usual permission and system-audio consent. The option is off by default.
 
 ## 3.0.0-rc.1 — 2026-12-01
 

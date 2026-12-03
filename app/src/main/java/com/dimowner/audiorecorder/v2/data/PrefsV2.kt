@@ -50,6 +50,8 @@ interface PrefsV2 {
     val recordCounter: Long
     fun incrementRecordCounter()
 
+    var startRecordingOnLaunch: Boolean
+
     var isKeepScreenOn: Boolean
 
     var recordsSortOrder: SortOrder

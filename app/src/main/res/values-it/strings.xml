@@ -371,4 +371,5 @@
     <string name="operation_busy">La registrazione è occupata. Attendi il termine della procedura in corso.</string>
     <string name="operation_not_found">La registrazione non è più disponibile.</string>
     <string name="search_in_transcripts">Nelle trascrizioni</string>
+    <string name="start_recording_on_launch">Avvia la registrazione all’apertura dell’app</string>
 </resources>

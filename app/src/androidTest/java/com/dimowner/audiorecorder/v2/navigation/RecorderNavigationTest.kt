@@ -1,6 +1,15 @@
 package com.dimowner.audiorecorder.v2.navigation
 
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.content.Intent
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.espresso.Espresso
+import com.dimowner.audiorecorder.v2.app.AppLaunchViewModel
+import com.dimowner.audiorecorder.v2.audio.RecordingOwnership
+import com.dimowner.audiorecorder.v2.data.PrefsV2
+import io.mockk.every
+import io.mockk.mockk
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -61,8 +70,11 @@ class RecorderNavigationTest {
         }
         @Composable override fun Editor(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession?) {
             SideEffect { received = initialSession }
+            var draft by rememberSaveable { mutableStateOf("unchanged draft") }
             Column {
                 Text("editor")
+                Text(draft)
+                Button(onClick = { draft = "unsaved draft" }) { Text("change draft") }
                 Button(onClick = { onBack(3200); onBack(3200) }) { Text("return twice") }
                 Button(onClick = { onSaved(); onSaved() }) { Text("save twice") }
             }
@@ -98,4 +110,26 @@ class RecorderNavigationTest {
         compose.onNodeWithText("back twice").performClick()
         compose.onNodeWithText("home").assertExists()
     }
+    @Test fun launcherRecordingNavigationKeepsTheEditorAndItsUnsavedDraftInTheBackStack() {
+        val prefs = mockk<PrefsV2>(relaxed = true) {
+            every { isFirstRun } returns false
+            every { startRecordingOnLaunch } returns true
+            every { settingAudioSource } returns AudioSource.MIC
+        }
+        val launches = AppLaunchViewModel(SavedStateHandle(), prefs, RecordingOwnership())
+        compose.setContent {
+            AppTheme(darkTheme = false) {
+                RecorderNavigationGraph(rememberCoroutineScope(), home, false, screens = screens, launchRequests = launches)
+            }
+        }
+        compose.onNodeWithText("edit home").performClick()
+        compose.onNodeWithText("change draft").performClick()
+        compose.onNodeWithText("unsaved draft").assertExists()
+        compose.runOnIdle { launches.accept(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)) }
+        compose.onNodeWithText("home").assertExists()
+        Espresso.pressBack()
+        compose.onNodeWithText("editor").assertExists()
+        compose.onNodeWithText("unsaved draft").assertExists()
+    }
+
 }

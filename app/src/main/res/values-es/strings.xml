@@ -371,4 +371,5 @@
     <string name="operation_busy">La grabación está ocupada. Espera a que termine la operación actual.</string>
     <string name="operation_not_found">La grabación ya no está disponible.</string>
     <string name="search_in_transcripts">En las transcripciones</string>
+    <string name="start_recording_on_launch">Iniciar la grabación al abrir la aplicación</string>
 </resources>

@@ -66,6 +66,9 @@ import com.dimowner.audiorecorder.v2.data.model.AudioSource
                         R.drawable.ic_rename_prompt, { onAction(SettingsScreenAction.SetShowRenamingDialog(it)) })
                 }
                 SettingsSection(stringResource(R.string.settings_recording)) {
+                    if (!initialSetup) SettingsItemCheckBox(uiState.startRecordingOnLaunch,
+                        stringResource(R.string.start_recording_on_launch), R.drawable.ic_record_rec,
+                        { onAction(SettingsScreenAction.SetStartRecordingOnLaunch(it)) })
                     val sourceInfo = htmlStringResource(R.string.info_audio_source_html)
                     PreferenceChoice(stringResource(R.string.audio_source), uiState.selectedAudioSource,
                         uiState.audioSourceOptions.map { source -> PreferenceOption(source, sourceLabel(source), sourceDescription(source)) },
