@@ -85,6 +85,15 @@ class AudioEditorViewModel @Inject constructor(
         playbackSpeed = saved.get<String>("speed")?.let { runCatching { PlaybackSpeed.valueOf(it) }.getOrNull() }
             ?: PlaybackSpeed.NORMAL))
         private set
+    @Inject lateinit var fragments: com.dimowner.audiorecorder.v2.data.export.FragmentSharing
+    fun shareSelection(textOnly: Boolean) {
+        val draft = state.draft ?: return
+        val source = state.source ?: return
+        if (!draft.selection.hasMarkers) return
+        fragments.request(com.dimowner.audiorecorder.v2.data.export.FragmentShareRequest(source,
+            draft.selection.start, draft.selection.end, draft.encodedSegments, textOnly))
+    }
+
     private var player: ExoPlayer? = null
     private var previewStart = 0L
     private var activePreviewSelection: EditorSelection? = null

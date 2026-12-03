@@ -375,6 +375,10 @@
     <string name="operation_source_changed">The audio or its document changed. Refresh the recording and try again.</string>
     <string name="operation_busy">This recording is busy. Wait for the current operation to finish.</string>
     <string name="operation_not_found">The recording is no longer available.</string>
+    <string name="share_fragment">Share fragment</string>
+    <string name="share_selected_text">Share selected text</string>
+    <string name="fragment_preparing">Preparing selection…</string>
+    <string name="fragment_share_failed">Could not share this selection. Check that the audio and timed transcript are available.</string>
     <string name="play_folder">Play all</string>
     <string name="search_names">Names</string>
     <string name="search_transcripts">Transcripts</string>

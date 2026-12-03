@@ -31,6 +31,7 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 - Search library folders and recordings with the toggle beside sorting; recognition settings remain available.
 - Search transcript words and phrases across the library; arrows reveal and highlight each match in the existing transcript panel.
 - Play a folder in the current sort order, with a queue counter in the mini-player.
+- Share selected audio as M4A/AAC or the corresponding timed transcript text from the player and editor menus.
 - Add bookmarks and manage several recordings at once.
 - Share or export audio and transcripts; use light or dark themes.
 - Capture system audio with fresh Android consent where capture is permitted.

@@ -355,6 +355,10 @@
     <string name="operation_source_changed">Аудио или его документ изменились. Обновите запись и повторите действие.</string>
     <string name="operation_busy">Запись занята. Дождитесь завершения текущей операции.</string>
     <string name="operation_not_found">Запись больше недоступна.</string>
+    <string name="share_fragment">Поделиться фрагментом</string>
+    <string name="share_selected_text">Поделиться текстом</string>
+    <string name="fragment_preparing">Подготовка выделения…</string>
+    <string name="fragment_share_failed">Не удалось отправить выделение. Проверьте доступность аудио и расшифровки с временными метками.</string>
     <string name="play_folder">Воспроизвести все</string>
     <string name="search_names">Названия</string>
     <string name="search_transcripts">Расшифровки</string>

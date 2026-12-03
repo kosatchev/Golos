@@ -349,6 +349,8 @@ internal fun HomeScreen(
                     HomeDropDownMenuItemId.EDIT_AUDIO -> editAudio()
                     HomeDropDownMenuItemId.FLAG_FILE -> onAction(HomeScreenAction.ToggleFileFlag)
                     HomeDropDownMenuItemId.RESET_AB -> onAction(HomeScreenAction.ResetPlaybackMarkers)
+                    HomeDropDownMenuItemId.SHARE_FRAGMENT -> onAction(HomeScreenAction.ShareSelection(false))
+                    HomeDropDownMenuItemId.SHARE_TEXT -> onAction(HomeScreenAction.ShareSelection(true))
                     HomeDropDownMenuItemId.SHARE -> {
                         onAction(HomeScreenAction.ShareActiveRecord)
                     }
@@ -382,6 +384,9 @@ internal fun HomeScreen(
             onAddBookmarkClick = { bookmarksVm?.add(uiState.waveformState.progressMills.coerceIn(0, uiState.waveformState.durationMills)) },
             canAddBookmark = bookmarkState.ready && !bookmarkState.busy,
             fileFlagged = uiState.isBookmarked,
+            canShareFragment = uiState.playbackInterval?.hasMarkers == true && !uiState.isRecording() && !uiState.isShowRecordProcessing,
+            canShareText = uiState.playbackInterval?.let { bounds -> bounds.hasMarkers &&
+                bookmarkState.captions?.words?.any { wordOverlaps(it, bounds.start, bounds.end) } == true } == true && !uiState.isRecording(),
             canResetAB = uiState.playbackInterval?.hasMarkers == true,
             canEditAudio = uiState.recordId >= 0 && !uiState.isShowLoadingProgress && !uiState.isSavingRecording && !uiState.isShowRecordProcessing && uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
             hasRecord = uiState.isShowWaveform && uiState.recordPath.isNotEmpty(),

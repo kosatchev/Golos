@@ -122,6 +122,8 @@ fun TopAppBar(
     showMenuButton: Boolean = true,
     canSaveAs: Boolean = true,
     canResetAB: Boolean = false,
+    canShareFragment: Boolean = false,
+    canShareText: Boolean = false,
     canEditAudio: Boolean = true,
     hasRecord: Boolean = true,
     onBookmarksClick: (() -> Unit)? = null,
@@ -193,10 +195,12 @@ fun TopAppBar(
                     modifier = Modifier
                 ) {
                     RecordsDropDownMenu(
-                        items = remember(canSaveAs, hasRecord, fileFlagged, canRecognize, recognitionStatus?.state) { getHomeDroDownMenuItems(fileFlagged).filter {
+                        items = remember(canSaveAs, hasRecord, fileFlagged, canRecognize, recognitionStatus?.state, canShareFragment, canShareText) { getHomeDroDownMenuItems(fileFlagged).filter {
                             it.id == HomeDropDownMenuItemId.IMPORT || hasRecord &&
                                 (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs)
-                        }.map { item -> if (item.id == HomeDropDownMenuItemId.RECOGNIZE) item.copy(
+                        }.map { item -> if (item.id == HomeDropDownMenuItemId.SHARE_FRAGMENT) item.copy(enabled = canShareFragment)
+                            else if (item.id == HomeDropDownMenuItemId.SHARE_TEXT) item.copy(enabled = canShareText)
+                            else if (item.id == HomeDropDownMenuItemId.RECOGNIZE) item.copy(
                             enabled = canRecognize && recognitionStatus?.active != true,
                             textResId = if (recognitionStatus?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE)
                                 R.string.transcription_recognize_again else R.string.transcription_recognize) else item } },
