@@ -4,7 +4,7 @@ import com.dimowner.audiorecorder.v2.app.components.PlaybackAction
 import com.dimowner.audiorecorder.v2.app.components.PlayerUiState
 
 fun HomeScreenState.toPlayerUiState() = PlayerUiState(recordId, recordName, recordPath,
-    time, startTime, endTime, progress, showPause, showStop, waveformState, playbackSpeed, playbackInterval)
+    time, startTime, endTime, progress, showPause, showStop, waveformState, playbackSpeed, playbackInterval, queueCounter)
 
 /** Adapts shared player actions at the owning route, keeping library UI independent of Home. */
 internal fun HomeViewModel.dispatchPlaybackAction(action: PlaybackAction) {

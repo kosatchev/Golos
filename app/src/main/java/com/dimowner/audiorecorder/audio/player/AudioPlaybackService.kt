@@ -54,6 +54,12 @@ class AudioPlaybackService : Service() {
         const val EXTRA_FILE_PATH = "extra_file_path"
         const val EXTRA_FILE_NAME = "extra_file_name"
         const val EXTRA_DURATION = "extra_duration"
+        private const val ACTION_QUEUE_STEP = "com.dimowner.audiorecorder.QUEUE_STEP"
+        private const val EXTRA_DIRECTION = "queue_direction"
+        fun stepQueue(context: Context, direction: Int) {
+            context.startService(Intent(context, AudioPlaybackService::class.java)
+                .setAction(ACTION_QUEUE_STEP).putExtra(EXTRA_DIRECTION, direction))
+        }
         private const val EXTRA_POSITION = "start_position"
         private const val EXTRA_START_REQUEST = "start_request"
 
@@ -74,6 +80,7 @@ class AudioPlaybackService : Service() {
     @Inject
     lateinit var audioPlayer: com.dimowner.audiorecorder.v2.audio.PlaybackController
 
+    @Inject lateinit var prefs: com.dimowner.audiorecorder.v2.data.PrefsV2
     private val notificationHandler = Handler(Looper.getMainLooper())
     private var notificationManager: NotificationManager? = null
 
@@ -101,6 +108,9 @@ class AudioPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_QUEUE_STEP -> {
+                audioPlayer.queueStep(intent.getIntExtra(EXTRA_DIRECTION, 1))?.let(::playQueueItem)
+            }
             ACTION_START_PLAYBACK -> handleStartServiceAction(intent, startId)
             ACTION_PAUSE_RESUME_PLAYBACK -> handlePlayPauseAction()
             ACTION_STOP_PLAYBACK -> handleStopAction()
@@ -149,6 +159,11 @@ class AudioPlaybackService : Service() {
     private fun setupPlayerCallbacks() {
         if (playerCallback != null) return
         val callback = object : PlayerContractNew.PlayerCallback {
+            override fun onCompletePlay(): Boolean {
+                val next = audioPlayer.queueStep(1) ?: return false
+                playQueueItem(next)
+                return true
+            }
             override fun onStartPlay() {
                 _playbackState.value = _playbackState.value.copy(
                     isPlaying = true,
@@ -207,6 +222,14 @@ class AudioPlaybackService : Service() {
         }
         playerCallback = callback
         audioPlayer.addPlayerCallback(callback)
+    }
+
+    private fun playQueueItem(item: com.dimowner.audiorecorder.v2.audio.PlaybackQueueItem) {
+        if (audioPlayer.isPlaying()) audioPlayer.pause()
+        prefs.activeRecordId = item.id
+        audioPlayer.setPlaybackInterval(com.dimowner.audiorecorder.v2.audio.PlaybackInterval(item.path, item.duration))
+        play(item.path, item.name, item.duration)
+        audioPlayer.seek(0L)
     }
 
     fun play(filePath: String, fileName: String, duration: Long) {

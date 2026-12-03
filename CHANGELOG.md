@@ -7,6 +7,7 @@ Dates below identify source snapshots, not publication dates.
 ## Unreleased
 
 - Library transcript search with inline highlighting, previous/next navigation and a match counter.
+- Folder playback queues that respect the current filters and sort order; the mini-player shows the queue position.
 - Room schema 9 adds a transactionally maintained transcript search index and preserves existing data.
 
 ## 3.0.0-rc.1 — 2026-12-01

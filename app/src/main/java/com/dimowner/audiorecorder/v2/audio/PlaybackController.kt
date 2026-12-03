@@ -9,12 +9,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+data class PlaybackQueueItem(val id: Long, val path: String, val name: String, val duration: Long)
+data class PlaybackQueue(val items: List<PlaybackQueueItem> = emptyList(), val index: Int = 0) {
+    val current get() = items.getOrNull(index)
+    val counter get() = if (items.isNotEmpty()) "${index + 1}/${items.size}" else ""
+}
+
 data class PlayerSnapshot(val path: String = "", val position: Long = 0,
     val status: PlayerState = PlayerState.STOPPED, val speed: Float = 1f,
     val interval: PlaybackInterval? = null, val error: AppException? = null)
 
 /** One application-scoped adapter over the existing engine, shared with the playback service. */
 class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerContractNew.Player by engine {
+    private val queueState = MutableStateFlow(PlaybackQueue())
+    val queue = queueState.asStateFlow()
+    fun installQueue(items: List<PlaybackQueueItem>) {
+        queueState.value = PlaybackQueue(items.distinctBy { it.id }.toList())
+    }
+    fun clearQueue() { queueState.value = PlaybackQueue() }
+    fun queueStep(direction: Int): PlaybackQueueItem? {
+        val before = queueState.value
+        val next = before.index + direction
+        val item = before.items.getOrNull(next) ?: return null
+        queueState.value = before.copy(index = next)
+        return item
+    }
     private val startGuard = Any()
     private var pendingStart: String? = null
     fun prepareStart(): String = synchronized(startGuard) {
@@ -44,6 +63,7 @@ class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerC
     override fun play(filePath: String) {
         synchronized(startGuard) {
             pendingStart = null
+            if (queueState.value.current?.path != filePath) clearQueue()
             mutable.update { it.copy(path = filePath, position = 0, error = null) }
             engine.play(filePath)
         }
@@ -60,6 +80,7 @@ class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerC
         synchronized(startGuard) { pendingStart = null }
         engine.removePlayerCallback(observer)
         engine.release()
+        clearQueue()
         mutable.value = PlayerSnapshot()
     }
 }

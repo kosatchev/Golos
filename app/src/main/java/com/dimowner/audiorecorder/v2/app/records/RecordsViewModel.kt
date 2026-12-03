@@ -29,6 +29,7 @@ import androidx.lifecycle.viewModelScope
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.v2.audio.AudioExportService
 import com.dimowner.audiorecorder.audio.player.PlayerContractNew
+import com.dimowner.audiorecorder.audio.player.PlayerState
 import com.dimowner.audiorecorder.audio.player.PlayerContractNew.PlayerCallback
 import com.dimowner.audiorecorder.exception.AppException
 import com.dimowner.audiorecorder.util.AndroidUtils
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import timber.log.Timber
 import javax.inject.Inject
@@ -134,6 +136,20 @@ internal class RecordsViewModel @Inject constructor(
         operationGeneration == generation && _state.value.operationSelectedRecord?.recordId == id
 
     init {
+        (audioPlayer as? com.dimowner.audiorecorder.v2.audio.PlaybackController)?.let { controller ->
+            viewModelScope.launch(mainDispatcher) {
+                controller.snapshot.collectLatest { snapshot ->
+                    val item = controller.queue.value.current
+                    if (item != null && snapshot.path == item.path && _state.value.activeRecord?.recordId != item.id) {
+                        val row = withContext(ioDispatcher) { recordsDataSource.getRecord(item.id) }
+                        if (controller.snapshot.value.path == item.path && row != null) {
+                            _state.value = _state.value.copy(activeRecord = row.toRecordListItem(getApplication()),
+                                showRecordPlaybackPanel = snapshot.status != PlayerState.STOPPED)
+                        }
+                    }
+                }
+            }
+        }
         viewModelScope.launch(ioDispatcher) {
             var revision = 0L
             var errorRevision = 0L
@@ -276,7 +292,48 @@ internal class RecordsViewModel @Inject constructor(
         )
     }
 
+    private var folderPlaybackJob: kotlinx.coroutines.Job? = null
+    private fun playFolder(folder: String) {
+        if (_state.value.isRecording || _state.value.selectedRecords.isNotEmpty()) return
+        val controller = audioPlayer as? com.dimowner.audiorecorder.v2.audio.PlaybackController ?: return
+        folderPlaybackJob?.cancel()
+        val query = currentQuery()
+        val startRequest = controller.prepareStart()
+        folderPlaybackJob = viewModelScope.launch(mainDispatcher) {
+            try {
+                val tracks = withContext(ioDispatcher) {
+                    val result = mutableListOf<com.dimowner.audiorecorder.v2.audio.PlaybackQueueItem>()
+                    var page = 1
+                    do {
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        val batch = recordsDataSource.getRecords(page++, 200, query.sortOrder,
+                            query.filter.copy(folderUri = folder), query.search, query.searchInTranscripts)
+                        result += batch.filter { it.id != prefs.recordedRecordId && it.durationMills > 0 }.map {
+                            com.dimowner.audiorecorder.v2.audio.PlaybackQueueItem(it.id, it.path, it.name, it.durationMills)
+                        }
+                    } while (batch.size == 200)
+                    result
+                }
+                val first = tracks.firstOrNull() ?: return@launch
+                if (prefs.recordedRecordId >= 0) return@launch
+                controller.startIfCurrent(startRequest) {
+                    if (audioPlayer.isPlaying()) audioPlayer.pause()
+                    controller.installQueue(tracks)
+                    prefs.activeRecordId = first.id
+                    _state.value = _state.value.copy(showRecordPlaybackPanel = true)
+                    controller.setPlaybackInterval(com.dimowner.audiorecorder.v2.audio.PlaybackInterval(first.path, first.duration))
+                    val request = controller.prepareStart()
+                    com.dimowner.audiorecorder.audio.player.AudioPlaybackService.startServiceForeground(
+                        getApplication(), first.name, first.path, first.duration, request, positionMs = 0L)
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure); showInfoMessage(R.string.library_error) }
+        }
+    }
+
     private fun preparePlayback(record: RecordListItem) {
+        folderPlaybackJob?.cancel()
+        (audioPlayer as? com.dimowner.audiorecorder.v2.audio.PlaybackController)?.clearQueue()
         audioPlayer.stop()
         prefs.activeRecordId = record.recordId
         _state.value = _state.value.copy(
@@ -294,6 +351,7 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun stopRecordPlayback() {
+        folderPlaybackJob?.cancel()
         audioPlayer.stop()
         _state.value = _state.value.copy(showRecordPlaybackPanel = false)
         emitEvent(RecordsScreenEvent.StopPlayback())
@@ -305,6 +363,9 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun playNextRecord() {
+        if ((audioPlayer as? com.dimowner.audiorecorder.v2.audio.PlaybackController)?.queue?.value?.items?.isNotEmpty() == true) {
+            com.dimowner.audiorecorder.audio.player.AudioPlaybackService.stepQueue(getApplication(), 1); return
+        }
         val allRecords = _state.value.recordsMap.values.flatten()
         val activeRecord = _state.value.activeRecord ?: return
         val currentIndex = allRecords.indexOfFirst { it.recordId == activeRecord.recordId }
@@ -321,6 +382,9 @@ internal class RecordsViewModel @Inject constructor(
     }
 
     private fun playPreviousRecord() {
+        if ((audioPlayer as? com.dimowner.audiorecorder.v2.audio.PlaybackController)?.queue?.value?.items?.isNotEmpty() == true) {
+            com.dimowner.audiorecorder.audio.player.AudioPlaybackService.stepQueue(getApplication(), -1); return
+        }
         val allRecords = _state.value.recordsMap.values.flatten()
         val activeRecord = _state.value.activeRecord ?: return
         val currentIndex = allRecords.indexOfFirst { it.recordId == activeRecord.recordId }
@@ -621,6 +685,7 @@ internal class RecordsViewModel @Inject constructor(
             is RecordsScreenAction.OnStartRecordsScreen -> onStart(action.showPlayPanel)
             is RecordsScreenAction.OnStopRecordsScreen -> onStop()
             is RecordsScreenAction.UpdateListWithSortOrder -> updateListWithSortOrder(action.sortOrderId)
+            is RecordsScreenAction.PlayFolder -> playFolder(action.folderUri)
             is RecordsScreenAction.SearchTranscripts -> {
                 _state.value = _state.value.copy(searchInTranscripts = action.enabled, transcriptMatches = emptyMap())
                 saveQuery(); reloadFirstPage()
@@ -916,6 +981,7 @@ internal sealed class RecordsScreenAction {
     data object OnStopRecordsScreen : RecordsScreenAction()
     data class UpdateListWithSortOrder(val sortOrderId: SortDropDownMenuItemId) : RecordsScreenAction()
     data class PlaySearchMatch(val record: RecordListItem, val timeMs: Long) : RecordsScreenAction()
+    data class PlayFolder(val folderUri: String) : RecordsScreenAction()
     data class SearchTranscripts(val enabled: Boolean) : RecordsScreenAction()
     data object OpenSearch : RecordsScreenAction()
     data object CloseSearch : RecordsScreenAction()

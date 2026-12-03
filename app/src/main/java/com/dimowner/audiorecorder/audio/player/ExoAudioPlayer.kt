@@ -150,7 +150,13 @@ class ExoAudioPlayer(
 					if (playerState == PlayerState.PLAYING) { onStartPlay(); schedulePlaybackTimeUpdate() }
 					else onPausePlay()
 				}
-				Player.STATE_ENDED -> stop()
+				Player.STATE_ENDED -> {
+                    stopPlaybackTimeUpdate()
+                    playerState = PlayerState.STOPPED
+                    pauseTimeMills = intervalStart
+                    resetPositionInterpolation()
+                    if (!actionsListeners.reversed().any { it.onCompletePlay() }) stop()
+                }
 				else -> { /* STATE_IDLE and STATE_BUFFERING need no handling */ }
 			}
 		}

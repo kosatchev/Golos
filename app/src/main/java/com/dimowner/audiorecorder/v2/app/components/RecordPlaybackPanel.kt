@@ -82,6 +82,8 @@ internal fun RecordPlaybackPanel(
             Text(modifier = Modifier.weight(1f).padding(12.dp), textAlign = TextAlign.Center,
                 text = uiState.time, color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (uiState.queueCounter.isNotEmpty()) Text(uiState.queueCounter,
+                style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 4.dp))
             IconButton(onClick = onExpandClick, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.OpenInFull, stringResource(R.string.playback_expand))
             }

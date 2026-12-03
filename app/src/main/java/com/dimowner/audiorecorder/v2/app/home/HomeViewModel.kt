@@ -156,6 +156,9 @@ class HomeViewModel @Inject constructor(
         services.bindAudio()
         subscribePlayerUpdates()
         subscribeImportUpdates()
+        viewModelScope.launch(mainDispatcher) {
+            audioPlayer.queue.collect { queue -> _state.value = _state.value.copy(queueCounter = queue.counter) }
+        }
         viewModelScope.launch {
             recordingOwnership.active.drop(1).collect { active ->
                 loadGeneration.incrementAndGet()
@@ -390,6 +393,10 @@ class HomeViewModel @Inject constructor(
             var previous = audioPlayer.snapshot.value
             var firstDelivery = true
             audioPlayer.snapshot.collect { player ->
+                if (player.path.isNotEmpty() && player.path != _state.value.recordPath &&
+                    audioPlayer.queue.value.current?.path == player.path && !recordingOwnsUi()) {
+                    updateState(resetPlayProgress = false)
+                }
                 if (firstDelivery || player.status != previous.status || player.path != previous.path) {
                     _state.value = _state.value.copy(
                         showPause = player.status == PlayerState.PLAYING,
@@ -1396,6 +1403,7 @@ data class HomeScreenState(
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
     val playbackInterval: PlaybackInterval? = null,
     val playbackZoom: Float = 0f,
+    val queueCounter: String = "",
     val isSeek: Boolean = false,
     val isDeleteRecordingProgressRequested: Boolean = false,
     // Bluetooth mic state

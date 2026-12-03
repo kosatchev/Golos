@@ -481,6 +481,8 @@ fun RecordingCategoryView(
     name: String, depth: Int, expanded: Boolean, onClick: () -> Unit,
     onDelete: (() -> Unit)? = null, onRecordHere: (() -> Unit)? = null,
     isRecordingFolder: Boolean = false,
+    onPlayAll: (() -> Unit)? = null,
+    playbackEnabled: Boolean = true,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val collapsedRotation = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
@@ -500,6 +502,10 @@ fun RecordingCategoryView(
                 modifier = Modifier.size(20.dp))
             Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2,
                 overflow = TextOverflow.Ellipsis)
+            if (onPlayAll != null) IconButton(onClick = onPlayAll, enabled = playbackEnabled,
+                modifier = Modifier.size(36.dp)) {
+                Icon(painterResource(R.drawable.ic_play_light), stringResource(R.string.play_folder))
+            }
             if (onDelete != null || onRecordHere != null) Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.golos_dropdown_menu))

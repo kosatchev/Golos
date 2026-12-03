@@ -24,6 +24,8 @@ const val MAX_PLAYBACK_SPEED = 4.0f
 
 interface PlayerContractNew {
 	interface PlayerCallback {
+        /** Return true when the next queued track takes over without a terminal stop. */
+        fun onCompletePlay(): Boolean = false
 		fun onStartPlay()
 		fun onPlayProgress(mills: Long)
 		fun onPausePlay()
