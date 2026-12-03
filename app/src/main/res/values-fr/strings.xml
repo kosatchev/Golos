@@ -342,6 +342,7 @@
     <string name="operation_source_changed">Le fichier audio ou son document a changé. Actualisez cet enregistrement et réessayez.</string>
     <string name="operation_busy">Cet enregistrement est occupé. Attendez la fin de la tâche en cours.</string>
     <string name="operation_not_found">Cet enregistrement est indisponible.</string>
+    <string name="play_folder">Tout lire</string>
     <string name="search_in_transcripts">Dans les transcriptions</string>
     <string name="start_recording_on_launch">Démarrer l’enregistrement à l’ouverture de l’application</string>
 </resources>

@@ -71,19 +71,22 @@ internal fun RecordPlaybackPanel(
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
         )
         // Time + bookmark row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBookmarkClick, modifier = Modifier.size(48.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            IconButton(onClick = onBookmarkClick, modifier = Modifier.size(48.dp).align(Alignment.CenterStart)) {
                 Icon(painterResource(if (isBookmarked) R.drawable.ic_flag else R.drawable.ic_flag_outline),
                     stringResource(R.string.file_flag), modifier = Modifier.size(24.dp))
             }
-            Text(modifier = Modifier.weight(1f).padding(12.dp), textAlign = TextAlign.Center,
+            // Equal side reservations keep the clock centred even when the queue counter grows.
+            Text(modifier = Modifier.align(Alignment.Center).padding(horizontal = 88.dp, vertical = 12.dp),
+                textAlign = TextAlign.Center, maxLines = 1,
                 text = uiState.time, color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            IconButton(onClick = onExpandClick, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.OpenInFull, stringResource(R.string.playback_expand))
+            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                if (uiState.queueCounter.isNotEmpty()) Text(uiState.queueCounter,
+                    style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 4.dp))
+                IconButton(onClick = onExpandClick, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.OpenInFull, stringResource(R.string.playback_expand))
+                }
             }
         }
         WaveformComposeView(

@@ -149,6 +149,22 @@ class LibraryRepository @Inject constructor(
 
     suspend fun manages(id: Long): Boolean = dao.get(id) != null || database.transcriptDao().get(id) != null || database.editDao().origin(id) != null
 
+    /** Resolve a queue ID after renames/edits, without loading waveforms or inferring provider paths. */
+    suspend fun playbackQueueItem(id: Long): com.dimowner.audiorecorder.v2.audio.PlaybackQueueItem? = mutex.withLock {
+        if (id == recorderPrefs.recordedRecordId) return@withLock null
+        val record = records.getRecordMetadata(listOf(id)).singleOrNull() ?: return@withLock null
+        if (record.duration <= 0) return@withLock null
+        val coroutine = currentCoroutineContext()
+        coroutine.ensureActive()
+        val path = _snapshot.value.playbackLocation(record.path)
+        val readable = try { storage.input(path).use { it.read() >= 0 } }
+        catch (_: IOException) { false }
+        catch (_: SecurityException) { false }
+        coroutine.ensureActive()
+        if (!readable) return@withLock null
+        com.dimowner.audiorecorder.v2.audio.PlaybackQueueItem(record.id, path, record.name, record.duration)
+    }
+
     /** Read the editor's row and audio identity together with respect to edits and transfers. */
     suspend fun prepareEditorSource(id: Long): Pair<RecordEntity, String>? = mutex.withLock {
         val record = records.getRecordById(id) ?: return@withLock null

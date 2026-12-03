@@ -156,6 +156,9 @@ class HomeViewModel @Inject constructor(
         services.bindAudio()
         subscribePlayerUpdates()
         subscribeImportUpdates()
+        viewModelScope.launch(mainDispatcher) {
+            audioPlayer.queue.collect { queue -> _state.value = _state.value.copy(queueCounter = queue.counter) }
+        }
         viewModelScope.launch {
             recordingOwnership.active.drop(1).collect { active ->
                 loadGeneration.incrementAndGet()
@@ -390,6 +393,10 @@ class HomeViewModel @Inject constructor(
             var previous = audioPlayer.snapshot.value
             var firstDelivery = true
             audioPlayer.snapshot.collect { player ->
+                if (player.path.isNotEmpty() && player.path != _state.value.recordPath &&
+                    audioPlayer.queue.value.current?.path == player.path && !recordingOwnsUi()) {
+                    updateState(resetPlayProgress = false)
+                }
                 if (firstDelivery || player.status != previous.status || player.path != previous.path) {
                     _state.value = _state.value.copy(
                         showPause = player.status == PlayerState.PLAYING,
@@ -603,7 +610,12 @@ class HomeViewModel @Inject constructor(
                     if (externalWaveforms.add(source) && !decodeRecord(activeRecord.id, activeRecord.path, activeRecord.durationMills))
                         externalWaveforms.remove(source)
                 }
-                val previousRange = _state.value.playbackInterval
+                val oldPath = _state.value.recordPath
+                val previousRange = _state.value.playbackInterval?.let { range ->
+                    if (!resetPlayProgress && _state.value.recordId == activeRecord.id &&
+                        range.duration == activeRecord.durationMills && range.path == oldPath)
+                        range.copy(path = activeRecord.path) else range
+                }
                 val bounds = if (activeRecord.durationMills > 0) previousRange?.takeIf {
                     it.path == activeRecord.path && it.duration == activeRecord.durationMills
                 } ?: audioPlayer.getPlaybackInterval()?.takeIf {
@@ -627,6 +639,8 @@ class HomeViewModel @Inject constructor(
                     recordPath = activeRecord.path, recordName = activeRecord.name, recordDescription = activeRecord.description,
                     recordInfo = activeRecord.toInfoCombinedText(context), isShowWaveform = true, isShowLoadingProgress = false,
                     isDeleteRecordingProgressRequested = false, showLostRecordsDialog = lostRecord != null, lostRecord = lostRecord)
+                if (!resetPlayProgress && oldPath != activeRecord.path && previousRange?.path == activeRecord.path)
+                    audioPlayer.relocateSource(oldPath, activeRecord.path, activeRecord.name)
                 audioPlayer.setPlaybackInterval(bounds)
             } else {
                 val bluetooth = audioManagerHelper.bluetoothMicState.value
@@ -1111,6 +1125,7 @@ class HomeViewModel @Inject constructor(
     override fun onAction(action: HomeScreenAction) {
         when (action) {
             HomeScreenAction.OnStartHomeScreen -> onStart()
+            HomeScreenAction.EnterSinglePlayback -> audioPlayer.detachQueue()
             is HomeScreenAction.ConsumeLaunchRecording -> Unit // Owned by the Activity launch coordinator.
             is HomeScreenAction.LoadActiveRecordAndPlayAt -> {
                 playbackStartJob?.cancel()
@@ -1398,6 +1413,7 @@ data class HomeScreenState(
     val playbackInterval: PlaybackInterval? = null,
     val playbackZoom: Float = 0f,
     val launchRecordingRequest: com.dimowner.audiorecorder.v2.app.AppLaunchRequest? = null,
+    val queueCounter: String = "",
     val isSeek: Boolean = false,
     val isDeleteRecordingProgressRequested: Boolean = false,
     // Bluetooth mic state
@@ -1449,6 +1465,7 @@ enum class BottomBarState {
 }
 
 sealed class HomeScreenAction {
+    data object EnterSinglePlayback : HomeScreenAction()
     data class ConsumeLaunchRecording(val requestId: Long) : HomeScreenAction()
     data class SeekToTime(val millis: Long) : HomeScreenAction()
     data object ReloadEditedRecord : HomeScreenAction()

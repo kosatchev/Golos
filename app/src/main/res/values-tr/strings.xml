@@ -354,6 +354,7 @@
     <string name="operation_source_changed">Ses veya belgesi değişti. Kaydı yenileyip tekrar deneyin.</string>
     <string name="operation_busy">Kayıt meşgul. Geçerli işlemin bitmesini bekleyin.</string>
     <string name="operation_not_found">Kayıt artık kullanılamıyor.</string>
+    <string name="play_folder">Tümünü oynat</string>
     <string name="search_in_transcripts">Dökümlerde</string>
     <string name="start_recording_on_launch">Uygulama açıldığında kaydı başlat</string>
 </resources>

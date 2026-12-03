@@ -392,6 +392,7 @@
     <string name="operation_source_changed">تم تغيير الصوت أو المستند المرتبط به. حدّث التسجيل وحاول مرة أخرى.</string>
     <string name="operation_busy">التسجيل مشغول. انتظر حتى تنتهي العملية الحالية.</string>
     <string name="operation_not_found">لم يعد التسجيل متاحًا.</string>
+    <string name="play_folder">تشغيل الكل</string>
     <string name="search_in_transcripts">في النصوص المفرغة</string>
     <string name="start_recording_on_launch">بدء التسجيل عند فتح التطبيق</string>
 </resources>

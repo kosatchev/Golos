@@ -29,12 +29,20 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
+import com.dimowner.audiorecorder.v2.app.AppLaunchViewModel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.dimowner.audiorecorder.AppConstants
 import com.dimowner.audiorecorder.R
 import com.dimowner.audiorecorder.exception.AppException
 import com.dimowner.audiorecorder.util.TimeUtils
 import com.dimowner.audiorecorder.v2.app.HomeActivity
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import timber.log.Timber
 import javax.inject.Inject
@@ -54,6 +62,12 @@ class AudioPlaybackService : Service() {
         const val EXTRA_FILE_PATH = "extra_file_path"
         const val EXTRA_FILE_NAME = "extra_file_name"
         const val EXTRA_DURATION = "extra_duration"
+        private const val ACTION_QUEUE_STEP = "com.dimowner.audiorecorder.QUEUE_STEP"
+        private const val EXTRA_DIRECTION = "queue_direction"
+        fun stepQueue(context: Context, direction: Int) {
+            context.startService(Intent(context, AudioPlaybackService::class.java)
+                .setAction(ACTION_QUEUE_STEP).putExtra(EXTRA_DIRECTION, direction))
+        }
         private const val EXTRA_POSITION = "start_position"
         private const val EXTRA_START_REQUEST = "start_request"
 
@@ -74,8 +88,14 @@ class AudioPlaybackService : Service() {
     @Inject
     lateinit var audioPlayer: com.dimowner.audiorecorder.v2.audio.PlaybackController
 
+    @Inject lateinit var prefs: com.dimowner.audiorecorder.v2.data.PrefsV2
+    @Inject lateinit var library: com.dimowner.audiorecorder.v2.library.LibraryRepository
+    internal var queueDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val queueScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var queueJob: Job? = null
     private val notificationHandler = Handler(Looper.getMainLooper())
     private var notificationManager: NotificationManager? = null
+    private var mediaSession: MediaSessionCompat? = null
 
     private val _playbackState = MutableStateFlow(PlaybackState())
 
@@ -93,6 +113,20 @@ class AudioPlaybackService : Service() {
         createNotificationChannel()
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         setupPlayerCallbacks()
+        setupMediaSession()
+        queueScope.launch {
+            combine(audioPlayer.queue, audioPlayer.snapshot.map { Triple(it.speed, it.path, it.name) }.distinctUntilChanged()) { queue, _ -> queue }
+                .collect { queue ->
+                    if (queue.items.isEmpty()) queueJob?.cancel()
+                    val source = audioPlayer.snapshot.value
+                    if (currentFilePath != null && source.name != null) {
+                        currentFilePath = source.path
+                        currentFileName = source.name
+                        _playbackState.value = _playbackState.value.copy(trackName = source.name)
+                    }
+                    if (currentFilePath != null) updateNotification()
+                }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder {
@@ -101,6 +135,9 @@ class AudioPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_QUEUE_STEP -> {
+                stepQueue(intent.getIntExtra(EXTRA_DIRECTION, 1))
+            }
             ACTION_START_PLAYBACK -> handleStartServiceAction(intent, startId)
             ACTION_PAUSE_RESUME_PLAYBACK -> handlePlayPauseAction()
             ACTION_STOP_PLAYBACK -> handleStopAction()
@@ -113,6 +150,7 @@ class AudioPlaybackService : Service() {
         Timber.d("AudioPlaybackService onTaskRemoved: stopping playback")
         // Preparing playback reports neither playing nor paused. It still belongs to this
         // service and must not start later after its foreground notification is removed.
+        queueJob?.cancel()
         audioPlayer.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -120,11 +158,43 @@ class AudioPlaybackService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        queueScope.cancel()
         stopNotificationUpdates()
         playerCallback?.let(audioPlayer::removePlayerCallback)
         playerCallback = null
         audioPlayer.stop()
+        mediaSession?.release()
+        mediaSession = null
         notificationManager = null
+    }
+
+    private fun setupMediaSession() {
+        mediaSession = MediaSessionCompat(this, "GolosPlayback").apply { setCallback(mediaCallbacks()) }
+    }
+
+    internal fun mediaCallbacks(): MediaSessionCompat.Callback = object : MediaSessionCompat.Callback() {
+        override fun onPlay() { if (queueJob?.isActive != true) resume() }
+        override fun onPause() { pause() }
+        override fun onStop() { stop() }
+        override fun onSeekTo(pos: Long) { seek(pos) }
+        override fun onSkipToNext() { stepQueue(1) }
+        override fun onSkipToPrevious() { stepQueue(-1) }
+    }
+
+    private fun publishSessionState() {
+        val state = _playbackState.value
+        val queued = audioPlayer.queue.value.items.isNotEmpty()
+        val actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
+            PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP or PlaybackStateCompat.ACTION_SEEK_TO or
+            (if (queued) PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS else 0L)
+        val status = when {
+            state.isPlaying -> PlaybackStateCompat.STATE_PLAYING
+            state.isPaused -> PlaybackStateCompat.STATE_PAUSED
+            currentFilePath != null -> PlaybackStateCompat.STATE_BUFFERING
+            else -> PlaybackStateCompat.STATE_STOPPED
+        }
+        mediaSession?.setPlaybackState(PlaybackStateCompat.Builder().setActions(actions)
+            .setState(status, state.currentPositionMills, if (state.isPlaying) audioPlayer.getPlaybackSpeed() else 0f).build())
     }
 
     private fun createNotificationChannel() {
@@ -149,6 +219,9 @@ class AudioPlaybackService : Service() {
     private fun setupPlayerCallbacks() {
         if (playerCallback != null) return
         val callback = object : PlayerContractNew.PlayerCallback {
+            override fun onCompletePlay(): Boolean {
+                return stepQueue(1)
+            }
             override fun onStartPlay() {
                 _playbackState.value = _playbackState.value.copy(
                     isPlaying = true,
@@ -176,9 +249,11 @@ class AudioPlaybackService : Service() {
                 _playbackState.value = _playbackState.value.copy(
                     currentPositionMills = mills
                 )
+                publishSessionState()
             }
 
             override fun onStopPlay() {
+                queueJob?.cancel()
                 currentFilePath = null
                 _playbackState.value = _playbackState.value.copy(
                     isPlaying = false,
@@ -187,12 +262,14 @@ class AudioPlaybackService : Service() {
                     trackName = null,
                     duration = 0L
                 )
+                mediaSession?.isActive = false
                 stopNotificationUpdates()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
 
             override fun onError(throwable: AppException) {
+                queueJob?.cancel()
                 currentFilePath = null
                 Timber.e(throwable)
                 _playbackState.value = _playbackState.value.copy(
@@ -200,6 +277,7 @@ class AudioPlaybackService : Service() {
                     isPaused = false,
                     error = throwable
                 )
+                mediaSession?.isActive = false
                 stopNotificationUpdates()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -209,6 +287,39 @@ class AudioPlaybackService : Service() {
         audioPlayer.addPlayerCallback(callback)
     }
 
+    private fun stepQueue(direction: Int): Boolean {
+        if (direction != -1 && direction != 1) return false
+        val request = audioPlayer.prepareQueueStep(direction) ?: return false
+        queueJob?.cancel()
+        queueJob = queueScope.launch {
+            var current = request
+            try {
+                startForegroundWithNotification()
+                while (true) {
+                    val item = withContext(queueDispatcher) { library.playbackQueueItem(current.item.id) }
+                    ensureActive()
+                    if (item != null) {
+                        audioPlayer.startQueueItem(current, item) {
+                            prefs.activeRecordId = item.id
+                            audioPlayer.setPlaybackInterval(com.dimowner.audiorecorder.v2.audio.PlaybackInterval(item.path, item.duration))
+                            play(item.path, item.name, item.duration)
+                            audioPlayer.seek(0L)
+                        }
+                        return@launch
+                    }
+                    val next = audioPlayer.skipQueueItem(current)
+                    if (next == null) { audioPlayer.finishQueue(current); return@launch }
+                    current = next
+                }
+            } catch (cancel: CancellationException) { throw cancel
+            } catch (failure: Exception) {
+                Timber.w(failure, "Could not resolve playback queue item")
+                audioPlayer.finishQueue(current)
+            }
+        }
+        return true
+    }
+
     fun play(filePath: String, fileName: String, duration: Long) {
         currentFilePath = filePath
         currentFileName = fileName
@@ -216,6 +327,8 @@ class AudioPlaybackService : Service() {
 
         _playbackState.value = _playbackState.value.copy(
             trackName = fileName,
+            currentPositionMills = 0L,
+            isPlaying = false, isPaused = false,
             duration = duration,
             error = null
         )
@@ -226,18 +339,19 @@ class AudioPlaybackService : Service() {
     }
 
     fun pause() {
-        if (audioPlayer.isPlaying()) {
-            audioPlayer.pause()
-        }
+        queueJob?.cancel()
+        audioPlayer.pause()
     }
 
     fun resume() {
+        queueJob?.cancel()
         if (audioPlayer.isPaused()) {
             audioPlayer.unpause()
         }
     }
 
     fun stop() {
+        queueJob?.cancel()
         audioPlayer.stop()
     }
 
@@ -259,10 +373,11 @@ class AudioPlaybackService : Service() {
         val duration = intent.getLongExtra(EXTRA_DURATION, 0L)
 
         val accepted = filePath != null && audioPlayer.startIfCurrent(intent.getStringExtra(EXTRA_START_REQUEST)) {
+            queueJob?.cancel()
             play(filePath, fileName, duration)
             if (intent.hasExtra(EXTRA_POSITION)) audioPlayer.seek(intent.getLongExtra(EXTRA_POSITION, 0L))
         }
-        if (!accepted && currentFilePath == null) {
+        if (!accepted && currentFilePath == null && queueJob?.isActive != true) {
             // A rejected startForegroundService command still owes Android a promotion.
             startForegroundWithNotification()
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -271,6 +386,7 @@ class AudioPlaybackService : Service() {
     }
 
     private fun handlePlayPauseAction() {
+        if (queueJob?.isActive == true) { pause(); return }
         if (audioPlayer.isPlaying()) {
             pause()
         } else if (audioPlayer.isPaused()) {
@@ -343,6 +459,7 @@ class AudioPlaybackService : Service() {
             this,
             0,
             Intent(this, HomeActivity::class.java).apply {
+                action = if (audioPlayer.queue.value.items.isNotEmpty()) AppLaunchViewModel.SHOW_QUEUE else AppLaunchViewModel.SHOW_PLAYER
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             },
             flags
@@ -390,18 +507,40 @@ class AudioPlaybackService : Service() {
             TimeUtils.formatTimeIntervalHourMinSec2(currentPosition)
         }
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(trackName)
+        val queue = audioPlayer.queue.value
+        val queued = queue.items.isNotEmpty()
+        val title = if (queued) "${queue.counter} · $trackName" else trackName
+        mediaSession?.apply {
+            isActive = true
+            setSessionActivity(contentIntent)
+            setMetadata(MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration)
+                .apply {
+                    if (queued) {
+                        putLong(MediaMetadataCompat.METADATA_KEY_TRACK_NUMBER, queue.index + 1L)
+                        putLong(MediaMetadataCompat.METADATA_KEY_NUM_TRACKS, queue.items.size.toLong())
+                    }
+                }.build())
+        }
+        publishSessionState()
+        fun queueIntent(direction: Int, requestCode: Int) = PendingIntent.getService(this, requestCode,
+            Intent(this, AudioPlaybackService::class.java).setAction(ACTION_QUEUE_STEP).putExtra(EXTRA_DIRECTION, direction), flags)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(title)
             .setContentText(timeText)
             .setSmallIcon(R.drawable.ic_play_circle)
             .setContentIntent(contentIntent)
             .setShowWhen(false)
-            .addAction(playPauseIcon, playPauseText, playPauseIntent)
-            .addAction(R.drawable.ic_stop, getString(R.string.button_stop), stopIntent)
-            .setStyle(
-                androidx.media.app.NotificationCompat.MediaStyle()
-                    .setShowActionsInCompactView(0, 1)
-            )
+        if (queued) builder.addAction(R.drawable.ic_skip_previous, getString(R.string.btn_previous), queueIntent(-1, 2))
+        builder.addAction(playPauseIcon, playPauseText, playPauseIntent)
+        if (queued) builder.addAction(R.drawable.ic_skip_next, getString(R.string.btn_next), queueIntent(1, 3))
+        builder.addAction(R.drawable.ic_stop, getString(R.string.button_stop), stopIntent)
+        val style = androidx.media.app.NotificationCompat.MediaStyle()
+        mediaSession?.let { style.setMediaSession(it.sessionToken) }
+        style.setShowActionsInCompactView(*(if (queued) intArrayOf(0, 1, 2) else intArrayOf(0, 1)))
+        return builder.setStyle(style)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)

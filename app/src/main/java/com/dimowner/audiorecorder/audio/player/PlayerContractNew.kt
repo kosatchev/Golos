@@ -24,6 +24,8 @@ const val MAX_PLAYBACK_SPEED = 4.0f
 
 interface PlayerContractNew {
 	interface PlayerCallback {
+        /** Return true when the next queued track takes over without a terminal stop. */
+        fun onCompletePlay(): Boolean = false
 		fun onStartPlay()
 		fun onPlayProgress(mills: Long)
 		fun onPausePlay()
@@ -40,6 +42,8 @@ interface PlayerContractNew {
 		fun addPlayerCallback(callback: PlayerCallback)
 		fun removePlayerCallback(callback: PlayerCallback): Boolean
 		fun play(filePath: String)
+        /** The same audio has moved; keep its current interval, position and transport state. */
+        fun relocateSource(oldPath: String, newPath: String) {}
 		fun pause()
 		fun unpause()
 		fun seek(mills: Long)

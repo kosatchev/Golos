@@ -69,6 +69,34 @@ class LibraryTranscriptSearchTest {
         val found = source.getRecords(1, 50, SortOrder.DateDesc, RecordsFilter(), query, true).map { it.id }
         assertEquals("Global transcript search must retain an inline match: '$query' in '$text'", listOf(id), found)
     }
+    @Test fun folderQueueMustFollowTheVisibleTranscriptSearchResults() = runTest {
+        val wanted = document("привет мир", name = "Phrase match")
+        val other = document("мир привет", name = "Words in a different order")
+        val folder = "content://search-test-owned/folder"
+        for (id in listOf(wanted, other)) db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO library_entries (recordId, rootUri, folderUri, folderPath, sourcePath, documentUri, targetName, sha256, state, error, available, modified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            arrayOf<Any>(id, "content://search-test-owned/root", folder, "/Search test", "", "", "", "", "ready", "", 1, 0))
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val player = PlaybackController(mockk(relaxed = true))
+        val saved = SavedStateHandle(mapOf(
+            "records.query" to RecordsQuery(search = "привет мир", searchInTranscripts = true).toBundle(),
+            "records.searchOpen" to true, "records.transcriptScope" to true))
+        val vm = RecordsViewModel(source, prefs, player, mockk(relaxed = true), mockk(relaxed = true),
+            dispatcher, dispatcher, ApplicationProvider.getApplicationContext<Application>(), savedStateHandle = saved)
+        try {
+            vm.onStart(false)
+            runCurrent()
+            assertEquals("Visible results provide the reference order", listOf(wanted), vm.state.value.recordsMap.values.flatten().map { it.recordId })
+            vm.onAction(RecordsScreenAction.PlayFolder(folder))
+            runCurrent()
+            assertEquals("Play all must contain exactly the displayed phrase matches", listOf(wanted), player.queue.value.items.map { it.id })
+        } finally {
+            vm.viewModelScope.cancel()
+            player.release()
+            Dispatchers.resetMain()
+        }
+    }
     @Test fun ordinaryWholeWordProvidesAControl() = assertGlobalMatchesInline("Привет, мир!", "привет")
     @Test fun globalSearchFindsFragmentsInsideWords() = assertGlobalMatchesInline("банан", "ан")
     @Test fun globalSearchFoldsRussianYo() = assertGlobalMatchesInline("Ёлка", "елка")

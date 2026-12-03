@@ -145,6 +145,32 @@ class HomeMutationTest {
         assertEquals(2L, vm.state.value.recordId)
         assertEquals("test2", vm.state.value.recordName)
         assertFalse(vm.state.value.isShowLoadingProgress)
+        verify(exactly = 0) { engine.relocateSource(any(), any()) }
+    }
+
+    @Test fun renamingTheSelectedAudioKeepsItsPositionMarkersRepeatAndZoom() = runTest(dispatcher) {
+        val before = row(1)
+        val after = before.copy(name = "renamed", path = "/renamed.wav")
+        var renamed = false
+        var bounds: com.dimowner.audiorecorder.v2.audio.PlaybackInterval? = null
+        every { engine.setPlaybackInterval(any()) } answers { bounds = firstArg() }
+        every { engine.getPlaybackInterval() } answers { bounds }
+        coEvery { records.getActiveRecord() } answers { if (renamed) after else before }
+        coEvery { records.renameRecord(match { it.id == 1L }, "renamed") } answers { renamed = true; true }
+        vm.selectPlaybackRange(before.path, 1000, 4000)
+        vm.togglePlaybackRepeat()
+        vm.setPlaybackViewport(2200, 2f)
+        vm.renameRecord(1, "renamed"); runCurrent()
+        val state = vm.state.value
+        assertEquals(after.path, state.recordPath)
+        assertEquals(2200L, state.waveformState.progressMills)
+        assertEquals(2f, state.playbackZoom)
+        assertEquals(1000L, state.playbackInterval?.a)
+        assertEquals(4000L, state.playbackInterval?.b)
+        assertTrue(state.playbackInterval?.repeat == true)
+        assertEquals(state.playbackInterval, player.snapshot.value.interval)
+        verify(exactly = 1) { engine.relocateSource(before.path, after.path) }
+        verify(exactly = 0) { engine.stop() }
     }
 
     @Test fun aMissingRenameTargetDoesNotLeaveLoadingStuck() = runTest(dispatcher) {

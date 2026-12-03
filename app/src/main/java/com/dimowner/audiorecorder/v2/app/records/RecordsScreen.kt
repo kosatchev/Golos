@@ -490,6 +490,10 @@ internal fun RecordsScreen(
                                             collapsedCategories = if (category.key in collapsedCategories)
                                                 collapsedCategories - category.key else collapsedCategories + category.key
                                         },
+                                        onPlayAll = if (category.rootUri == null || folder != null) ({
+                                            onAction(RecordsScreenAction.PlayFolder(folder?.uri.orEmpty()))
+                                        }) else null,
+                                        playbackEnabled = !uiState.isRecording && uiState.selectedRecords.isEmpty(),
                                         onDelete = if (folder != null && folder.depth > 0 && !librarySnapshot.busy)
                                             ({ onDeleteFolder(folder.uri) }) else null,
                                         onRecordHere = if (folder != null && !librarySnapshot.busy)
@@ -801,11 +805,11 @@ internal fun RecordsScreen(
                         onRepeatClick = { onPlayerAction(PlaybackAction.ToggleRepeat) },
                         onPrevClick = {
                             onAction(RecordsScreenAction.PlayPreviousRecord)
-                            onPlayerAction(PlaybackAction.LoadAndPlay)
+                            if (playerState.queueCounter.isEmpty()) onPlayerAction(PlaybackAction.LoadAndPlay)
                         },
                         onNextClick = {
                             onAction(RecordsScreenAction.PlayNextRecord)
-                            onPlayerAction(PlaybackAction.LoadAndPlay)
+                            if (playerState.queueCounter.isEmpty()) onPlayerAction(PlaybackAction.LoadAndPlay)
                         },
                     )
                 }

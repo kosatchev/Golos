@@ -330,6 +330,7 @@
     <string name="operation_source_changed">Аудиото или документът му е променен. Обновете записа и опитайте отново.</string>
     <string name="operation_busy">Записът се използва. Изчакайте текущата операция да приключи.</string>
     <string name="operation_not_found">Записът вече не е наличен.</string>
+    <string name="play_folder">Пускане на всички</string>
     <string name="search_in_transcripts">В транскрипциите</string>
     <string name="start_recording_on_launch">Запис при стартиране на приложението</string>
 </resources>

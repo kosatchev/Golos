@@ -85,3 +85,4 @@ Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app i
 - Keep timed word boundaries and highlighting correct when intervals overlap.
 - Search folders, recording names and transcript words or phrases; navigate highlighted results with arrows and a counter.
 - Optionally start recording from the launcher, with the usual permission and system-audio consent. The option is off by default.
+- Play folders in the filtered and sorted order, switch tracks from notification controls and keep only the current file in the full player. Renaming preserves playback position and selection.

@@ -94,6 +94,35 @@ class ExoAudioPlayer(
 	}.build()
 
 	override fun getPlaybackInterval(): PlaybackInterval? = requestedInterval
+    override fun relocateSource(oldPath: String, newPath: String) {
+        runOnPlayerThread {
+            if (activePath != oldPath || oldPath == newPath) return@runOnPlayerThread
+            val uri = com.dimowner.audiorecorder.v2.library.LibraryPaths.resolve(appContext, newPath).toPlayableUri()
+            if (uri == null) { onError(PlayerDataSourceException()); return@runOnPlayerThread }
+            val preparing = isPreparing || playerState != PlayerState.STOPPED
+            val position = when (playerState) {
+                PlayerState.PLAYING -> maxOf(currentPositionMills(), prevPosMills)
+                PlayerState.PAUSED -> pauseTimeMills
+                PlayerState.STOPPED -> if (isPreparing) absolutePosition() else pauseTimeMills
+            }
+            val playWhenReady = exoPlayer.playWhenReady
+            requestedInterval = requestedInterval?.let { if (it.path == oldPath) it.copy(path = newPath) else it }
+            activeInterval = activeInterval?.copy(path = newPath)
+            activePath = newPath
+            activeUri = uri
+            pauseTimeMills = position
+            resetPositionInterpolation()
+            if (preparing) {
+                stopPlaybackTimeUpdate()
+                isPreparing = true
+                preparingPath = newPath
+                exoPlayer.setMediaItem(mediaItem(uri), relativePosition(position))
+                exoPlayer.playWhenReady = playWhenReady
+                exoPlayer.prepare()
+            }
+        }
+    }
+
 	override fun setPlaybackInterval(interval: PlaybackInterval?) {
 		requestedInterval = interval
 		runOnPlayerThread {
@@ -150,7 +179,13 @@ class ExoAudioPlayer(
 					if (playerState == PlayerState.PLAYING) { onStartPlay(); schedulePlaybackTimeUpdate() }
 					else onPausePlay()
 				}
-				Player.STATE_ENDED -> stop()
+				Player.STATE_ENDED -> {
+                    stopPlaybackTimeUpdate()
+                    playerState = PlayerState.STOPPED
+                    pauseTimeMills = intervalStart
+                    resetPositionInterpolation()
+                    if (!actionsListeners.reversed().any { it.onCompletePlay() }) stop()
+                }
 				else -> { /* STATE_IDLE and STATE_BUFFERING need no handling */ }
 			}
 		}

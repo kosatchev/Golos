@@ -17,6 +17,7 @@ data class PlayerUiState(
     val waveformState: WaveformState = WaveformState(),
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
     val playbackInterval: PlaybackInterval? = null,
+    val queueCounter: String = "",
 )
 
 sealed interface PlaybackAction {

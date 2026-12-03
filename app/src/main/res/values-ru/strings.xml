@@ -354,6 +354,7 @@
     <string name="operation_source_changed">Аудио или его документ изменились. Обновите запись и повторите действие.</string>
     <string name="operation_busy">Запись занята. Дождитесь завершения текущей операции.</string>
     <string name="operation_not_found">Запись больше недоступна.</string>
+    <string name="play_folder">Воспроизвести все</string>
     <string name="search_in_transcripts">В расшифровках</string>
     <string name="start_recording_on_launch">Начинать запись при запуске приложения</string>
 </resources>

@@ -130,6 +130,11 @@ fun RecorderNavigationGraph(
                 onAction = { action ->
                     when (action) {
                         is HomeScreenAction.ConsumeLaunchRecording -> launchRequests?.recordingHandled(action.requestId)
+                        HomeScreenAction.OnStartHomeScreen -> {
+                            if (launch.navigationHandled || launch.destination != Routes.RECORDS_SCREEN)
+                                homeViewModel.onAction(HomeScreenAction.EnterSinglePlayback)
+                            homeViewModel.onAction(action)
+                        }
                         else -> homeViewModel.onAction(action)
                     }
                 },

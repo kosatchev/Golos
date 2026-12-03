@@ -48,6 +48,46 @@ class ExoPlaybackIntervalTest {
     @After fun cleanup() { player.release(); shadowOf(Looper.getMainLooper()).idle() }
     private fun loaded() { shadowOf(Looper.getMainLooper()).idle(); listener.captured.onPlaybackStateChanged(Player.STATE_READY) }
 
+    private fun checkRelocation(playing: Boolean) {
+        val bounds = PlaybackInterval("before.wav", 6000, 1000, 3000, true)
+        player.setPlaybackInterval(bounds)
+        player.play("before.wav"); loaded()
+        player.seek(1750)
+        player.setPlaybackSpeed(1.5f)
+        if (!playing) player.pause()
+        clearMocks(callback, answers = false, recordedCalls = true)
+        player.relocateSource("before.wav", "after.wav"); loaded()
+        assertEquals(bounds.copy(path = "after.wav"), player.getPlaybackInterval())
+        assertEquals("after.wav", item.captured.localConfiguration!!.uri.lastPathSegment)
+        assertEquals(1000L, item.captured.clippingConfiguration.startPositionMs)
+        assertEquals(3000L, item.captured.clippingConfiguration.endPositionMs)
+        assertEquals(750L, position)
+        assertEquals(playing, ready)
+        assertEquals(1.5f, player.getPlaybackSpeed())
+        verify(exactly = 0) { callback.onStopPlay() }
+        player.setPlaybackInterval(bounds.copy(path = "after.wav", a = null, b = null, repeat = false))
+        assertEquals(1750L, position)
+        verify { exo.repeatMode = Player.REPEAT_MODE_OFF }
+    }
+
+    @Test fun renameKeepsTheAudiblePositionClippingRepeatAndSpeed() { checkRelocation(true) }
+    @Test fun renameKeepsAPausedPlayerPausedAndLetsMarkersResetAtTheNewPath() { checkRelocation(false) }
+
+    @Test fun renameDoesNotRewindTheInterpolatedPauseCursorToTheOlderRawPosition() {
+        every { exo.isPlaying } answers { ready }
+        player.setPlaybackInterval(PlaybackInterval("before.wav", 6000, 1000, 3000))
+        player.play("before.wav"); loaded()
+        position = 500
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(140))
+        player.pause()
+        val cursor = player.getPauseTime()
+        assertTrue(cursor > 1500)
+        player.relocateSource("before.wav", "after.wav"); loaded()
+        assertEquals(cursor, player.getPauseTime())
+        assertEquals(cursor - 1000, position)
+        assertFalse(ready)
+    }
+
     @Test fun seekDuringPreparationSurvivesTheReadyCallback() {
         player.play("preparing.wav")
         shadowOf(Looper.getMainLooper()).idle()

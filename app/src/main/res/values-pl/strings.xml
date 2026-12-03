@@ -380,6 +380,7 @@
     <string name="operation_source_changed">Plik audio lub jego dokument uległ zmianie. Odśwież nagranie i spróbuj ponownie.</string>
     <string name="operation_busy">Nagranie jest zajęte. Poczekaj na zakończenie bieżącej operacji.</string>
     <string name="operation_not_found">Nagranie nie jest już dostępne.</string>
+    <string name="play_folder">Odtwórz wszystko</string>
     <string name="search_in_transcripts">W transkrypcjach</string>
     <string name="start_recording_on_launch">Rozpocznij nagrywanie po otwarciu aplikacji</string>
 </resources>

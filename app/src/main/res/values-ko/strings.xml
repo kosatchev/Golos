@@ -354,6 +354,7 @@
     <string name="operation_source_changed">오디오 또는 관련 문서가 변경되었습니다. 녹음을 새로 고친 후 다시 시도하세요.</string>
     <string name="operation_busy">녹음이 사용 중입니다. 현재 작업이 끝날 때까지 기다려 주세요.</string>
     <string name="operation_not_found">녹음을 더 이상 사용할 수 없습니다.</string>
+    <string name="play_folder">모두 재생</string>
     <string name="search_in_transcripts">전사문에서</string>
     <string name="start_recording_on_launch">앱을 열 때 녹음 시작</string>
 </resources>
