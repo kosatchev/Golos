@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,7 +44,7 @@ internal fun groupedHomeMenu(items: List<DropDownMenuItem<HomeDropDownMenuItemId
     val byId = items.associateBy { it.id }
     fun children(vararg ids: HomeDropDownMenuItemId) = ids.mapNotNull { byId[it]?.let(::HomeMenuEntry) }
     return buildList {
-        for (id in listOf(HomeDropDownMenuItemId.IMPORT, HomeDropDownMenuItemId.RECOGNIZE, HomeDropDownMenuItemId.FLAG_FILE))
+        for (id in listOf(HomeDropDownMenuItemId.IMPORT, HomeDropDownMenuItemId.RECOGNIZE, HomeDropDownMenuItemId.SKIP_SILENCE, HomeDropDownMenuItemId.FLAG_FILE))
             byId[id]?.let { add(HomeMenuEntry(it)) }
         val share = children(HomeDropDownMenuItemId.SHARE, HomeDropDownMenuItemId.SHARE_FRAGMENT, HomeDropDownMenuItemId.SHARE_TEXT)
             .map { entry -> if (entry.item.id == HomeDropDownMenuItemId.SHARE)
@@ -61,7 +62,7 @@ internal fun groupedHomeMenu(items: List<DropDownMenuItem<HomeDropDownMenuItemId
 /** Adjacent panels, like 404reader: the child never covers its selected parent group. */
 @Composable
 internal fun HomeGroupedMenu(items: List<DropDownMenuItem<HomeDropDownMenuItemId>>,
-    expanded: Boolean, onDismiss: () -> Unit, onAction: (HomeDropDownMenuItemId) -> Unit) {
+    expanded: Boolean, onDismiss: () -> Unit, onAction: (HomeDropDownMenuItemId) -> Unit, skipSilence: Boolean = false) {
     val entries = remember(items) { groupedHomeMenu(items) }
     var selectedGroup by remember { mutableStateOf<HomeDropDownMenuItemId?>(null) }
     LaunchedEffect(expanded) { if (!expanded) selectedGroup = null }
@@ -120,6 +121,8 @@ internal fun HomeGroupedMenu(items: List<DropDownMenuItem<HomeDropDownMenuItemId
                                 tint = MaterialTheme.colorScheme.error)
                             else Icon(painterResource(entry.item.imageResId), null)
                         },
+                        trailingIcon = if (entry.item.id == HomeDropDownMenuItemId.SKIP_SILENCE && skipSilence)
+                            ({ Icon(Icons.Default.Check, null) }) else null,
                         onClick = {
                             if (entry.children.isNotEmpty()) selectedGroup = if (selectedGroup == entry.item.id) null else entry.item.id
                             else { onDismiss(); onAction(entry.item.id) }

@@ -365,4 +365,6 @@
     <string name="search_in_transcripts">В расшифровках</string>
     <string name="player_menu_record">Запись</string>
     <string name="share_entire_record">Вся запись</string>
+
+    <string name="player_skip_pauses">Пропускать паузы</string>
 </resources>

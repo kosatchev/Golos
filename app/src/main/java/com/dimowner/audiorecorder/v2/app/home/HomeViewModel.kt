@@ -123,7 +123,7 @@ class HomeViewModel @Inject constructor(
     // Guards the "always use Bluetooth mic" auto-enable so it runs once per availability period
     private var bluetoothAutoEnableRequested = false
 
-    private val _state = mutableStateOf(HomeScreenState())
+    private val _state = mutableStateOf(HomeScreenState(skipSilence = audioPlayer.getSkipSilenceEnabled()))
     override val state: State<HomeScreenState> = _state
 
 
@@ -397,6 +397,8 @@ class HomeViewModel @Inject constructor(
                     audioPlayer.queue.value.current?.path == player.path && !recordingOwnsUi()) {
                     updateState(resetPlayProgress = false)
                 }
+                if (firstDelivery || player.skipSilence != previous.skipSilence)
+                    _state.value = _state.value.copy(skipSilence = player.skipSilence)
                 if (firstDelivery || player.status != previous.status || player.path != previous.path) {
                     _state.value = _state.value.copy(
                         showPause = player.status == PlayerState.PLAYING,
@@ -638,6 +640,7 @@ class HomeViewModel @Inject constructor(
             } else {
                 val bluetooth = audioManagerHelper.bluetoothMicState.value
                 _state.value = HomeScreenState(
+                    skipSilence = audioPlayer.getSkipSilenceEnabled(),
                     isBluetoothMicAvailable = bluetooth.isAvailable, isBluetoothMicEnabled = bluetooth.isEnabled,
                     bluetoothDeviceName = bluetooth.deviceName, connectedBluetoothDevices = bluetooth.connectedDevices,
                     selectedBluetoothDevice = bluetooth.selectedDevice, alwaysUseBluetoothMic = prefs.alwaysUseBluetoothMic,
@@ -1230,6 +1233,7 @@ class HomeViewModel @Inject constructor(
                     moveRecordToRecycle(id)
                 }
             }
+            HomeScreenAction.ToggleSkipSilence -> audioPlayer.setSkipSilenceEnabled(!audioPlayer.getSkipSilenceEnabled())
             HomeScreenAction.ToggleFileFlag -> toggleFileFlag()
             HomeScreenAction.RestoreBrokenRecord -> restoreBrokenRecord()
             HomeScreenAction.DismissBrokenRecordDialog -> dismissBrokenRecordDialog()
@@ -1392,6 +1396,7 @@ class HomeViewModel @Inject constructor(
 
 
 data class HomeScreenState(
+    val skipSilence: Boolean = false,
     val recordId: Long = -1,
     val isBookmarked: Boolean = false,
     val renameAfterRecordingId: Long = -1,
@@ -1492,6 +1497,7 @@ sealed class HomeScreenAction {
     data class UpdateActiveRecordNameAndDescription(val newName: String, val newDescription: String, val writeToFile: Boolean, val transcribe: Boolean = false) : HomeScreenAction()
     data object OnSeekStart : HomeScreenAction()
     data object OnPlayClick : HomeScreenAction()
+    data object ToggleSkipSilence : HomeScreenAction()
     data object ToggleFileFlag : HomeScreenAction()
     data object DiscardNewRecording : HomeScreenAction()
     data class SetRenameAfterRecordingPreference(val dontAskAgain: Boolean) : HomeScreenAction()

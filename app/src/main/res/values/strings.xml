@@ -385,4 +385,6 @@
     <string name="search_in_transcripts">In transcripts</string>
     <string name="player_menu_record">Recording</string>
     <string name="share_entire_record">Entire recording</string>
+
+    <string name="player_skip_pauses">Skip pauses</string>
 </resources>
