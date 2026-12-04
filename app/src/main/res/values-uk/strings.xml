@@ -352,7 +352,11 @@
     <string name="operation_source_changed">Аудіо або пов’язаний документ змінено. Оновіть запис і спробуйте ще раз.</string>
     <string name="operation_busy">Запис зайнятий. Дочекайтеся завершення поточної операції.</string>
     <string name="operation_not_found">Запис більше недоступний.</string>
+    <string name="fragment_preparing">Підготовка виділення…</string>
+    <string name="fragment_share_failed">Не вдалося поділитися виділенням. Перевірте доступність аудіо та розшифровки з часовими мітками.</string>
     <string name="play_folder">Відтворити все</string>
     <string name="search_in_transcripts">У розшифровках</string>
+    <string name="share_fragment">Поділитися фрагментом</string>
+    <string name="share_selected_text">Поділитися вибраним текстом</string>
     <string name="start_recording_on_launch">Починати запис під час запуску застосунку</string>
 </resources>

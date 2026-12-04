@@ -25,6 +25,7 @@ import kotlinx.coroutines.channels.Channel
 /** Serial foreground export queue; the UI only submits stable IDs. */
 @AndroidEntryPoint
 class AudioExportService : Service() {
+    @Inject lateinit var fragments: com.dimowner.audiorecorder.v2.data.export.FragmentSharing
     @Inject lateinit var exporter: RecordingExporter
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val requests = Channel<Request>(Channel.UNLIMITED)
@@ -32,7 +33,7 @@ class AudioExportService : Service() {
     private var lastProgress = -1
     private var lastText = ""
     @Volatile private var cancelled = false
-    private data class Request(val ids: List<Long>, val startId: Int)
+    private data class Request(val ids: List<Long>, val startId: Int, val fragment: com.dimowner.audiorecorder.v2.data.export.FragmentShareRequest? = null)
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
@@ -40,7 +41,7 @@ class AudioExportService : Service() {
             getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
         scope.launch {
             for (request in requests) try {
-                exporter.export(request.ids, object : OnCopyListListener {
+                if (request.fragment != null) fragments.prepare(request.fragment) else exporter.export(request.ids, object : OnCopyListListener {
                     override fun isCancel() = cancelled
                     override fun onStartCopy(name: String) = update(name, 0)
                     override fun onCopyProgress(percent: Int) = update(getString(R.string.downloading, ""), percent)
@@ -62,9 +63,10 @@ class AudioExportService : Service() {
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == CANCEL) { cancelled = true; requests.close(); scope.cancel(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY }
+        val fragment = intent?.getParcelableExtra<com.dimowner.audiorecorder.v2.data.export.FragmentShareRequest>(FRAGMENT)
         val ids = intent?.getLongArrayExtra(IDS)?.toList()?.distinct().orEmpty()
-        if (ids.isEmpty()) { stopSelfResult(startId); return START_NOT_STICKY }
-        if (ExportPermissionActivity.requiresPermission(this)) {
+        if (ids.isEmpty() && fragment == null) { stopSelfResult(startId); return START_NOT_STICKY }
+        if (fragment == null && ExportPermissionActivity.requiresPermission(this)) {
             message(getString(R.string.error_permission_denied)); stopSelfResult(startId); return START_NOT_STICKY
         }
         try {
@@ -72,14 +74,15 @@ class AudioExportService : Service() {
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             else startForeground(NOTIFICATION, notification)
             pending++
-            check(requests.trySend(Request(ids, startId)).isSuccess)
+            check(requests.trySend(Request(ids, startId, fragment)).isSuccess)
         } catch (failure: Exception) {
+            fragment?.let { fragments.failed(it.token) }
             timber.log.Timber.w(failure, "Export foreground start failed")
             message(getString(R.string.library_error)); stopSelfResult(startId)
         }
         return START_NOT_STICKY
     }
-    override fun onDestroy() { cancelled = true; requests.close(); scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { if (fragments.state.value.busy) fragments.cancelPending(); cancelled = true; requests.close(); scope.cancel(); super.onDestroy() }
     override fun onTimeout(startId: Int, fgsType: Int) { cancelled = true; scope.cancel(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
     private fun message(text: String) { android.os.Handler(mainLooper).post { Toast.makeText(this, text, Toast.LENGTH_LONG).show() } }
     private fun update(text: String, progress: Int) {
@@ -98,6 +101,10 @@ class AudioExportService : Service() {
         private const val CHANNEL = "com.dimowner.audiorecorder.Download.Notification"
         private const val NOTIFICATION = 105
         internal const val IDS = "record_ids"
+        private const val FRAGMENT = "fragment_request"
+        fun requestFragment(context: Context, request: com.dimowner.audiorecorder.v2.data.export.FragmentShareRequest) {
+            ContextCompat.startForegroundService(context, Intent(context, AudioExportService::class.java).putExtra(FRAGMENT, request))
+        }
         private const val CANCEL = "cancel_export"
         fun request(context: Context, id: Long) = request(context, arrayListOf(id))
         fun request(context: Context, ids: ArrayList<Long>) {

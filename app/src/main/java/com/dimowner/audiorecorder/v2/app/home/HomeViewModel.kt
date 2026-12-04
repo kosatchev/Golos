@@ -690,6 +690,24 @@ class HomeViewModel @Inject constructor(
             durationMills
         )
 
+    @Inject lateinit var fragmentLibrary: com.dimowner.audiorecorder.v2.library.LibraryRepository
+    @Inject lateinit var fragments: com.dimowner.audiorecorder.v2.data.export.FragmentSharing
+    private fun shareSelection(textOnly: Boolean) {
+        val snapshot = _state.value
+        val bounds = snapshot.playbackInterval?.takeIf { it.hasMarkers } ?: return
+        viewModelScope.launch(mainDispatcher) {
+            try {
+                val prepared = withContext(ioDispatcher) { fragmentLibrary.prepareEditorSource(snapshot.recordId) }
+                val (record, hash) = requireNotNull(prepared)
+                require(record.path == snapshot.recordPath && record.duration == bounds.duration)
+                fragments.request(com.dimowner.audiorecorder.v2.data.export.FragmentShareRequest(
+                    com.dimowner.audiorecorder.v2.editing.AudioEditSource(record.id, hash, record.added, record.duration),
+                    bounds.start, bounds.end, textOnly = textOnly))
+            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel
+            } catch (failure: Exception) { Timber.w(failure); showInfoMessage(R.string.fragment_share_failed) }
+        }
+    }
+
     fun shareActiveRecord() {
         val id = _state.value.recordId
         viewModelScope.launch(ioDispatcher) {
@@ -1145,6 +1163,7 @@ class HomeViewModel @Inject constructor(
             }
             HomeScreenAction.OnStopHomeScreen -> onStop()
             is HomeScreenAction.ImportAudioFile -> importAudioFile(action.uri)
+            is HomeScreenAction.ShareSelection -> shareSelection(action.textOnly)
             HomeScreenAction.ShareActiveRecord -> shareActiveRecord()
             HomeScreenAction.ShowActiveRecordInfo -> showActiveRecordInfo()
             HomeScreenAction.OpenActiveRecordWithAnotherApp -> openActiveRecordWithAnotherApp()
@@ -1474,6 +1493,7 @@ sealed class HomeScreenAction {
     data object LoadActiveRecordAndPlay : HomeScreenAction()
     data object OnStopHomeScreen : HomeScreenAction()
     data class ImportAudioFile(val uri: Uri) : HomeScreenAction()
+    data class ShareSelection(val textOnly: Boolean) : HomeScreenAction()
     data object ShareActiveRecord : HomeScreenAction()
     data object ShowActiveRecordInfo : HomeScreenAction()
     data object OpenActiveRecordWithAnotherApp : HomeScreenAction()

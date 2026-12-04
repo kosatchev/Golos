@@ -392,7 +392,11 @@
     <string name="operation_source_changed">تم تغيير الصوت أو المستند المرتبط به. حدّث التسجيل وحاول مرة أخرى.</string>
     <string name="operation_busy">التسجيل مشغول. انتظر حتى تنتهي العملية الحالية.</string>
     <string name="operation_not_found">لم يعد التسجيل متاحًا.</string>
+    <string name="fragment_preparing">جارٍ تجهيز التحديد…</string>
+    <string name="fragment_share_failed">تعذرت مشاركة هذا التحديد. تحقق من توفر الصوت والنص الموقّت.</string>
     <string name="play_folder">تشغيل الكل</string>
     <string name="search_in_transcripts">في النصوص المفرغة</string>
+    <string name="share_fragment">مشاركة المقطع</string>
+    <string name="share_selected_text">مشاركة النص المحدد</string>
     <string name="start_recording_on_launch">بدء التسجيل عند فتح التطبيق</string>
 </resources>

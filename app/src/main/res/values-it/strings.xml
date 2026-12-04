@@ -370,7 +370,11 @@
     <string name="operation_source_changed">Il file audio o il relativo documento è cambiato. Aggiorna la registrazione e riprova.</string>
     <string name="operation_busy">La registrazione è occupata. Attendi il termine della procedura in corso.</string>
     <string name="operation_not_found">La registrazione non è più disponibile.</string>
+    <string name="fragment_preparing">Preparazione della selezione…</string>
+    <string name="fragment_share_failed">Impossibile condividere questa selezione. Verifica che l’audio e la trascrizione temporizzata siano disponibili.</string>
     <string name="play_folder">Riproduci tutto</string>
     <string name="search_in_transcripts">Nelle trascrizioni</string>
+    <string name="share_fragment">Condividi frammento</string>
+    <string name="share_selected_text">Condividi testo selezionato</string>
     <string name="start_recording_on_launch">Avvia la registrazione all’apertura dell’app</string>
 </resources>

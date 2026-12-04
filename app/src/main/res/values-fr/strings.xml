@@ -342,7 +342,11 @@
     <string name="operation_source_changed">Le fichier audio ou son document a changé. Actualisez cet enregistrement et réessayez.</string>
     <string name="operation_busy">Cet enregistrement est occupé. Attendez la fin de la tâche en cours.</string>
     <string name="operation_not_found">Cet enregistrement est indisponible.</string>
+    <string name="fragment_preparing">Préparation de la sélection…</string>
+    <string name="fragment_share_failed">Impossible de partager cette sélection. Vérifiez que l’audio et la transcription horodatée sont disponibles.</string>
     <string name="play_folder">Tout lire</string>
     <string name="search_in_transcripts">Dans les transcriptions</string>
+    <string name="share_fragment">Partager l’extrait</string>
+    <string name="share_selected_text">Partager le texte sélectionné</string>
     <string name="start_recording_on_launch">Démarrer l’enregistrement à l’ouverture de l’application</string>
 </resources>

@@ -272,6 +272,36 @@ class LibraryRepository @Inject constructor(
         ExportSnapshot(audio, text)
     }
 
+    /** Own the audio/document pair before background rendering; editor identity is mandatory. */
+    suspend fun prepareFragment(source: com.dimowner.audiorecorder.v2.editing.AudioEditSource,
+        directory: File, audio: Boolean, checkCancelled: () -> Unit): com.dimowner.audiorecorder.v2.data.export.FragmentSource = mutex.withLock {
+        checkCancelled()
+        if (source.recordId == recorderPrefs.recordedRecordId) throw RecordOperationRejected(RecordFailure.BUSY)
+        val record = records.getRecordById(source.recordId) ?: throw RecordOperationRejected(RecordFailure.NOT_FOUND)
+        source.checkRecord(record)
+        if (record.isMovedToRecycle) throw RecordOperationRejected(RecordFailure.NOT_FOUND)
+        val path = _snapshot.value.playbackLocation(record.path)
+        source.checkHash(storage.digest(path, checkCancelled))
+        val document = if (audio) null else transcriptFiles.readTimed(record.id)
+        val copy = if (audio) {
+            check(directory.mkdirs())
+            File(directory, "source.audio").also { file ->
+                storage.input(path).use { input -> file.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        checkCancelled(); val n = input.read(buffer)
+                        if (n < 0) break
+                        output.write(buffer, 0, n)
+                    }
+                    output.fd.sync()
+                } }
+                source.checkHash(storage.digest(file.path, checkCancelled))
+            }
+        } else null
+        source.checkHash(storage.digest(path, checkCancelled))
+        com.dimowner.audiorecorder.v2.data.export.FragmentSource(record.name, copy, document)
+    }
+
     suspend fun setRecycled(ids: List<Long>, recycled: Boolean): Int = mutex.withLock {
         val rows = records.getRecordsByIds(ids).map {
             it.copy(isMovedToRecycle = recycled, removed = if (recycled) System.currentTimeMillis() else Long.MAX_VALUE)

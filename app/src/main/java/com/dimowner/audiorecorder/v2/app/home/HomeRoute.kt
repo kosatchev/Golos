@@ -18,6 +18,7 @@ internal fun HomeRoute(showRecordsScreen: () -> Unit, showSettingsScreen: () -> 
     showAudioEditorScreen: (PlayerEditorSession) -> Unit,
     initialTranscriptInteraction: TranscriptInteractionSnapshot,
     onTranscriptState: (Long, TranscriptInteractionSnapshot) -> Unit) {
+    com.dimowner.audiorecorder.v2.data.export.FragmentShareFeedback()
     val transcripts: TranscriptionViewModel = hiltViewModel()
     val bookmarks: BookmarksViewModel = hiltViewModel()
     val library: LibraryViewModel = hiltViewModel()

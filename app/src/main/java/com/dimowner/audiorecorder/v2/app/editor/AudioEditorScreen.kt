@@ -85,6 +85,7 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     onBookmarkMove: (AudioBookmark, Long, () -> Unit) -> Unit = { _, _, finished -> finished() },
     onBookmarkAutomatic: (Set<String>) -> Unit = {}, onBookmarkConfirmAutomatic: () -> Unit = {}, onBookmarkDismissAutomatic: () -> Unit = {},
     onBookmarkRetry: () -> Unit = {},
+    onShareFragment: () -> Unit = {}, onShareText: () -> Unit = {},
     onOutput: (AudioEditOutput) -> Unit = {}) {
     val draft = state.draft
     val record = state.record
@@ -162,6 +163,16 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                         Icon(Icons.Default.MoreVert, stringResource(R.string.editor_tools))
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.share_fragment)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
+                            enabled = !busy && draft?.selection?.hasMarkers == true,
+                            onClick = { showMenu = false; onShareFragment() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.share_selected_text)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_description), null) },
+                            enabled = !busy && draft?.selection?.hasMarkers == true && bookmarkState.captions?.words?.any {
+                                wordOverlaps(it, draft.selection.start, draft.selection.end) } == true,
+                            onClick = { showMenu = false; onShareText() })
+
                         DropdownMenuItem(text = { Text(stringResource(if (recognitionStatus?.state == Transcript.DONE)
                             R.string.transcription_recognize_again else R.string.transcription_recognize)) },
                             enabled = !busy && record != null && record.duration > 0 && transcription != null && recognitionStatus?.active != true,

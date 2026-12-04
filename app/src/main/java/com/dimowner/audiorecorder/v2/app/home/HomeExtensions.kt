@@ -29,6 +29,8 @@ fun getHomeDroDownMenuItems(flagged: Boolean = false): List<DropDownMenuItem<Hom
             HomeDropDownMenuItemId.FLAG_FILE -> DropDownMenuItem(it,
                 if (flagged) R.string.file_flag_remove else R.string.file_flag_add,
                 if (flagged) R.drawable.ic_flag else R.drawable.ic_flag_outline)
+            HomeDropDownMenuItemId.SHARE_FRAGMENT -> DropDownMenuItem(it, R.string.share_fragment, R.drawable.ic_share)
+            HomeDropDownMenuItemId.SHARE_TEXT -> DropDownMenuItem(it, R.string.share_selected_text, R.drawable.ic_description)
             HomeDropDownMenuItemId.SHARE -> DropDownMenuItem(
                 id = it, textResId = R.string.share, imageResId = R.drawable.ic_share
             )

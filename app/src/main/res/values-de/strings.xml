@@ -361,7 +361,11 @@
     <string name="operation_source_changed">Die Audiodatei oder ihr Dokument wurde geändert. Aktualisiere die Aufnahme und versuche es erneut.</string>
     <string name="operation_busy">Diese Aufnahme ist beschäftigt. Warte, bis der aktuelle Vorgang beendet ist.</string>
     <string name="operation_not_found">Die Aufnahme ist nicht mehr verfügbar.</string>
+    <string name="fragment_preparing">Auswahl wird vorbereitet…</string>
+    <string name="fragment_share_failed">Die Auswahl konnte nicht geteilt werden. Prüfe, ob Audio und Transkript mit Zeitmarken verfügbar sind.</string>
     <string name="play_folder">Alle abspielen</string>
     <string name="search_in_transcripts">In Transkripten</string>
+    <string name="share_fragment">Ausschnitt teilen</string>
+    <string name="share_selected_text">Ausgewählten Text teilen</string>
     <string name="start_recording_on_launch">Aufnahme beim Öffnen der App starten</string>
 </resources>
