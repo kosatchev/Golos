@@ -28,6 +28,7 @@ import com.dimowner.audiorecorder.v2.app.adjustWaveformHeights
 import com.dimowner.audiorecorder.v2.library.LibraryPaths
 import com.dimowner.audiorecorder.v2.library.LibraryRepository
 import com.dimowner.audiorecorder.v2.library.SafStorage
+import com.dimowner.audiorecorder.v2.transcription.onTimeline
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -40,6 +41,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+data class PauseCutPlan(val before: EditorDraft, val after: EditorDraft, val cuts: List<PauseRange>) {
+    val removedMs get() = before.selection.duration - after.selection.duration
+}
 
 data class AudioEditorState(
     val record: RecordEntity? = null,
@@ -60,6 +65,9 @@ data class AudioEditorState(
     val gainClipping: Boolean? = null,
     val gainChecking: Boolean = false,
     val gainCheckFailed: Boolean = false,
+    val analyzing: Boolean = false,
+    val analysisError: String = "",
+    val pausePlan: PauseCutPlan? = null,
     val wordSelectionRevision: Int = 0,
     val exportProfile: AudioExportProfile? = null,
     val initialTranscriptInteraction: com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot = com.dimowner.audiorecorder.v2.transcription.TranscriptInteractionSnapshot(),
@@ -105,6 +113,8 @@ class AudioEditorViewModel @Inject constructor(
     private var previewJob: Job? = null
     private var previewGeneration = 0
     private var gainJob: Job? = null
+    private var analysisJob: Job? = null
+    private var analysisGeneration = 0
     private val previewCache = EditorPreviewCache(application)
     private val future = mutableListOf<EditorSnapshot>()
     private val history = mutableListOf<EditorSnapshot>()
@@ -311,7 +321,65 @@ class AudioEditorViewModel @Inject constructor(
             } catch (error: Exception) { state = state.copy(gainChecking = false, gainCheckFailed = true) }
         }
     }
-    fun closeGain() { gainJob?.cancel(); stopPreview(); state = state.copy(gainChecking = false, gainClipping = null) }
+    fun closeAnalysis() {
+        analysisGeneration++
+        analysisJob?.cancel()
+        stopPreview()
+        state = state.copy(analyzing = false, analysisError = "", pausePlan = null)
+    }
+    fun analyzePauses() {
+        val record = state.record ?: return
+        val draft = state.draft ?: return
+        val source = state.source ?: return
+        stopPreview(); gainJob?.cancel(); analysisJob?.cancel()
+        val generation = ++analysisGeneration
+        state = state.copy(analyzing = true, pausePlan = null, analysisError = "")
+        analysisJob = viewModelScope.launch {
+            try {
+                val plan = withContext(io) {
+                    val coroutine = coroutineContext
+                    val check = { coroutine.ensureActive() }
+                    val selection = draft.selection
+                    val cuts = previewCache.pauses(record.path, record.duration,
+                        draft.segments.slice(selection.start, selection.end), check).map {
+                        PauseRange(it.start + selection.start, minOf(it.end + selection.start, selection.end))
+                    }
+                    val transcript = library.readTimedTranscript(record.id)
+                    if (transcript != null && transcript.sourceHash.isNotEmpty()) require(transcript.sourceHash == source.sha256)
+                    val words = transcript?.let {
+                        com.dimowner.audiorecorder.v2.transcription.SearchableTranscript(it.text, it.words())
+                            .onTimeline(draft.segments, check).timedWords.map { word ->
+                                PauseRange(word.startMs, maxOf(word.startMs + 1, word.endMs))
+                            }
+                    }.orEmpty()
+                    val safeCuts = PauseRemoval.protect(cuts, words, check)
+                    val after = draft.cutPauses(safeCuts)
+                    PauseCutPlan(draft, after, safeCuts)
+                }
+                if (generation == analysisGeneration && state.draft == draft)
+                    state = state.copy(analyzing = false, pausePlan = plan)
+            } catch (cancelled: CancellationException) { throw cancelled
+            } catch (error: Exception) {
+                timber.log.Timber.w(error, "Pause analysis failed")
+                if (generation == analysisGeneration) state = state.copy(analyzing = false,
+                    analysisError = getApplication<Application>().getString(R.string.editor_analysis_failed))
+            } finally {
+                if (generation == analysisGeneration) state = state.copy(analyzing = false)
+            }
+        }
+    }
+    fun previewPauseCuts() {
+        val plan = state.pausePlan?.takeIf { it.before == state.draft } ?: return
+        if (state.isPlaying || state.previewPreparing) { stopPreview(); return }
+        renderPreview(plan.after, true)
+    }
+    fun applyPauseCuts() {
+        val plan = state.pausePlan?.takeIf { it.before == state.draft && it.cuts.isNotEmpty() } ?: return
+        val position = PauseRemoval.positionAfter(state.position, plan.cuts)
+        closeAnalysis(); pause(); finishSelectionGesture()
+        commitDraft(plan.after, position)
+    }
+    fun closeGain() { gainJob?.cancel(); closeAnalysis(); state = state.copy(gainChecking = false, gainClipping = null) }
     fun previewGain(db: Float) = previewLevel(LevelChange(db, smooth = false))
     fun previewLevel(change: LevelChange) {
         val draft = state.draft ?: return
@@ -551,6 +619,8 @@ class AudioEditorViewModel @Inject constructor(
     }
 
     suspend fun prepareSave() {
+        closeAnalysis()
+        analysisJob?.cancelAndJoin()
         stopPreview()
         previewJob?.cancelAndJoin()
         waveformJob?.cancelAndJoin()
@@ -610,9 +680,9 @@ class AudioEditorViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        waveformJob?.cancel(); gainJob?.cancel()
+        waveformJob?.cancel(); gainJob?.cancel(); analysisJob?.cancel()
         val pendingPreview = previewJob
         stopPreview()
-        CoroutineScope(io).launch { pendingPreview?.join(); gainJob?.join(); previewCache.clear() }
+        CoroutineScope(io).launch { pendingPreview?.join(); gainJob?.join(); analysisJob?.join(); previewCache.clear() }
     }
 }

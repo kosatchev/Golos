@@ -7,6 +7,7 @@ Dates below identify source snapshots, not publication dates.
 ## Unreleased
 
 - Skip pauses during playback with a persistent player-menu toggle.
+- Cut pauses inside the editor selection or the entire recording, with preview, word protection and undo.
 
 - Player A–B selections use the same translucent waveform fill as the editor; resetting the markers clears the fill.
 - Grouped player menu with adjacent Sharing/Recording panels and matching selection-sharing icons in the editor.

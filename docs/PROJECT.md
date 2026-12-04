@@ -48,4 +48,4 @@ HomeGroupedMenu presents the existing player action IDs and availability flags i
 
 PlaybackWaveform enables the shared TimelineWaveform selection fill whenever PlaybackInterval.hasMarkers is true. The editor and player use the same theme primary color at 16% opacity; resetting the markers removes the fill. Waveform geometry and boundary gestures use the existing shared implementation.
 
-A persistent player-menu toggle skips pauses through Media3 while retaining source positions. Empty trailing icon slots are omitted.
+A persistent player-menu toggle skips pauses through Media3 while retaining source positions. Empty trailing icon slots are omitted. Editor pause cuts analyze the selected range, protect aligned words and use the existing undoable AudioSegments plan and transcript/bookmark mappings.

@@ -73,6 +73,8 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     onLoop: () -> Unit, onAction: (AudioEditAction) -> Unit, onDismissError: () -> Unit, onSave: () -> Unit,
     onSplitPoint: () -> Long, onSplit: (Long, List<String>) -> Unit,
     onRedo: () -> Unit = {}, onDeleteSelection: (JoinTransition) -> Unit = {}, onGain: (LevelChange) -> Unit = {},
+    onAnalyzePauses: () -> Unit = {}, onPreviewPauseCuts: () -> Unit = {},
+    onApplyPauseCuts: () -> Unit = {}, onCloseAnalysis: () -> Unit = {},
     onCheckGain: (LevelChange) -> Unit = {}, onPreviewGain: (LevelChange) -> Unit = {}, onCloseGain: () -> Unit = {},
     onTrim: (CutTransitions) -> Unit = {}, onPreviewTrim: (CutTransitions) -> Unit = {},
     onPreviewDelete: (JoinTransition) -> Unit = {}, onTap: (Long, Boolean) -> Unit = { _, _ -> },
@@ -114,6 +116,7 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     var timeTarget by rememberSaveable { mutableIntStateOf(0) }
     var cutDialog by rememberSaveable { mutableIntStateOf(0) }
     var showGain by rememberSaveable { mutableStateOf(false) }
+    var showPauseCuts by rememberSaveable { mutableStateOf(false) }
     var showRename by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var splitPosition by rememberSaveable { mutableLongStateOf(-1L) }
@@ -188,6 +191,10 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                         DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks_title)) }, enabled = !busy,
                             leadingIcon = { Icon(painterResource(R.drawable.ic_bookmark_list), null) },
                             onClick = { showMenu = false; onPause(); bookmarkUi.listOpen = true })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.editor_cut_pauses)) },
+                            enabled = !busy && draft != null,
+                            leadingIcon = { Icon(Icons.Default.ContentCut, null) },
+                            onClick = { showMenu = false; onStopPreview(); showPauseCuts = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.player_reset_ab)) },
                             enabled = !busy && draft?.selection?.hasMarkers == true,
                             leadingIcon = { Icon(painterResource(R.drawable.ic_reset_ab), null) },
@@ -262,6 +269,9 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
             splitPosition = -1
             onSplit(at, names)
         })
+    if (showPauseCuts) PauseCutDialog(state, onAnalyzePauses, onPreviewPauseCuts,
+        onDismiss = { onCloseAnalysis(); showPauseCuts = false },
+        onApply = { onApplyPauseCuts(); showPauseCuts = false })
     if (showGain) GainDialog(state, onCheckGain, onPreviewGain,
         onDismiss = { onCloseGain(); showGain = false },
         onApply = { onCloseGain(); onGain(it); showGain = false })
