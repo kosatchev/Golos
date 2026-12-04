@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 
 /** Streaming PCM operations: memory use is independent of the recording length. */
 object PcmEdits {
-    data class Result(val audio: EditedAudio, val clippedSamples: Long, val amplitudes: IntArray)
+    data class Result(val audio: EditedAudio, val clippedSamples: Long, val amplitudes: IntArray, val peakAbsolute: Double = 0.0)
 
     fun pcm16(source: File, target: File, info: WaveInfo, check: () -> Unit): File {
         val format = ByteBuffer.wrap(info.format).order(ByteOrder.LITTLE_ENDIAN)
@@ -63,6 +63,7 @@ object PcmEdits {
         val dataBytes = segments.sumOf { (last(it) - first(it)) * info.frameBytes }
         require(dataBytes > 0)
         var clipped = 0L
+        var peakAbsolute = 0.0
         val totalFrames = dataBytes / info.frameBytes
         val peaks = IntArray((totalFrames * 100 / info.rate).coerceIn(1, 262144).toInt())
         var sampleIndex = 0L
@@ -99,6 +100,7 @@ object PcmEdits {
                             repeat(info.channels) {
                                 var value = 0.0
                                 for (index in voices.indices) value += buffers[index].short * levels[index]
+                                peakAbsolute = maxOf(peakAbsolute, abs(value))
                                 val sample = value.roundToInt()
                                 if (sample < -32768 || sample > 32767) clipped++
                                 val limited = sample.coerceIn(-32768, 32767)
@@ -114,6 +116,6 @@ object PcmEdits {
             output?.fd?.sync()
         } finally { output?.close() }
         return Result(EditedAudio(target ?: source, (dataBytes / info.frameBytes * 1000 / info.rate).coerceAtLeast(1),
-            info.rate, info.channels, info.rate * info.channels * 16), clipped, IntArray(peaks.size) { kotlin.math.sqrt(peaks[it].toDouble()).toInt() })
+            info.rate, info.channels, info.rate * info.channels * 16), clipped, IntArray(peaks.size) { kotlin.math.sqrt(peaks[it].toDouble()).toInt() }, peakAbsolute)
     }
 }

@@ -368,6 +368,7 @@
 
     <string name="player_skip_pauses">Пропускать паузы</string>
     <string name="editor_cut_pauses">Вырезать паузы</string>
+    <string name="editor_auto_gain">Авто</string>
     <string name="editor_scope_selection">В выделении</string>
     <string name="editor_scope_all">Во всей записи</string>
     <string name="editor_pause_help">Тихие паузы от 1 секунды сократятся до 0,25 секунды. Слова расшифровки с временными метками защищены. Изменение можно отменить; сохранение обновит аудио, временные метки расшифровки и закладки.</string>

@@ -67,6 +67,8 @@ data class AudioEditorState(
     val gainCheckFailed: Boolean = false,
     val analyzing: Boolean = false,
     val analysisError: String = "",
+    val autoGainDb: Float = 0f,
+    val autoGainRevision: Int = 0,
     val pausePlan: PauseCutPlan? = null,
     val wordSelectionRevision: Int = 0,
     val exportProfile: AudioExportProfile? = null,
@@ -326,6 +328,32 @@ class AudioEditorViewModel @Inject constructor(
         analysisJob?.cancel()
         stopPreview()
         state = state.copy(analyzing = false, analysisError = "", pausePlan = null)
+    }
+    fun autoGain() {
+        val record = state.record ?: return
+        val draft = state.draft ?: return
+        stopPreview(); gainJob?.cancel(); analysisJob?.cancel()
+        val generation = ++analysisGeneration
+        state = state.copy(analyzing = true, gainChecking = false, analysisError = "")
+        analysisJob = viewModelScope.launch {
+            try {
+                val peak = withContext(io) {
+                    val coroutine = coroutineContext
+                    previewCache.peak(record.path, record.duration,
+                        draft.segments.slice(draft.selection.start, draft.selection.end)) { coroutine.ensureActive() }
+                }
+                if (generation != analysisGeneration || state.draft != draft) return@launch
+                val db = if (peak > 0) (20 * kotlin.math.log10(32767 * Math.pow(10.0, -1.0 / 20) / peak)) else 0.0
+                state = state.copy(analyzing = false, autoGainDb = db.toFloat().coerceIn(-24f, 24f),
+                    autoGainRevision = state.autoGainRevision + 1)
+            } catch (cancelled: CancellationException) { throw cancelled
+            } catch (error: Exception) {
+                if (generation == analysisGeneration) state = state.copy(analyzing = false,
+                    analysisError = getApplication<Application>().getString(R.string.editor_analysis_failed))
+            } finally {
+                if (generation == analysisGeneration) state = state.copy(analyzing = false)
+            }
+        }
     }
     fun analyzePauses() {
         val record = state.record ?: return

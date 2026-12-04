@@ -43,6 +43,9 @@ internal class EditorPreviewCache(private val context: Context) {
     suspend fun clipping(path: String, duration: Long, segments: List<AudioSegment>, check: () -> Unit): Boolean = mutex.withLock {
         PcmEdits.render(prepare(path, duration, check), null, segments, check).clippedSamples > 0
     }
+    suspend fun peak(path: String, duration: Long, segments: List<AudioSegment>, check: () -> Unit): Double = mutex.withLock {
+        PcmEdits.render(prepare(path, duration, check), null, segments, check).peakAbsolute
+    }
     suspend fun pauses(path: String, duration: Long, segments: List<AudioSegment>, check: () -> Unit): List<PauseRange> = mutex.withLock {
         val source = prepare(path, duration, check)
         val target = File(directory, "pause-analysis.wav")

@@ -37,4 +37,10 @@ class PauseRemovalTest {
         val file = wave(4000) { _, _ -> 0 }
         assertThrows(InterruptedException::class.java) { PauseRemoval.detect(file) { throw InterruptedException() } }
     }
+    @Test fun peakAnalysisSeesUnclampedValuesSoAutoCanRemoveExistingClipping() {
+        val file = wave(10) { _, _ -> 20000 }
+        val result = PcmEdits.render(file, null, listOf(AudioSegment(0, 10, 6.0206f))) {}
+        assertEquals(40000.0, result.peakAbsolute, .1)
+        assertEquals(10L, result.clippedSamples)
+    }
 }

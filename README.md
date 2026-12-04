@@ -26,7 +26,7 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 - Record audio and browse a folder-based recording library.
 - Play recordings with a waveform, playback controls and a shaded A–B selection matching the editor.
 - Trim and split recordings, preview edits, and import audio.
-- Skip pauses during playback. Cut pauses within the editor selection or the whole recording, with preview and undo.
+- Skip pauses during playback. Cut pauses within the editor selection or the whole recording, with preview and undo. Calculate automatic gain in the Level dialog.
 - Transcribe recordings on the device with GigaAM or Parakeet.
 - Read timed transcripts, search text and follow playback.
 - Search library folders and recordings with the toggle beside sorting; recognition settings remain available.

@@ -388,6 +388,7 @@
 
     <string name="player_skip_pauses">Skip pauses</string>
     <string name="editor_cut_pauses">Cut pauses</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_scope_selection">In the selection</string>
     <string name="editor_scope_all">In the entire recording</string>
     <string name="editor_pause_help">Shorten quiet pauses of at least 1 second to 0.25 seconds. Timed transcript words are protected. Changes can be undone; save to write the audio and update transcript timestamps and bookmarks.</string>
