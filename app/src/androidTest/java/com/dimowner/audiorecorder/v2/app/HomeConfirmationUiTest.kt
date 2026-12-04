@@ -33,6 +33,8 @@ class HomeConfirmationUiTest {
     }
     private fun open(menuText: Int) {
         compose.onNodeWithContentDescription(text(R.string.golos_dropdown_menu)).performClick()
+        if (menuText in listOf(R.string.rename, R.string.save_as, R.string.delete, R.string.file_flag_add, R.string.file_flag_remove))
+            compose.onNodeWithText(text(R.string.player_menu_record)).performScrollTo().performClick()
         compose.onNodeWithText(text(menuText)).performScrollTo().performClick()
     }
     private fun importedSelection() { compose.runOnIdle { visible.value = fixture(8).copy(isShowImportProgress = false) } }

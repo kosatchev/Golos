@@ -85,7 +85,7 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     onBookmarkMove: (AudioBookmark, Long, () -> Unit) -> Unit = { _, _, finished -> finished() },
     onBookmarkAutomatic: (Set<String>) -> Unit = {}, onBookmarkConfirmAutomatic: () -> Unit = {}, onBookmarkDismissAutomatic: () -> Unit = {},
     onBookmarkRetry: () -> Unit = {},
-    onShareFragment: () -> Unit = {}, onShareText: () -> Unit = {},
+    onShareFragment: () -> Unit = {}, onShareText: () -> Unit = {}, onSettings: () -> Unit = {},
     onOutput: (AudioEditOutput) -> Unit = {}) {
     val draft = state.draft
     val record = state.record
@@ -196,6 +196,10 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                             enabled = !busy,
                             leadingIcon = { Icon(Icons.Default.Restore, null) },
                             onClick = { showMenu = false; onAction(AudioEditAction.RESTORE); showSave = true })
+                        HorizontalDivider()
+                        DropdownMenuItem(text = { Text(stringResource(R.string.settings)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_settings), null) },
+                            onClick = { showMenu = false; onStopPreview(); onSettings() })
                     }
                 }
             })

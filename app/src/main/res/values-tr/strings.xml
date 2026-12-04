@@ -357,7 +357,9 @@
     <string name="fragment_preparing">Seçim hazırlanıyor…</string>
     <string name="fragment_share_failed">Bu seçim paylaşılamadı. Sesin ve zaman damgalı dökümün kullanılabilir olduğunu kontrol edin.</string>
     <string name="play_folder">Tümünü oynat</string>
+    <string name="player_menu_record">Kayıt</string>
     <string name="search_in_transcripts">Dökümlerde</string>
+    <string name="share_entire_record">Kaydın tamamı</string>
     <string name="share_fragment">Bölümü paylaş</string>
     <string name="share_selected_text">Seçili metni paylaş</string>
     <string name="start_recording_on_launch">Uygulama açıldığında kaydı başlat</string>

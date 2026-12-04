@@ -17,7 +17,8 @@ import com.dimowner.audiorecorder.v2.transcription.AudioBookmark
     val waveform = remember(state.waveformState.waveformData) { CachedWaveform(state.waveformState.waveformData) }
     val segments = remember(duration) { listOf(AudioSegment(0, duration)) }
     TimelineWaveform(TimelineWaveformState(duration, duration, state.waveformState.progressMills,
-        state.playbackZoom, state.playbackInterval?.a, state.playbackInterval?.b, waveform, segments, bookmarks = bookmarks, recordKey = state.recordPath),
+        state.playbackZoom, state.playbackInterval?.a, state.playbackInterval?.b, waveform, segments,
+        shadeSelection = state.playbackInterval?.hasMarkers == true, bookmarks = bookmarks, recordKey = state.recordPath),
         true, height, onSeek = { onAction(HomeScreenAction.OnSeekProgress(it)) },
         onStart = { onAction(HomeScreenAction.SetPlaybackMarker(it, true)) },
         onEnd = { onAction(HomeScreenAction.SetPlaybackMarker(it, false)) },

@@ -371,7 +371,9 @@
     <string name="fragment_preparing">S’està preparant la selecció…</string>
     <string name="fragment_share_failed">No s’ha pogut compartir la selecció. Comproveu que l’àudio i la transcripció temporitzada estiguin disponibles.</string>
     <string name="play_folder">Reprodueix-ho tot</string>
+    <string name="player_menu_record">Enregistrament</string>
     <string name="search_in_transcripts">A les transcripcions</string>
+    <string name="share_entire_record">Enregistrament complet</string>
     <string name="share_fragment">Comparteix el fragment</string>
     <string name="share_selected_text">Comparteix el text seleccionat</string>
     <string name="start_recording_on_launch">Comença a gravar en obrir l’aplicació</string>

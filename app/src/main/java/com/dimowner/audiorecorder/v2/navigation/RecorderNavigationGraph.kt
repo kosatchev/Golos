@@ -155,6 +155,7 @@ fun RecorderNavigationGraph(
             navArgument("recordId") { type = NavType.LongType; defaultValue = -1L },
         )) { entry ->
             screens.Editor(
+                onSettings = { navController.navigateFrom(entry, Routes.SETTINGS_SCREEN) },
                 initialSession = com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.fromBundle(
                     entry.savedStateHandle.get<android.os.Bundle>(com.dimowner.audiorecorder.v2.app.editor.PlayerEditorSession.KEY)),
                 onBack = { position ->

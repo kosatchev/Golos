@@ -11,6 +11,7 @@ Dates below identify source snapshots, not publication dates.
 - Optionally start recording from the launcher, with the usual permission and system-audio consent. The option is off by default.
 - Play folders in the filtered and sorted order, switch tracks from notification controls and keep only the current file in the full player. Renaming preserves playback position and selection.
 - Share selected audio as M4A/AAC or its timed transcript text from the player and editor.
+- Use matching menus, shaded A–B selections and adjacent submenus. Open the library and editor from the bottom bar, and Settings from either screen menu.
 
 ## 3.0.0-rc.1 — 2026-12-01
 

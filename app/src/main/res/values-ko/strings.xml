@@ -357,7 +357,9 @@
     <string name="fragment_preparing">선택 영역 준비 중…</string>
     <string name="fragment_share_failed">선택 영역을 공유할 수 없습니다. 오디오와 시간 정보가 있는 전사문을 사용할 수 있는지 확인하세요.</string>
     <string name="play_folder">모두 재생</string>
+    <string name="player_menu_record">녹음</string>
     <string name="search_in_transcripts">전사문에서</string>
+    <string name="share_entire_record">전체 녹음</string>
     <string name="share_fragment">선택 구간 공유</string>
     <string name="share_selected_text">선택한 텍스트 공유</string>
     <string name="start_recording_on_launch">앱을 열 때 녹음 시작</string>

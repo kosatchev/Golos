@@ -353,6 +353,7 @@ internal fun HomeScreen(
             onEditAudioClick = { editAudio() },
             onHomeMenuItemClick = {
                 when (it) {
+                    HomeDropDownMenuItemId.SETTINGS -> showSettingsScreen()
                     HomeDropDownMenuItemId.IMPORT -> launcher.launch("audio/*")
                     HomeDropDownMenuItemId.RECOGNIZE -> {
                         onAction(HomeScreenAction.OnPauseClick)
@@ -401,9 +402,10 @@ internal fun HomeScreen(
                 bookmarkState.captions?.words?.any { wordOverlaps(it, bounds.start, bounds.end) } == true } == true && !uiState.isRecording(),
             canResetAB = uiState.playbackInterval?.hasMarkers == true,
             canEditAudio = uiState.recordId >= 0 && !uiState.isShowLoadingProgress && !uiState.isSavingRecording && !uiState.isShowRecordProcessing && uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
-            hasRecord = uiState.isShowWaveform && uiState.recordPath.isNotEmpty(),
-            showEditAudioButton = !uiState.isRecording(),
-            showMenuButton = !uiState.isRecording()
+            hasRecord = uiState.isShowWaveform && uiState.recordPath.isNotEmpty() && !uiState.isRecording() &&
+                uiState.bottomBarState != BottomBarState.FINALIZING,
+            showEditAudioButton = false,
+            showMenuButton = true
         )
     }
     val statusPanels: @Composable () -> Unit = {
@@ -526,7 +528,10 @@ internal fun HomeScreen(
     }
     val bottomBar: @Composable () -> Unit = {
         BottomBar(
-            onSettingsClick = { showSettingsScreen() },
+            onEditAudioClick = { editAudio() },
+            canEditAudio = uiState.recordId >= 0 && uiState.bottomBarState == BottomBarState.READY_TO_START_RECORDING &&
+                !uiState.isShowLoadingProgress && !uiState.isSavingRecording && !uiState.isShowRecordProcessing &&
+                uiState.recordPath.isNotEmpty() && uiState.waveformState.durationMills > 0,
             onRecordsListClick = {
                 onTranscriptState(uiState.recordId, transcriptInteraction.snapshot())
                 showRecordsScreen()

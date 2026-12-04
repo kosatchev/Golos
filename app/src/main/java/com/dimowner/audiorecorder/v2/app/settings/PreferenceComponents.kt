@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,6 +27,8 @@ import com.dimowner.audiorecorder.v2.app.components.DISABLED_ALPHA
 
 data class PreferenceOption<T>(val value: T, val label: String, val description: String? = null)
 
+internal enum class PreferenceDestination { PAGE, EXTERNAL }
+
 @Composable internal fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleSmall,
@@ -38,7 +41,8 @@ data class PreferenceOption<T>(val value: T, val label: String, val description:
 
 @Composable internal fun PreferenceRow(title: String, modifier: Modifier = Modifier, value: String? = null, @DrawableRes icon: Int? = null,
     enabled: Boolean = true, onClick: (() -> Unit)? = null,
-    onInfo: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
+    onInfo: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
+    destination: PreferenceDestination? = null) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).alpha(if (enabled) 1f else DISABLED_ALPHA)
         .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
         .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
@@ -51,7 +55,9 @@ data class PreferenceOption<T>(val value: T, val label: String, val description:
         if (onInfo != null) IconButton(onClick = onInfo, enabled = enabled) {
             Icon(Icons.Default.Info, stringResource(R.string.info), Modifier.size(20.dp))
         }
-        if (trailing != null) trailing() else if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+        if (trailing != null) trailing() else if (onClick != null && destination != null) Icon(
+            if (destination == PreferenceDestination.EXTERNAL) Icons.AutoMirrored.Filled.OpenInNew
+            else Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
             Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

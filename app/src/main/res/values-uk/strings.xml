@@ -355,7 +355,9 @@
     <string name="fragment_preparing">Підготовка виділення…</string>
     <string name="fragment_share_failed">Не вдалося поділитися виділенням. Перевірте доступність аудіо та розшифровки з часовими мітками.</string>
     <string name="play_folder">Відтворити все</string>
+    <string name="player_menu_record">Запис</string>
     <string name="search_in_transcripts">У розшифровках</string>
+    <string name="share_entire_record">Увесь запис</string>
     <string name="share_fragment">Поділитися фрагментом</string>
     <string name="share_selected_text">Поділитися вибраним текстом</string>
     <string name="start_recording_on_launch">Починати запис під час запуску застосунку</string>

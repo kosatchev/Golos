@@ -91,7 +91,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dimowner.audiorecorder.R
-import com.dimowner.audiorecorder.v2.app.RecordsDropDownMenu
 import com.dimowner.audiorecorder.v2.app.components.onDebounceClick
 import com.dimowner.audiorecorder.v2.data.model.PlaybackSpeed
 import com.dimowner.audiorecorder.v2.data.model.formatValue
@@ -161,11 +160,11 @@ fun TopAppBar(
         }
         Text(
             modifier = Modifier.align(Alignment.Center).padding(
-                start = if (showEditAudioButton) 64.dp else 8.dp,
-                end = if (showMenuButton) 64.dp + (if (canResetAB) 48.dp else 0.dp) +
+                start = if (showEditAudioButton) 64.dp else 16.dp,
+                end = if (showMenuButton) 64.dp + (if (hasRecord && canResetAB) 48.dp else 0.dp) +
                     (if (hasRecord && onBookmarksClick != null) 48.dp else 0.dp) +
                     (if (hasRecord && onAddBookmarkClick != null) 48.dp else 0.dp) else 8.dp).fillMaxWidth(),
-            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis,
             text = stringResource(id = R.string.app_name),
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 24.sp,
@@ -179,7 +178,7 @@ fun TopAppBar(
 
         if (showMenuButton) {
             Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-                if (canResetAB) {
+                if (hasRecord && canResetAB) {
                     IconButton(onClick = { onHomeMenuItemClick(HomeDropDownMenuItemId.RESET_AB) }) {
                         Icon(painterResource(R.drawable.ic_reset_ab), stringResource(R.string.player_reset_ab),
                             modifier = Modifier.size(24.dp))
@@ -194,9 +193,9 @@ fun TopAppBar(
                 Box(
                     modifier = Modifier
                 ) {
-                    RecordsDropDownMenu(
+                    HomeGroupedMenu(
                         items = remember(canSaveAs, hasRecord, fileFlagged, canRecognize, recognitionStatus?.state, canShareFragment, canShareText) { getHomeDroDownMenuItems(fileFlagged).filter {
-                            it.id == HomeDropDownMenuItemId.IMPORT || hasRecord &&
+                            it.id in listOf(HomeDropDownMenuItemId.IMPORT, HomeDropDownMenuItemId.SETTINGS) || hasRecord &&
                                 (it.id != HomeDropDownMenuItemId.SAVE_AS || canSaveAs)
                         }.map { item -> if (item.id == HomeDropDownMenuItemId.SHARE_FRAGMENT) item.copy(enabled = canShareFragment)
                             else if (item.id == HomeDropDownMenuItemId.SHARE_TEXT) item.copy(enabled = canShareText)
@@ -204,10 +203,11 @@ fun TopAppBar(
                             enabled = canRecognize && recognitionStatus?.active != true,
                             textResId = if (recognitionStatus?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE)
                                 R.string.transcription_recognize_again else R.string.transcription_recognize) else item } },
-                        onItemClick = { itemId ->
+                        onAction = { itemId ->
                             onHomeMenuItemClick(itemId)
                         },
-                        expanded = expanded
+                        expanded = expanded.value,
+                        onDismiss = { expanded.value = false }
                     )
                     IconButton(
                         onClick = { expanded.value = true },
@@ -495,14 +495,15 @@ fun PlaybackSliderPreview() {
 
 @Composable
 fun BottomBar(
-    onSettingsClick: () -> Unit,
+    onEditAudioClick: () -> Unit,
     onRecordsListClick: () -> Unit,
     onStartRecordingClick: () -> Unit,
     onPauseRecordingClick: () -> Unit,
     onResumeRecordingClick: () -> Unit,
     onStopRecordingClick: () -> Unit,
     onDeleteRecordingClick: () -> Unit,
-    bottomBarState: BottomBarState
+    bottomBarState: BottomBarState,
+    canEditAudio: Boolean = true,
 ) {
     val processingLabel = stringResource(R.string.record_processing)
     Row(
@@ -514,14 +515,14 @@ fun BottomBar(
         horizontalArrangement = Arrangement.Start
     ) {
         IconButton(
-            onClick = onDebounceClick(onSettingsClick),
+            onClick = onDebounceClick(onRecordsListClick),
             modifier = Modifier
                 .size(42.dp)
                 .align(Alignment.CenterVertically),
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_settings),
-                contentDescription = stringResource(id = R.string.settings),
+                painter = painterResource(id = R.drawable.ic_list),
+                contentDescription = stringResource(id = R.string.records),
             )
         }
         Spacer(modifier = Modifier.weight(1f))
@@ -556,14 +557,15 @@ fun BottomBar(
         }
         Spacer(modifier = Modifier.weight(1f))
         IconButton(
-            onClick = onDebounceClick(onRecordsListClick),
+            onClick = onDebounceClick(onEditAudioClick),
+            enabled = canEditAudio,
             modifier = Modifier
                 .size(42.dp)
                 .align(Alignment.CenterVertically),
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_list),
-                contentDescription = stringResource(id = R.string.records),
+                painter = painterResource(id = R.drawable.ic_pencil),
+                contentDescription = stringResource(id = R.string.edit_title),
             )
         }
     }

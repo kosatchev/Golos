@@ -21,7 +21,8 @@ import com.dimowner.audiorecorder.v2.editing.AudioEditViewModel
 private val frameAlignedFormats = setOf("m4a", "mp4", "3gp", "3gpp", "aac", "amr", "awb")
 
 @Composable
-internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession? = null) {
+internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession? = null,
+    onSettings: () -> Unit) {
     com.dimowner.audiorecorder.v2.data.export.FragmentShareFeedback()
     val vm: AudioEditorViewModel = hiltViewModel()
     remember(vm, initialSession) { vm.seedSession(initialSession); true }
@@ -68,7 +69,7 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
     AudioEditorScreen(state = vm.state, busy = editState.busy || vm.state.isRenaming, hasOriginal = hasOriginal,
         onBack = { onBack(vm.state.draft?.segments?.sourcePosition(vm.state.position) ?: vm.state.position) }, onSeek = vm::seek, onStart = vm::setStart, onEnd = vm::setEnd,
         onViewport = vm::viewport, onPreview = vm::preview, onStop = vm::stop,
-        onShareFragment = { vm.shareSelection(false) }, onShareText = { vm.shareSelection(true) },
+        onShareFragment = { vm.shareSelection(false) }, onShareText = { vm.shareSelection(true) }, onSettings = onSettings,
         onRename = { if (!editState.busy) vm.rename(it) }, onUndo = vm::undo,
         onRedo = vm::redo, onDeleteSelection = vm::applyDelete, onGain = vm::applyLevel,
         onTrim = vm::applyTrim, onPreviewTrim = vm::previewTrim, onPreviewDelete = vm::previewDelete, onTap = vm::tapBoundary,

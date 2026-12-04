@@ -31,7 +31,8 @@ open class RecorderScreens {
         RecordsRoute(onPopBackStack, showRecordInfoScreen, showDeletedRecordsScreen, showLostRecordsScreen,
             vm.state.value, event, vm::onAction, playerState, onPlayerAction, showAudioEditorScreen)
     }
-    @Composable open fun Editor(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession?) {
-        AudioEditorRoute(onBack, onSaved, initialSession)
+    @Composable open fun Editor(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession?,
+        onSettings: () -> Unit) {
+        AudioEditorRoute(onBack, onSaved, initialSession, onSettings)
     }
 }

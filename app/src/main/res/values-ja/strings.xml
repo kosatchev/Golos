@@ -356,7 +356,9 @@
     <string name="fragment_preparing">選択範囲を準備しています…</string>
     <string name="fragment_share_failed">選択範囲を共有できませんでした。音声と時刻付きの文字起こしが利用可能か確認してください。</string>
     <string name="play_folder">すべて再生</string>
+    <string name="player_menu_record">録音</string>
     <string name="search_in_transcripts">文字起こし内</string>
+    <string name="share_entire_record">録音全体</string>
     <string name="share_fragment">選択した音声を共有</string>
     <string name="share_selected_text">選択したテキストを共有</string>
     <string name="start_recording_on_launch">アプリ起動時に録音を開始</string>

@@ -374,7 +374,9 @@
     <string name="fragment_preparing">A preparar a seleção…</string>
     <string name="fragment_share_failed">Não foi possível partilhar esta seleção. Verifique se o áudio e a transcrição com marcas temporais estão disponíveis.</string>
     <string name="play_folder">Reproduzir tudo</string>
+    <string name="player_menu_record">Gravação</string>
     <string name="search_in_transcripts">Nas transcrições</string>
+    <string name="share_entire_record">Gravação completa</string>
     <string name="share_fragment">Partilhar excerto</string>
     <string name="share_selected_text">Partilhar texto selecionado</string>
     <string name="start_recording_on_launch">Iniciar a gravação ao abrir a aplicação</string>

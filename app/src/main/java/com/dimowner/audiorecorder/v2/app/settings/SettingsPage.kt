@@ -94,7 +94,8 @@ import com.dimowner.audiorecorder.v2.data.model.AudioSource
                         R.drawable.ic_lightbulb_on, { onAction(SettingsScreenAction.SetKeepScreenOn(it)) })
                 }
                 if (!initialSetup) SettingsSection(stringResource(R.string.settings_maintenance)) {
-                    PreferenceRow(stringResource(R.string.trash), icon = R.drawable.ic_delete, onClick = onTrash)
+                    PreferenceRow(stringResource(R.string.trash), icon = R.drawable.ic_delete, onClick = onTrash,
+                        destination = PreferenceDestination.PAGE)
                     PreferenceRow(stringResource(R.string.rate_app), icon = R.drawable.ic_thumbs, onClick = { rateApp(context) })
                     PreferenceRow(stringResource(R.string.request), icon = R.drawable.ic_chat_bubble,
                         onClick = { requestFeature(context) { message = it } })

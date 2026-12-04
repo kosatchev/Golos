@@ -68,7 +68,8 @@ class RecorderNavigationTest {
                 Button(onClick = { onPopBackStack(); onPopBackStack() }) { Text("back twice") }
             }
         }
-        @Composable override fun Editor(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession?) {
+        @Composable override fun Editor(onBack: (Long) -> Unit, onSaved: () -> Unit, initialSession: PlayerEditorSession?,
+            onSettings: () -> Unit) {
             SideEffect { received = initialSession }
             var draft by rememberSaveable { mutableStateOf("unchanged draft") }
             Column {
