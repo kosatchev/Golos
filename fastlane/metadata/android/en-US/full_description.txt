@@ -1,0 +1,23 @@
+Golos records, edits and transcribes audio on your Android device. Organize recordings in folders, listen with a waveform and work with text synchronized to the audio.
+
+<b>Recording and library</b>
+• Record in M4A/AAC, WAV or 3GP depending on the audio source, with sample rate, bitrate and channel settings where supported.
+• Record and play in the background. Capture system audio with Android consent when the playback app allows it.
+• Import audio, organize folders, add bookmarks and manage multiple recordings.
+• Search folders, recording names and descriptions. Play a folder in the current filtered and sorted order, with a queue counter in the mini-player.
+
+<b>Offline transcription</b>
+• Transcribe on the device with GigaAM for Russian or multilingual Parakeet. Each APK bundles one model; choose the model when installing.
+• Follow synchronized text during playback and search words or phrases across the library, with highlighted matches, navigation arrows and a counter.
+• Recognize a selected fragment again in the editor while keeping the surrounding transcript and source audio. A ready transcript with word timestamps is required.
+
+<b>Playback, editing and sharing</b>
+• Use waveform playback, speed controls and A–B selection.
+• Trim, split and cut audio, adjust the level, preview edits and undo them. Auto in the Level dialog calculates constant gain for the selected range.
+• Skip pauses while listening without changing the recording. In the editor, cut pauses in the selection or the whole recording; timed words are protected and saving updates transcript times and bookmarks.
+• Share recordings and transcripts, or share selected audio as M4A/AAC and its corresponding text from the player or editor.
+• Choose a light or dark theme.
+
+Android 8.0 or later is required. Recognition works offline; model speed, memory use and accuracy depend on the device, selected model and audio. Pause detection can be affected by noise or quiet speech. Both model APKs install the same application and replace each other; there is no in-app model switch.
+
+Golos is a fork of Audio Recorder by Dmytro Ponomarenko. The application is licensed under Apache-2.0; third-party components and models retain their own licenses and attribution.

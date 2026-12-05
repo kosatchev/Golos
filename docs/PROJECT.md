@@ -21,7 +21,10 @@ Golos **3.0.0** uses Room schema **10**. The library search index was introduced
 | `third_party/` | Pinned third-party sources and attribution |
 | `licenses/` | Versioned license inventory and retained notices |
 | `docs/releases/` | Bilingual version notes |
+| `fastlane/metadata/android/` | Store titles and descriptions in English and Russian |
 | `.github/workflows/` | GitHub Actions |
+
+The public [roadmap](../README.md#roadmap) summarizes possible future features; release notes describe features already available in each version.
 
 `settings.gradle.kts` defines modules, the root `build.gradle.kts` shared plugins,
 and `app/build.gradle.kts` app variants and Android assembly. Source packages

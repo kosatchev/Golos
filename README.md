@@ -23,7 +23,7 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 
 ## Features
 
-- Record audio and browse a folder-based recording library.
+- Record in M4A/AAC, WAV or 3GP, depending on the audio source, and browse a folder-based recording library.
 - Play recordings with a waveform, playback controls and a shaded A–B selection matching the editor.
 - Trim and split recordings, preview edits, and import audio.
 - Skip pauses during playback, cut them within an editor selection or the whole recording, and calculate automatic gain in the Level dialog. Pause cuts protect timed words; saving updates transcript timestamps and bookmarks.
@@ -66,6 +66,17 @@ Start a recording and grant microphone access. After stopping, open the recordin
 - Debug builds support ARM64 only.
 
 Golos 3.0.0 uses Room schema 10. Updating preserves the current library, transcripts and bookmarks; older builds using schema 9 or below cannot reopen the upgraded database.
+
+## Roadmap
+
+Possible next steps, roughly ordered from smaller to larger work. Priorities may change; no release dates are set.
+
+1. Optional pause controls: sensitivity, minimum pause length and retained silence, if listening feedback shows a need.
+2. Speech volume leveling: dynamic gain to reduce differences between quiet and loud passages.
+3. Pauses in the transcript: visible pause markers that can be selected, previewed and removed.
+4. Noise reduction with a preview before applying it.
+5. Offline semantic search: find transcript passages by meaning.
+6. Offline speaker separation: prototype detection of different speakers before choosing models and designing transcript labels.
 
 ## Build
 
