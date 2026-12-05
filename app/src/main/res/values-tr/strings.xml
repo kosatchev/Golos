@@ -354,6 +354,14 @@
     <string name="operation_source_changed">Ses veya belgesi değişti. Kaydı yenileyip tekrar deneyin.</string>
     <string name="operation_busy">Kayıt meşgul. Geçerli işlemin bitmesini bekleyin.</string>
     <string name="operation_not_found">Kayıt artık kullanılamıyor.</string>
+    <string name="editor_analysis_failed">Bu aralık analiz edilemedi. Daha küçük bir seçim deneyin.</string>
+    <string name="editor_analyze_again">Yeniden analiz et</string>
+    <string name="editor_cut_pauses">Duraklamaları kes</string>
+    <string name="editor_no_pauses">Bu aralıkta kesilecek duraklama yok.</string>
+    <string name="editor_pause_help">En az 1 saniyelik sessiz duraklamaları 0,25 saniyeye kısaltır. Zaman damgalı sözcükler korunur. Değişiklikler geri alınabilir; sesi yazmak ve döküm zamanlarını ve yer işaretlerini güncellemek için kaydedin.</string>
+    <string name="editor_pauses_result">Kesimler: %1$d · %2$.2f sn kısaldı</string>
+    <string name="editor_scope_all">Kaydın tamamında</string>
+    <string name="editor_scope_selection">Seçimde</string>
     <string name="fragment_preparing">Seçim hazırlanıyor…</string>
     <string name="fragment_share_failed">Bu seçim paylaşılamadı. Sesin ve zaman damgalı dökümün kullanılabilir olduğunu kontrol edin.</string>
     <string name="play_folder">Tümünü oynat</string>

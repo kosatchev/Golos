@@ -354,6 +354,14 @@
     <string name="operation_source_changed">Аудио или его документ изменились. Обновите запись и повторите действие.</string>
     <string name="operation_busy">Запись занята. Дождитесь завершения текущей операции.</string>
     <string name="operation_not_found">Запись больше недоступна.</string>
+    <string name="editor_analysis_failed">Не удалось проанализировать этот диапазон. Попробуйте выделить меньший фрагмент.</string>
+    <string name="editor_analyze_again">Повторить анализ</string>
+    <string name="editor_cut_pauses">Вырезать паузы</string>
+    <string name="editor_no_pauses">В этом диапазоне нет пауз для вырезания.</string>
+    <string name="editor_pause_help">Тихие паузы от 1 секунды сократятся до 0,25 секунды. Слова расшифровки с временными метками защищены. Изменение можно отменить; сохранение обновит аудио, временные метки расшифровки и закладки.</string>
+    <string name="editor_pauses_result">Вырезаний: %1$d · Короче на %2$.2f с</string>
+    <string name="editor_scope_all">Во всей записи</string>
+    <string name="editor_scope_selection">В выделении</string>
     <string name="fragment_preparing">Подготовка выделения…</string>
     <string name="fragment_share_failed">Не удалось отправить выделение. Проверьте доступность аудио и расшифровки с временными метками.</string>
     <string name="play_folder">Воспроизвести все</string>

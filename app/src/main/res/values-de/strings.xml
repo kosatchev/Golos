@@ -361,6 +361,14 @@
     <string name="operation_source_changed">Die Audiodatei oder ihr Dokument wurde geändert. Aktualisiere die Aufnahme und versuche es erneut.</string>
     <string name="operation_busy">Diese Aufnahme ist beschäftigt. Warte, bis der aktuelle Vorgang beendet ist.</string>
     <string name="operation_not_found">Die Aufnahme ist nicht mehr verfügbar.</string>
+    <string name="editor_analysis_failed">Dieser Bereich konnte nicht analysiert werden. Versuche eine kleinere Auswahl.</string>
+    <string name="editor_analyze_again">Erneut analysieren</string>
+    <string name="editor_cut_pauses">Pausen herausschneiden</string>
+    <string name="editor_no_pauses">Keine Pausen zum Herausschneiden in diesem Bereich.</string>
+    <string name="editor_pause_help">Kürzt leise Pausen von mindestens 1 Sekunde auf 0,25 Sekunden. Wörter mit Zeitmarken bleiben geschützt. Änderungen können rückgängig gemacht werden. Speichere, um das Audio zu schreiben und die Zeitmarken des Transkripts und die Lesezeichen zu aktualisieren.</string>
+    <string name="editor_pauses_result">Schnitte: %1$d · Um %2$.2f s kürzer</string>
+    <string name="editor_scope_all">In der gesamten Aufnahme</string>
+    <string name="editor_scope_selection">In der Auswahl</string>
     <string name="fragment_preparing">Auswahl wird vorbereitet…</string>
     <string name="fragment_share_failed">Die Auswahl konnte nicht geteilt werden. Prüfe, ob Audio und Transkript mit Zeitmarken verfügbar sind.</string>
     <string name="play_folder">Alle abspielen</string>

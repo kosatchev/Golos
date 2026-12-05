@@ -342,6 +342,14 @@
     <string name="operation_source_changed">Le fichier audio ou son document a changé. Actualisez cet enregistrement et réessayez.</string>
     <string name="operation_busy">Cet enregistrement est occupé. Attendez la fin de la tâche en cours.</string>
     <string name="operation_not_found">Cet enregistrement est indisponible.</string>
+    <string name="editor_analysis_failed">Impossible d’analyser cette plage. Essayez une sélection plus petite.</string>
+    <string name="editor_analyze_again">Analyser à nouveau</string>
+    <string name="editor_cut_pauses">Couper les pauses</string>
+    <string name="editor_no_pauses">Aucune pause à couper dans cette plage.</string>
+    <string name="editor_pause_help">Raccourcit les pauses silencieuses d’au moins 1 seconde à 0,25 seconde. Les mots horodatés sont protégés. Les modifications peuvent être annulées ; enregistrez pour écrire l’audio et mettre à jour les horodatages et les signets.</string>
+    <string name="editor_pauses_result">Coupes : %1$d · Réduction de %2$.2f s</string>
+    <string name="editor_scope_all">Dans tout l’enregistrement</string>
+    <string name="editor_scope_selection">Dans la sélection</string>
     <string name="fragment_preparing">Préparation de la sélection…</string>
     <string name="fragment_share_failed">Impossible de partager cette sélection. Vérifiez que l’audio et la transcription horodatée sont disponibles.</string>
     <string name="play_folder">Tout lire</string>

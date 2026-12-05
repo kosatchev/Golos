@@ -65,6 +65,19 @@ data class EditorDraft(
             splitPosition = point, splitNames = if (point != null) splitNames?.map { if (next.needsPcm) it.substringBeforeLast('.') + ".wav" else it } else null,
             action = if (point != null) AudioEditAction.SPLIT else AudioEditAction.KEEP_RANGE)
     }
+    fun cutPauses(cuts: List<PauseRange>): EditorDraft {
+        if (cuts.isEmpty()) return this
+        require(cuts.all { it.start >= selection.start && it.end <= selection.end })
+        val next = PauseRemoval.remove(segments, cuts)
+        val duration = next.timelineDuration
+        val selected = if (selection.hasMarkers) EditorSelection(duration,
+            selection.a?.let { PauseRemoval.positionAfter(it, cuts).coerceAtMost(duration - 1) },
+            selection.b?.let { PauseRemoval.positionAfter(it, cuts).coerceAtMost(duration) }) else EditorSelection(duration)
+        val split = splitPosition?.let { PauseRemoval.positionAfter(it, cuts) }?.takeIf { it in 1 until duration }
+        return copy(segments = next, selection = selected, sourceStart = next.first().start, sourceEnd = next.last().end,
+            action = if (split != null) AudioEditAction.SPLIT else AudioEditAction.KEEP_RANGE,
+            splitPosition = split, splitNames = if (split != null) splitNames else null)
+    }
     fun amplify(db: Float): EditorDraft = level(LevelChange(db, smooth = false))
     fun level(change: LevelChange): EditorDraft = updated(segments.level(selection.start, selection.end, change))
     fun trim(options: CutTransitions): EditorDraft {

@@ -371,6 +371,14 @@
     <string name="operation_source_changed">O áudio ou o seu documento foi alterado. Atualize a gravação e tente novamente.</string>
     <string name="operation_busy">A gravação está ocupada. Aguarde o fim da operação atual.</string>
     <string name="operation_not_found">A gravação já não está disponível.</string>
+    <string name="editor_analysis_failed">Não foi possível analisar este intervalo. Tente uma seleção mais pequena.</string>
+    <string name="editor_analyze_again">Analisar novamente</string>
+    <string name="editor_cut_pauses">Cortar pausas</string>
+    <string name="editor_no_pauses">Não há pausas para cortar neste intervalo.</string>
+    <string name="editor_pause_help">Encurta pausas silenciosas de pelo menos 1 segundo para 0,25 segundos. As palavras com marcas temporais são protegidas. As alterações podem ser anuladas; guarde para escrever o áudio e atualizar os tempos da transcrição e os marcadores.</string>
+    <string name="editor_pauses_result">Cortes: %1$d · Redução de %2$.2f s</string>
+    <string name="editor_scope_all">Na gravação completa</string>
+    <string name="editor_scope_selection">Na seleção</string>
     <string name="fragment_preparing">A preparar a seleção…</string>
     <string name="fragment_share_failed">Não foi possível partilhar esta seleção. Verifique se o áudio e a transcrição com marcas temporais estão disponíveis.</string>
     <string name="play_folder">Reproduzir tudo</string>

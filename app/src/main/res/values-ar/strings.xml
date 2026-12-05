@@ -392,6 +392,14 @@
     <string name="operation_source_changed">تم تغيير الصوت أو المستند المرتبط به. حدّث التسجيل وحاول مرة أخرى.</string>
     <string name="operation_busy">التسجيل مشغول. انتظر حتى تنتهي العملية الحالية.</string>
     <string name="operation_not_found">لم يعد التسجيل متاحًا.</string>
+    <string name="editor_analysis_failed">تعذر تحليل هذا النطاق. جرّب تحديدًا أصغر.</string>
+    <string name="editor_analyze_again">التحليل مجددًا</string>
+    <string name="editor_cut_pauses">حذف فترات الصمت</string>
+    <string name="editor_no_pauses">لا توجد فترات صمت لحذفها في هذا النطاق.</string>
+    <string name="editor_pause_help">تقصير فترات الصمت التي لا تقل عن ثانية واحدة إلى 0.25 ثانية. تُحمى كلمات النص الموقّت. يمكن التراجع عن التغييرات؛ احفظ لكتابة الصوت وتحديث توقيت النص والإشارات المرجعية.</string>
+    <string name="editor_pauses_result">مواضع الحذف: %1$d · أقصر بمقدار %2$.2f ث</string>
+    <string name="editor_scope_all">في التسجيل بالكامل</string>
+    <string name="editor_scope_selection">ضمن التحديد</string>
     <string name="fragment_preparing">جارٍ تجهيز التحديد…</string>
     <string name="fragment_share_failed">تعذرت مشاركة هذا التحديد. تحقق من توفر الصوت والنص الموقّت.</string>
     <string name="play_folder">تشغيل الكل</string>

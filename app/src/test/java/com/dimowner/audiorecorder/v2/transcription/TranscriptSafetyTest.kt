@@ -20,6 +20,11 @@ class TranscriptSafetyTest {
     @Test fun wordEndMustCoverAllItsSubwordTokens() {
         assertEquals("Valid overlapping token times must not shorten the spoken word", 2000L, overlapping().words().first().endMs)
     }
+    @Test fun pauseCutsMustNotRemoveAnEarlierTokenTail() {
+        val spoken = overlapping().words().map { PauseRange(it.startMs, it.endMs) }
+        val cuts = PauseRemoval.protect(listOf(PauseRange(1000, 1750)), spoken)
+        assertTrue("The first token still covers 1000..1750 ms; no silence cut is safe there: $cuts", cuts.isEmpty())
+    }
     @Test fun activeWordReturnsToAnEarlierIntervalAfterAShorterOverlapEnds() {
         val lookup = TranscriptWordLookup(overlapping().words())
         assertEquals(-1, lookup.at(99))

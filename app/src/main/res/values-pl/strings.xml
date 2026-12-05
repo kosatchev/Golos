@@ -380,6 +380,14 @@
     <string name="operation_source_changed">Plik audio lub jego dokument uległ zmianie. Odśwież nagranie i spróbuj ponownie.</string>
     <string name="operation_busy">Nagranie jest zajęte. Poczekaj na zakończenie bieżącej operacji.</string>
     <string name="operation_not_found">Nagranie nie jest już dostępne.</string>
+    <string name="editor_analysis_failed">Nie można przeanalizować tego zakresu. Spróbuj zaznaczyć mniejszy obszar.</string>
+    <string name="editor_analyze_again">Analizuj ponownie</string>
+    <string name="editor_cut_pauses">Wytnij pauzy</string>
+    <string name="editor_no_pauses">Brak pauz do wycięcia w tym zakresie.</string>
+    <string name="editor_pause_help">Skraca ciche pauzy trwające co najmniej 1 sekundę do 0,25 sekundy. Słowa ze znacznikami czasu są chronione. Zmiany można cofnąć; zapisz, aby zapisać dźwięk i zaktualizować czasy transkrypcji oraz zakładki.</string>
+    <string name="editor_pauses_result">Cięcia: %1$d · Krócej o %2$.2f s</string>
+    <string name="editor_scope_all">W całym nagraniu</string>
+    <string name="editor_scope_selection">W zaznaczeniu</string>
     <string name="fragment_preparing">Przygotowywanie zaznaczenia…</string>
     <string name="fragment_share_failed">Nie można udostępnić zaznaczenia. Sprawdź dostępność dźwięku i transkrypcji ze znacznikami czasu.</string>
     <string name="play_folder">Odtwórz wszystko</string>

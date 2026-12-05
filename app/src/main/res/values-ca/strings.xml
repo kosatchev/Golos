@@ -368,6 +368,14 @@
     <string name="operation_source_changed">El fitxer d’àudio o el seu document ha canviat. Actualitza la gravació i torna-ho a provar.</string>
     <string name="operation_busy">La gravació està ocupada. Espera que acabi l’operació actual.</string>
     <string name="operation_not_found">La gravació ja no està disponible.</string>
+    <string name="editor_analysis_failed">No s’ha pogut analitzar aquest interval. Proveu una selecció més petita.</string>
+    <string name="editor_analyze_again">Torna a analitzar</string>
+    <string name="editor_cut_pauses">Retalla les pauses</string>
+    <string name="editor_no_pauses">No hi ha pauses per retallar en aquest interval.</string>
+    <string name="editor_pause_help">Escurça les pauses silencioses d’almenys 1 segon a 0,25 segons. Es protegeixen les paraules temporitzades. Els canvis es poden desfer; deseu per escriure l’àudio i actualitzar els temps de la transcripció i els marcadors.</string>
+    <string name="editor_pauses_result">Retalls: %1$d · %2$.2f s menys</string>
+    <string name="editor_scope_all">A tot l’enregistrament</string>
+    <string name="editor_scope_selection">A la selecció</string>
     <string name="fragment_preparing">S’està preparant la selecció…</string>
     <string name="fragment_share_failed">No s’ha pogut compartir la selecció. Comproveu que l’àudio i la transcripció temporitzada estiguin disponibles.</string>
     <string name="play_folder">Reprodueix-ho tot</string>

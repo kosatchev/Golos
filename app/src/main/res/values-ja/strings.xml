@@ -353,6 +353,14 @@
     <string name="operation_source_changed">音声または関連ドキュメントが変更されました。録音を更新してもう一度お試しください。</string>
     <string name="operation_busy">録音を使用中です。現在の操作が完了するまでお待ちください。</string>
     <string name="operation_not_found">録音は利用できなくなりました。</string>
+    <string name="editor_analysis_failed">この範囲を解析できませんでした。選択範囲を小さくしてください。</string>
+    <string name="editor_analyze_again">再解析</string>
+    <string name="editor_cut_pauses">無音をカット</string>
+    <string name="editor_no_pauses">この範囲にカットできる無音はありません。</string>
+    <string name="editor_pause_help">1秒以上の静かな無音区間を0.25秒に短縮します。時刻付きの単語は保護されます。変更は元に戻せます。保存すると音声が書き込まれ、文字起こしの時刻とブックマークが更新されます。</string>
+    <string name="editor_pauses_result">カット数: %1$d · %2$.2f 秒短縮</string>
+    <string name="editor_scope_all">録音全体</string>
+    <string name="editor_scope_selection">選択範囲内</string>
     <string name="fragment_preparing">選択範囲を準備しています…</string>
     <string name="fragment_share_failed">選択範囲を共有できませんでした。音声と時刻付きの文字起こしが利用可能か確認してください。</string>
     <string name="play_folder">すべて再生</string>

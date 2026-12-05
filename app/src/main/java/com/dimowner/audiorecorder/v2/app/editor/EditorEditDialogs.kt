@@ -158,3 +158,31 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
             Text(stringResource(if (deleting) R.string.editor_delete_apply else R.string.editor_trim_apply))
         } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.editor_cancel)) } })
 }
+
+@Composable internal fun PauseCutDialog(state: AudioEditorState, onAnalyze: () -> Unit,
+    onPreview: () -> Unit, onDismiss: () -> Unit, onApply: () -> Unit) {
+    LaunchedEffect(Unit) { onAnalyze() }
+    val plan = state.pausePlan?.takeIf { it.before == state.draft }
+    val ready = !state.analyzing && plan?.cuts?.isNotEmpty() == true
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.editor_cut_pauses)) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(if (state.draft?.selection?.hasMarkers == true) R.string.editor_scope_selection else R.string.editor_scope_all),
+                style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.editor_pause_help))
+            if (state.analyzing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.analysisError.isNotEmpty()) {
+                Text(state.analysisError, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onAnalyze) { Text(stringResource(R.string.editor_analyze_again)) }
+            }
+            if (plan != null) {
+                Text(if (plan.cuts.isEmpty()) stringResource(R.string.editor_no_pauses) else
+                    stringResource(R.string.editor_pauses_result, plan.cuts.size, plan.removedMs / 1000f))
+                Text(stringResource(R.string.editor_result_duration,
+                    formatPlaybackPosition(plan.after.selection.duration, plan.after.selection.duration >= 3_600_000)))
+                PreviewButton(state, ready, onPreview)
+            }
+        } },
+        confirmButton = { TextButton(onClick = onApply, enabled = ready) { Text(stringResource(R.string.editor_cut_pauses)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.editor_cancel)) } })
+}
