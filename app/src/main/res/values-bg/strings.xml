@@ -332,6 +332,7 @@
     <string name="operation_not_found">Записът вече не е наличен.</string>
     <string name="editor_analysis_failed">Този диапазон не може да бъде анализиран. Опитайте с по-малка област.</string>
     <string name="editor_analyze_again">Повторен анализ</string>
+    <string name="editor_auto_gain">Авто</string>
     <string name="editor_cut_pauses">Изрязване на паузи</string>
     <string name="editor_no_pauses">В този диапазон няма паузи за изрязване.</string>
     <string name="editor_pause_help">Съкращава тихите паузи от поне 1 секунда до 0,25 секунди. Думите с времеви маркери са защитени. Промените могат да се отменят; запазете, за да се запише аудиото и да се актуализират времената на текста и отметките.</string>

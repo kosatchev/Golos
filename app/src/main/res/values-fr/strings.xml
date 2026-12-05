@@ -344,6 +344,7 @@
     <string name="operation_not_found">Cet enregistrement est indisponible.</string>
     <string name="editor_analysis_failed">Impossible d’analyser cette plage. Essayez une sélection plus petite.</string>
     <string name="editor_analyze_again">Analyser à nouveau</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_cut_pauses">Couper les pauses</string>
     <string name="editor_no_pauses">Aucune pause à couper dans cette plage.</string>
     <string name="editor_pause_help">Raccourcit les pauses silencieuses d’au moins 1 seconde à 0,25 seconde. Les mots horodatés sont protégés. Les modifications peuvent être annulées ; enregistrez pour écrire l’audio et mettre à jour les horodatages et les signets.</string>

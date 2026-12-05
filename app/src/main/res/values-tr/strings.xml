@@ -356,6 +356,7 @@
     <string name="operation_not_found">Kayıt artık kullanılamıyor.</string>
     <string name="editor_analysis_failed">Bu aralık analiz edilemedi. Daha küçük bir seçim deneyin.</string>
     <string name="editor_analyze_again">Yeniden analiz et</string>
+    <string name="editor_auto_gain">Otomatik</string>
     <string name="editor_cut_pauses">Duraklamaları kes</string>
     <string name="editor_no_pauses">Bu aralıkta kesilecek duraklama yok.</string>
     <string name="editor_pause_help">En az 1 saniyelik sessiz duraklamaları 0,25 saniyeye kısaltır. Zaman damgalı sözcükler korunur. Değişiklikler geri alınabilir; sesi yazmak ve döküm zamanlarını ve yer işaretlerini güncellemek için kaydedin.</string>

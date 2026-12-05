@@ -394,6 +394,7 @@
     <string name="operation_not_found">لم يعد التسجيل متاحًا.</string>
     <string name="editor_analysis_failed">تعذر تحليل هذا النطاق. جرّب تحديدًا أصغر.</string>
     <string name="editor_analyze_again">التحليل مجددًا</string>
+    <string name="editor_auto_gain">تلقائي</string>
     <string name="editor_cut_pauses">حذف فترات الصمت</string>
     <string name="editor_no_pauses">لا توجد فترات صمت لحذفها في هذا النطاق.</string>
     <string name="editor_pause_help">تقصير فترات الصمت التي لا تقل عن ثانية واحدة إلى 0.25 ثانية. تُحمى كلمات النص الموقّت. يمكن التراجع عن التغييرات؛ احفظ لكتابة الصوت وتحديث توقيت النص والإشارات المرجعية.</string>

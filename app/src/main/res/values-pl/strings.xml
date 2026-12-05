@@ -382,6 +382,7 @@
     <string name="operation_not_found">Nagranie nie jest już dostępne.</string>
     <string name="editor_analysis_failed">Nie można przeanalizować tego zakresu. Spróbuj zaznaczyć mniejszy obszar.</string>
     <string name="editor_analyze_again">Analizuj ponownie</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_cut_pauses">Wytnij pauzy</string>
     <string name="editor_no_pauses">Brak pauz do wycięcia w tym zakresie.</string>
     <string name="editor_pause_help">Skraca ciche pauzy trwające co najmniej 1 sekundę do 0,25 sekundy. Słowa ze znacznikami czasu są chronione. Zmiany można cofnąć; zapisz, aby zapisać dźwięk i zaktualizować czasy transkrypcji oraz zakładki.</string>

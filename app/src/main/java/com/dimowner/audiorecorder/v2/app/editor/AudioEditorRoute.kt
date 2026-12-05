@@ -73,7 +73,7 @@ internal fun AudioEditorRoute(onBack: (Long) -> Unit, onSaved: () -> Unit, initi
         onRename = { if (!editState.busy) vm.rename(it) }, onUndo = vm::undo,
         onRedo = vm::redo, onDeleteSelection = vm::applyDelete, onGain = vm::applyLevel,
         onTrim = vm::applyTrim, onPreviewTrim = vm::previewTrim, onPreviewDelete = vm::previewDelete, onTap = vm::tapBoundary,
-        onAnalyzePauses = vm::analyzePauses,
+        onAutoGain = vm::autoGain, onAnalyzePauses = vm::analyzePauses,
         onPreviewPauseCuts = vm::previewPauseCuts, onApplyPauseCuts = vm::applyPauseCuts,
         onCloseAnalysis = vm::closeAnalysis,
         onCheckGain = vm::checkLevel, onPreviewGain = vm::previewLevel, onCloseGain = vm::closeGain,

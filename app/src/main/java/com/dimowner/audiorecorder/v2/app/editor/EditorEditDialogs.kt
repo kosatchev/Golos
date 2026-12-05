@@ -67,7 +67,7 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun GainDialog(state: AudioEditorState, onCheck: (LevelChange) -> Unit,
-    onPreview: (LevelChange) -> Unit, onDismiss: () -> Unit, onApply: (LevelChange) -> Unit) {
+    onPreview: (LevelChange) -> Unit, onAuto: () -> Unit, onDismiss: () -> Unit, onApply: (LevelChange) -> Unit) {
     var db by rememberSaveable { mutableFloatStateOf(0f) }
     val fields = transitionFields("level")
     var mute by rememberSaveable { mutableStateOf(false) }
@@ -76,9 +76,16 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
     val packetMode = mute && compatible && packetAvailable
     val options = LevelChange(db, mute = mute, smooth = fields.first && !packetMode,
         milliseconds = fields.milliseconds, compatibleFrames = packetMode)
-    val enabled = !state.isPlaying && !state.previewPreparing
+    val enabled = !state.isPlaying && !state.previewPreparing && !state.analyzing
     val valid = packetMode || fields.valid(false)
-    LaunchedEffect(options, valid) { if (valid) onCheck(options) }
+    var appliedAutoRevision by remember { mutableIntStateOf(state.autoGainRevision) }
+    LaunchedEffect(state.autoGainRevision) {
+        if (state.autoGainRevision != appliedAutoRevision) {
+            appliedAutoRevision = state.autoGainRevision
+            db = state.autoGainDb; mute = false
+        }
+    }
+    LaunchedEffect(options, valid, state.analyzing) { if (valid && !state.analyzing) onCheck(options) }
     AlertDialog(onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -92,6 +99,13 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
                     Icon(Icons.Default.Warning, stringResource(R.string.editor_gain_clipping), tint = MaterialTheme.colorScheme.error)
                 }
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (state.draft?.selection?.hasMarkers == true) R.string.editor_scope_selection else R.string.editor_scope_all), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onAuto, enabled = enabled) { Text(stringResource(R.string.editor_auto_gain)) }
+            }
+            if (state.analyzing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.analysisError.isNotEmpty()) Text(state.analysisError, color = MaterialTheme.colorScheme.error)
             Slider(db, { db = kotlin.math.round(it * 2) / 2 }, valueRange = -24f..24f, enabled = enabled && !mute)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(mute, { mute = it }, enabled = enabled)
@@ -105,14 +119,14 @@ private class TransitionFields(private val preferences: SharedPreferences, priva
             if (fields.first && valid && !packetMode) Text(stringResource(R.string.editor_effective_edges,
                 effectiveTransition(fields.milliseconds, state.draft!!.selection.length.toDouble())), style = MaterialTheme.typography.bodySmall)
             if (state.gainCheckFailed) Text(stringResource(R.string.editor_gain_check_failed), color = MaterialTheme.colorScheme.error)
-            PreviewButton(state, valid) { onPreview(options) }
+            PreviewButton(state, valid && !state.analyzing) { onPreview(options) }
         } }, confirmButton = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss, modifier = Modifier.weight(0.8f),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.editor_cancel), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton(onClick = { onApply(options) }, enabled = valid && (mute || db != 0f),
+                TextButton(onClick = { onApply(options) }, enabled = valid && !state.analyzing && (mute || db != 0f),
                     modifier = Modifier.weight(1.1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.editor_gain_apply), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }

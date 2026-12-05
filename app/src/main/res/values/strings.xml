@@ -376,6 +376,7 @@
     <string name="operation_not_found">The recording is no longer available.</string>
     <string name="editor_analysis_failed">Could not analyze this range. Try a smaller selection.</string>
     <string name="editor_analyze_again">Analyze again</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_cut_pauses">Cut pauses</string>
     <string name="editor_no_pauses">No pauses to cut in this range.</string>
     <string name="editor_pause_help">Shorten quiet pauses of at least 1 second to 0.25 seconds. Timed transcript words are protected. Changes can be undone; save to write the audio and update transcript timestamps and bookmarks.</string>

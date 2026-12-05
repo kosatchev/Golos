@@ -363,6 +363,7 @@
     <string name="operation_not_found">Die Aufnahme ist nicht mehr verfügbar.</string>
     <string name="editor_analysis_failed">Dieser Bereich konnte nicht analysiert werden. Versuche eine kleinere Auswahl.</string>
     <string name="editor_analyze_again">Erneut analysieren</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_cut_pauses">Pausen herausschneiden</string>
     <string name="editor_no_pauses">Keine Pausen zum Herausschneiden in diesem Bereich.</string>
     <string name="editor_pause_help">Kürzt leise Pausen von mindestens 1 Sekunde auf 0,25 Sekunden. Wörter mit Zeitmarken bleiben geschützt. Änderungen können rückgängig gemacht werden. Speichere, um das Audio zu schreiben und die Zeitmarken des Transkripts und die Lesezeichen zu aktualisieren.</string>

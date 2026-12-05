@@ -50,3 +50,4 @@ export tasks belong to `app/build.gradle.kts`; their generated JSON is under
 - Use matching menus, shaded A–B selections and adjacent submenus. Open the library and editor from the bottom bar, and Settings from either screen menu.
 - Skip pauses during playback without changing the original audio.
 - Cut pauses within an editor selection or the whole recording, with word protection, preview and undo; saving updates transcript and bookmark times.
+- Calculate automatic constant gain in the editor Level dialog.

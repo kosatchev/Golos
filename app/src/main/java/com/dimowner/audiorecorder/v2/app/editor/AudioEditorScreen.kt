@@ -73,7 +73,7 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     onLoop: () -> Unit, onAction: (AudioEditAction) -> Unit, onDismissError: () -> Unit, onSave: () -> Unit,
     onSplitPoint: () -> Long, onSplit: (Long, List<String>) -> Unit,
     onRedo: () -> Unit = {}, onDeleteSelection: (JoinTransition) -> Unit = {}, onGain: (LevelChange) -> Unit = {},
-    onAnalyzePauses: () -> Unit = {}, onPreviewPauseCuts: () -> Unit = {},
+    onAutoGain: () -> Unit = {}, onAnalyzePauses: () -> Unit = {}, onPreviewPauseCuts: () -> Unit = {},
     onApplyPauseCuts: () -> Unit = {}, onCloseAnalysis: () -> Unit = {},
     onCheckGain: (LevelChange) -> Unit = {}, onPreviewGain: (LevelChange) -> Unit = {}, onCloseGain: () -> Unit = {},
     onTrim: (CutTransitions) -> Unit = {}, onPreviewTrim: (CutTransitions) -> Unit = {},
@@ -276,7 +276,7 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     if (showPauseCuts) PauseCutDialog(state, onAnalyzePauses, onPreviewPauseCuts,
         onDismiss = { onCloseAnalysis(); showPauseCuts = false },
         onApply = { onApplyPauseCuts(); showPauseCuts = false })
-    if (showGain) GainDialog(state, onCheckGain, onPreviewGain,
+    if (showGain) GainDialog(state, onCheckGain, onPreviewGain, onAutoGain,
         onDismiss = { onCloseGain(); showGain = false },
         onApply = { onCloseGain(); onGain(it); showGain = false })
     if (cutDialog != 0 && draft != null) CutDialog(state, cutDialog == 2,

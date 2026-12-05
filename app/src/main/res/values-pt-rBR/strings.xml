@@ -370,6 +370,7 @@
     <string name="operation_not_found">A gravação já não está disponível.</string>
     <string name="editor_analysis_failed">Não foi possível analisar este intervalo. Tente uma seleção menor.</string>
     <string name="editor_analyze_again">Analisar novamente</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_cut_pauses">Cortar pausas</string>
     <string name="editor_no_pauses">Não há pausas para cortar neste intervalo.</string>
     <string name="editor_pause_help">Encurta pausas silenciosas de pelo menos 1 segundo para 0,25 segundo. As palavras com marcações de tempo são protegidas. As alterações podem ser desfeitas; salve para gravar o áudio e atualizar os tempos da transcrição e os marcadores.</string>

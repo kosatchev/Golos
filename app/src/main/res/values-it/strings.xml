@@ -372,6 +372,7 @@
     <string name="operation_not_found">La registrazione non è più disponibile.</string>
     <string name="editor_analysis_failed">Impossibile analizzare questo intervallo. Prova una selezione più piccola.</string>
     <string name="editor_analyze_again">Analizza di nuovo</string>
+    <string name="editor_auto_gain">Auto</string>
     <string name="editor_cut_pauses">Taglia le pause</string>
     <string name="editor_no_pauses">Nessuna pausa da tagliare in questo intervallo.</string>
     <string name="editor_pause_help">Riduce le pause silenziose di almeno 1 secondo a 0,25 secondi. Le parole temporizzate sono protette. Le modifiche possono essere annullate; salva per scrivere l’audio e aggiornare i tempi della trascrizione e i segnalibri.</string>

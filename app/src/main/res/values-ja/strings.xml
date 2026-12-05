@@ -355,6 +355,7 @@
     <string name="operation_not_found">録音は利用できなくなりました。</string>
     <string name="editor_analysis_failed">この範囲を解析できませんでした。選択範囲を小さくしてください。</string>
     <string name="editor_analyze_again">再解析</string>
+    <string name="editor_auto_gain">自動</string>
     <string name="editor_cut_pauses">無音をカット</string>
     <string name="editor_no_pauses">この範囲にカットできる無音はありません。</string>
     <string name="editor_pause_help">1秒以上の静かな無音区間を0.25秒に短縮します。時刻付きの単語は保護されます。変更は元に戻せます。保存すると音声が書き込まれ、文字起こしの時刻とブックマークが更新されます。</string>

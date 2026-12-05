@@ -354,6 +354,7 @@
     <string name="operation_not_found">Запис більше недоступний.</string>
     <string name="editor_analysis_failed">Не вдалося проаналізувати цей діапазон. Спробуйте меншу область.</string>
     <string name="editor_analyze_again">Проаналізувати ще раз</string>
+    <string name="editor_auto_gain">Авто</string>
     <string name="editor_cut_pauses">Вирізати паузи</string>
     <string name="editor_no_pauses">У цьому діапазоні немає пауз для вирізання.</string>
     <string name="editor_pause_help">Скорочує тихі паузи тривалістю щонайменше 1 секунду до 0,25 секунди. Слова з часовими мітками захищено. Зміни можна скасувати; збережіть, щоб записати аудіо й оновити часові мітки розшифровки та закладки.</string>
