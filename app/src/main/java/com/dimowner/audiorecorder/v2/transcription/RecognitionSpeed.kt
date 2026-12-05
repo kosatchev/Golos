@@ -12,9 +12,9 @@ internal fun transcriptionNotificationState(
 ): TranscriptionNotificationState? {
     val active = rows.values.filter { it.active }
     if (active.isEmpty()) return null
-    val preparing = active.all { it.phase == "preparing" }
+    val preparing = active.all { it.phase.endsWith("preparing") }
     val currentSpeed = speed?.takeIf {
-        rows[it.recordId]?.let { row -> row.state == Transcript.RUNNING && row.phase == "recognizing" } == true
+        rows[it.recordId]?.let { row -> row.state == Transcript.RUNNING && row.phase.endsWith("recognizing") } == true
     }?.realtimeMultiplier
     return TranscriptionNotificationState(if (preparing) null else aggregateProgress(rows.values), currentSpeed)
 }

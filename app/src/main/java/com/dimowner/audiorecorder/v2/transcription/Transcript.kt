@@ -29,6 +29,7 @@ data class Transcript(
     @ColumnInfo(defaultValue = "0") val audioDurationMs: Long = 0,
     // Keep the SQL default stable for Room v6; new requests explicitly select their model.
     @ColumnInfo(defaultValue = "'${SpeechModel.ID}'") val engineId: String = RecognitionModel.bundled.id,
+    @ColumnInfo(defaultValue = "0") val alignmentRevision: Long = 0,
 ) {
     companion object {
         const val EXISTING_TEXT = "existing-txt:v1"
@@ -63,7 +64,7 @@ data class TranscriptStatus(
 // either unbounded column in a CursorWindow: old rows can already exceed its per-row limit.
 private const val TRANSCRIPT_HEADER = "recordId, state, language, progress, completedSamples, " +
     "'' AS text, '' AS alignmentJson, sourceHash, sidecarPath, previousSidecarPath, fileError, " +
-    "error, batch, phase, audioDurationMs, engineId"
+    "error, batch, phase, audioDurationMs, engineId, alignmentRevision"
 private const val TRANSCRIPT_CHUNK_BYTES = 64 * 1024
 
 data class TranscriptPayload(val text: ByteArray?, val alignmentJson: ByteArray?)

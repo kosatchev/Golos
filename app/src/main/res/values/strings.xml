@@ -396,4 +396,8 @@
     <string name="editor_analyze_again">Analyze again</string>
     <string name="editor_no_pauses">No pauses to cut in this range.</string>
     <string name="editor_pauses_result">Cuts: %1$d · Shorter by %2$.2f s</string>
+
+    <string name="transcription_fragment">Recognize selected fragment</string>
+    <string name="transcription_fragment_help">Replace the transcript of the selected fragment? Boundary words will be included in full. Audio and the rest of the transcript will be preserved.</string>
+    <string name="transcription_fragment_failed">The fragment could not be updated. The original transcript is preserved. The audio or transcript may have changed.</string>
 </resources>

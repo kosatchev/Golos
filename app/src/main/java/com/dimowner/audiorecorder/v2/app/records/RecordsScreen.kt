@@ -521,7 +521,7 @@ internal fun RecordsScreen(
                                             canSaveAs = !librarySnapshot.externalMode && !isSharedRecording(record.path, privateDirectories),
                                             canDeleteText = transcript?.let { it.state == Transcript.DONE || it.hasText } == true,
                                             transcriptionProgress = transcript?.takeIf { it.active }?.progress?.div(100f),
-                                            transcriptionPreparing = transcript?.phase == "preparing",
+                                            transcriptionPreparing = transcript?.phase?.endsWith("preparing") == true,
                                             transcriptionAction = if (transcriptionVm != null &&
                                                 (record.durationMills > 0 && record.recordId != uiState.recordedRecordId || transcript != null)) ({
                                                 TranscriptionRecordAction(transcript, enabled = !uiState.isRecording,
@@ -643,7 +643,7 @@ internal fun RecordsScreen(
                                         }
                                         if (transcriptionVm != null) {
                                             key(transcript?.textPath) {
-                                                ExpandableTranscriptPanel((if (textSearching) searchHit?.first == record.recordId else record.recordId in expandedTranscripts) && transcript?.state == Transcript.DONE,
+                                                ExpandableTranscriptPanel((if (textSearching) searchHit?.first == record.recordId else record.recordId in expandedTranscripts) && (transcript?.state == Transcript.DONE || transcript?.phase?.startsWith("fragment_") == true && transcript.hasText),
                                                     record.recordId, record.name, transcriptionVm,
                                                     searchQuery = if (textSearching) uiState.searchQuery else "",
                                                     selectedMatch = searchHit?.takeIf { it.first == record.recordId }?.second ?: 0,

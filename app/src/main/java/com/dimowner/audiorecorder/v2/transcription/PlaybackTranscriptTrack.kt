@@ -59,7 +59,7 @@ fun PlaybackTranscriptTrack(recordId: Long, path: String, vm: TranscriptionPrese
     val flow = remember(recordId, vm) { vm.observeTranscript(recordId) }
     val transcript by flow.collectAsStateWithLifecycle(initialValue = null)
     val source = transcript
-    val content by key(recordId, path, source?.sourceHash) { produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson,
+    val content by key(recordId, path, source?.sourceHash) { produceState<SearchableTranscript?>(null, recordId, path, source?.alignmentJson, source?.alignmentRevision,
         source?.state, source?.sidecarPath, source?.fileError, source?.text) {
         value = null
         if (source?.state == Transcript.DONE) try {

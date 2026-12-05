@@ -27,6 +27,7 @@ class TranscriptionRepository @Inject constructor(
     private val decoder: PcmAudioDecoder,
 ) {
     private val dao get() = database.transcriptDao()
+    private val fragments get() = database.transcriptFragmentDao()
     private val tokens = ConcurrentHashMap<Long, TranscriptionCancellation>()
     private val worker = Mutex()
     private val inferenceDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
@@ -38,8 +39,18 @@ class TranscriptionRepository @Inject constructor(
     private val _recognitionSpeed = MutableStateFlow<RecognitionSpeed?>(null)
     val recognitionSpeed: StateFlow<RecognitionSpeed?> = _recognitionSpeed.asStateFlow()
     private val observer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val statuses: StateFlow<Map<Long, TranscriptStatus>> = dao.observeStatuses().map { rows -> rows.associateBy { it.recordId } }
-        .stateIn(observer, SharingStarted.Eagerly, emptyMap())
+    val statuses: StateFlow<Map<Long, TranscriptStatus>> = combine(dao.observeStatuses(), fragments.observe()) { rows, jobs ->
+        val result = rows.associateBy { it.recordId }.toMutableMap()
+        for (job in jobs) result[job.recordId]?.let { ready ->
+            if (job.state in listOf(Transcript.QUEUED, Transcript.RUNNING)) result[job.recordId] = ready.copy(
+                state = job.state, progress = job.progress, batch = job.batch, audioDurationMs = job.audioDurationMs,
+                phase = if (job.progress == 0) "fragment_preparing" else "fragment_recognizing", error = "")
+            else if (job.state == Transcript.DONE) result[job.recordId] = ready.copy(
+                batch = job.batch, progress = 100, audioDurationMs = job.audioDurationMs)
+            else if (job.state == Transcript.FAILED) result[job.recordId] = ready.copy(error = job.error)
+        }
+        result.toMap()
+    }.stateIn(observer, SharingStarted.Eagerly, emptyMap())
 
     val overview = statuses.map { speechOverview(it.values) }.distinctUntilChanged()
         .stateIn(observer, SharingStarted.Eagerly, SpeechOverview())
@@ -50,27 +61,39 @@ class TranscriptionRepository @Inject constructor(
     }
 
     suspend fun enqueue(id: Long, force: Boolean = false): Boolean = enqueueLock.withLock {
+        if (fragments.get(id)?.state in listOf(Transcript.QUEUED, Transcript.RUNNING)) return@withLock false
         val record = requireNotNull(database.recordDao().getRecordById(id))
         require(record.duration > 0 && !record.isMovedToRecycle && id != prefs.recordedRecordId)
         if (dao.header(id) == null) library.discoverTranscriptFile(id)
-        val batch = dao.pendingHeaders().firstOrNull()?.batch ?: System.currentTimeMillis()
-        library.queueTranscript(id, RecognitionModel.bundled.id, batch, force)
+        val batch = (dao.pendingHeaders().map { it.batch } + fragments.pending().map { it.batch }).minOrNull() ?: System.currentTimeMillis()
+        library.queueTranscript(id, RecognitionModel.bundled.id, batch, force).also { if (it) fragments.clearFinished(id) }
+    }
+
+    suspend fun enqueueFragment(source: com.dimowner.audiorecorder.v2.editing.AudioEditSource,
+        selected: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>): Boolean = enqueueLock.withLock {
+        val batch = (dao.pendingHeaders().map { it.batch } + fragments.pending().map { it.batch }).minOrNull()
+            ?: System.currentTimeMillis()
+        library.queueTranscriptFragment(source, selected, batch)
     }
 
     suspend fun cancel(id: Long) {
         tokens[id]?.let { it.cancelled.set(true); engine.cancel() }
+        fragments.cancel(id)
         dao.cancel(id)
     }
     suspend fun cancelAll() {
         tokens.values.forEach { it.cancelled.set(true) }
         engine.cancel()
+        fragments.cancelAll()
         dao.cancelAll()
     }
     fun interrupt() { tokens.values.forEach { it.cancelled.set(true) }; engine.cancel() }
-    fun hasPending() = dao.pendingHeaders().isNotEmpty()
+    fun hasPending() = dao.pendingHeaders().isNotEmpty() || fragments.pending().isNotEmpty()
     fun startFailed(failure: Throwable? = null) {
         diagnostics.event("foreground start failed", failure)
         dao.pendingHeaders().forEach { dao.fail(it.recordId, context.getString(R.string.transcription_start_failed)) }
+        fragments.pending().forEach { fragments.finish(it.recordId, it.requestId, Transcript.FAILED,
+            context.getString(R.string.transcription_start_failed)) }
     }
     fun watchServiceStart() {
         val attempt = startupAttempt.incrementAndGet()
@@ -88,18 +111,99 @@ class TranscriptionRepository @Inject constructor(
     suspend fun processQueue() = withContext(inferenceDispatcher) { worker.withLock {
         try {
             dao.recover()
+            fragments.recover()
             while (currentCoroutineContext().isActive) {
-                val next = dao.pendingHeaders().firstOrNull { it.state == Transcript.QUEUED } ?: break
+                val full = dao.pendingHeaders().firstOrNull { it.state == Transcript.QUEUED }
+                val partial = fragments.pending().firstOrNull { it.state == Transcript.QUEUED }
+                if (full == null && partial == null) break
+                val fragment = partial?.takeIf { full == null || it.batch < full.batch }
+                val id = fragment?.recordId ?: requireNotNull(full).recordId
+                fun queued() = if (fragment != null) fragments.get(id)?.let {
+                    it.requestId == fragment.requestId && it.state == Transcript.QUEUED } == true
+                    else dao.header(id)?.state == Transcript.QUEUED
                 if (prefs.recordedRecordId >= 0) {
                     engine.close()
-                    diagnostics.event("record=${next.recordId}: waiting for recording to finish")
+                    diagnostics.event("record=$id: waiting for recording to finish")
                 }
-                while (prefs.recordedRecordId >= 0 && dao.header(next.recordId)?.state == Transcript.QUEUED) delay(500)
-                if (dao.header(next.recordId)?.state != Transcript.QUEUED) continue
-                process(next)
+                while (prefs.recordedRecordId >= 0 && queued()) delay(500)
+                if (!queued()) continue
+                if (fragment != null) processFragment(fragment) else process(requireNotNull(full))
             }
         } finally { engine.close() }
     } }
+
+    private suspend fun processFragment(request: TranscriptFragmentJob) {
+        val cancellation = TranscriptionCancellation()
+        tokens[request.recordId] = cancellation
+        val coroutine = currentCoroutineContext()
+        val check = {
+            coroutine.ensureActive(); cancellation.check(); wakeLock.renew()
+            val current = fragments.get(request.recordId)
+            if (current?.requestId != request.requestId || current.state !in listOf(Transcript.QUEUED, Transcript.RUNNING))
+                throw CancellationException()
+        }
+        val source = File(context.cacheDir, "transcription-input/fragment-${request.requestId}.audio")
+        val lease = library.processing(request.recordId)
+        try {
+            wakeLock.acquire(); check()
+            val (record, hash) = library.prepareTranscription(request.recordId, source, check)
+            require(hash == request.sourceHash && record.added == request.sourceAdded && record.duration == request.sourceDurationMs)
+            val original = requireNotNull(library.readTimedTranscript(request.recordId))
+            require(bookmarkTextRevision(original) == request.textRevision)
+            if (fragments.start(request.recordId, request.requestId) != 1) return
+            require(engine.supportsTimings) { "Timed recognition required" }
+            engine.open(cancellation)
+            val ranges = com.dimowner.audiorecorder.v2.editing.AudioSegments.decode(request.rangesJson, request.sourceDurationMs)
+            val replacements = mutableListOf<TranscriptFragmentPatch.Replacement>()
+            var completedMs = 0L
+            for (range in ranges) {
+                check()
+                val from = (range.start - 500).coerceAtLeast(0)
+                val until = (range.end + 500).coerceAtMost(record.duration)
+                val aligned = mutableListOf<SpeechToken>()
+                val windows = SpeechWindowBuffer(0, RecognitionModel.bundled.windowSamples) { pcm, base, final ->
+                    check()
+                    val silent = pcm.none { kotlin.math.abs(it) > 0.0001f }
+                    val consumed = if (silent) pcm.size else engine.transcribe(pcm, cancellation, final) { count, _ ->
+                        check()
+                        require(count in 1..pcm.size)
+                        val done = completedMs + (from + (base + count) / 16 - range.start).coerceIn(0, range.end - range.start)
+                        val progress = (done * 100 / request.audioDurationMs).toInt().coerceIn(1, 99)
+                        if (fragments.progress(request.recordId, request.requestId, progress) != 1) throw CancellationException()
+                    }
+                    require(consumed in 1..pcm.size && (!final || consumed == pcm.size))
+                    if (!silent) aligned += engine.timedTokens().map { token ->
+                        token.copy(startMs = (from + base / 16 + token.startMs).coerceAtMost(until),
+                            endMs = (from + base / 16 + token.endMs).coerceAtMost(until))
+                    }
+                    consumed
+                }
+                var decodedSamples = 0L
+                decoder.decodeRange(source, from, until, check) { samples, offset ->
+                    decodedSamples += samples.size
+                    windows.accept(samples, offset)
+                }
+                require(decodedSamples > 0) { "No audio decoded for the selected fragment" }
+                windows.finish(); check()
+                replacements += TranscriptFragmentPatch.Replacement(range, TranscriptFragmentPatch.crop(aligned, range))
+                completedMs += range.end - range.start
+            }
+            check()
+            library.commitTranscriptFragment(request, replacements, check)
+        } catch (cancel: CancellationException) {
+            fragments.finish(request.recordId, request.requestId,
+                if (coroutine.isActive) Transcript.CANCELLED else Transcript.QUEUED)
+            if (!coroutine.isActive) throw cancel
+        } catch (error: Exception) {
+            diagnostics.event("record=${request.recordId}: fragment recognition failed; original retained", error)
+            fragments.finish(request.recordId, request.requestId, Transcript.FAILED, context.getString(R.string.transcription_fragment_failed))
+        } catch (error: LinkageError) {
+            diagnostics.event("record=${request.recordId}: fragment runtime failed", error)
+            fragments.finish(request.recordId, request.requestId, Transcript.FAILED, context.getString(R.string.transcription_fragment_failed))
+        } finally {
+            wakeLock.release(); tokens.remove(request.recordId); source.delete(); lease.close()
+        }
+    }
 
     private suspend fun process(request: Transcript) {
         val cancellation = TranscriptionCancellation()

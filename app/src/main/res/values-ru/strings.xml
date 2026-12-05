@@ -376,4 +376,8 @@
     <string name="editor_analyze_again">Повторить анализ</string>
     <string name="editor_no_pauses">В этом диапазоне нет пауз для вырезания.</string>
     <string name="editor_pauses_result">Вырезаний: %1$d · Короче на %2$.2f с</string>
+
+    <string name="transcription_fragment">Распознать выделенный фрагмент</string>
+    <string name="transcription_fragment_help">Заменить расшифровку выделенного фрагмента? Слова на границах будут включены целиком. Аудио и остальная расшифровка сохранятся.</string>
+    <string name="transcription_fragment_failed">Не удалось обновить фрагмент. Прежняя расшифровка сохранена. Возможно, аудио или текст изменились.</string>
 </resources>

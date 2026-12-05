@@ -6,9 +6,10 @@ Dates below identify source snapshots, not publication dates.
 
 ## Unreleased
 
-- Skip pauses during playback with a persistent player-menu toggle.
-- Cut pauses inside the editor selection or the entire recording, with preview, word protection and undo.
-- Calculate automatic peak-based gain in the Level dialog.
+- Editor action to recognize the selected fragment again while preserving audio, the surrounding transcript, timestamps and bookmarks. Boundary words are included in full; the foreground queue publishes the replacement only after checking audio identity and transcript revision. Room schema 10 adds independent fragment jobs and preserves existing data.
+- Player menu rows only reserve trailing icon space when a checkmark is visible, preventing unnecessary wrapping.
+
+- Player menu: a persistent Skip pauses toggle shared by full and mini-player, without changing the source audio. Editor menu: Cut pauses in the A/B selection, or the whole recording when no markers are set, with analysis, preview and undo. Timed words are protected; saving remaps transcripts and bookmarks through the existing edit pipeline. Auto in the Level dialog measures the current draft range and suggests constant gain with 1 dB peak headroom (within the slider’s ±24 dB range).
 
 - Player A–B selections use the same translucent waveform fill as the editor; resetting the markers clears the fill.
 - Grouped player menu with adjacent Sharing/Recording panels and matching selection-sharing icons in the editor.

@@ -56,7 +56,7 @@ class BookmarksViewModel @Inject constructor(application: Application, private v
                     try {
                         database.transcriptDao().observe(id).map { text ->
                             if (text?.state != Transcript.DONE) null
-                            else listOf(text.alignmentJson, text.text, text.sourceHash, text.sidecarPath)
+                            else listOf(text.alignmentJson, text.text, text.sourceHash, text.sidecarPath, text.alignmentRevision)
                         }.distinctUntilChanged().collectLatest { key ->
                             val captions = if (key == null) null else withContext(io) { library.readBookmarkCaptions(id) }
                             if (generation == revision) state = state.copy(captions = captions)

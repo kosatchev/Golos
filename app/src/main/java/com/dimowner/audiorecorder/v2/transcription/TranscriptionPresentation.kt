@@ -15,6 +15,8 @@ interface TranscriptionPresentation {
     suspend fun read(id: Long): String
     suspend fun readTimed(id: Long): TimedTranscript?
     fun start(id: Long, force: Boolean = false)
+    fun startFragment(source: com.dimowner.audiorecorder.v2.editing.AudioEditSource,
+        selected: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>) {}
     fun deleteText(id: Long)
     fun cancel(id: Long)
     fun cancelAll()

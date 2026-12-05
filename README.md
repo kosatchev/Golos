@@ -26,9 +26,10 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 - Record audio and browse a folder-based recording library.
 - Play recordings with a waveform, playback controls and a shaded A–B selection matching the editor.
 - Trim and split recordings, preview edits, and import audio.
-- Skip pauses during playback. Cut pauses within the editor selection or the whole recording, with preview and undo. Calculate automatic gain in the Level dialog.
+- Skip pauses during playback, cut them within an editor selection or the whole recording, and calculate automatic gain in the Level dialog. Pause cuts protect timed words; saving updates transcript timestamps and bookmarks.
 - Transcribe recordings on the device with GigaAM or Parakeet.
 - Read timed transcripts, search text and follow playback.
+- Recognize an A–B fragment again from the editor menu, preserving the surrounding transcript and audio. A ready timed transcript is required; boundary words are included in full.
 - Search library folders and recordings with the toggle beside sorting; recognition settings remain available.
 - Search transcript words and phrases across the library; arrows reveal and highlight each match in the existing transcript panel.
 - Play a folder in the current sort order, with a queue counter in the mini-player.
@@ -63,6 +64,8 @@ Start a recording and grant microphone access. After stopping, open the recordin
 - The model is bundled in the APK. Speed and available memory depend on the device; transcripts can contain errors.
 - System-audio capture depends on Android and the playback app allowing capture.
 - Debug builds support ARM64 only.
+
+Current development builds use Room schema 10; updating preserves data, while schema-9 and older builds cannot reopen the upgraded database.
 
 ## Build
 
