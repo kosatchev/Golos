@@ -1,4 +1,4 @@
-Golos 3.0.0-rc.1 (versionCode 957)
+Golos 3.0.0 (versionCode 958)
 Copyright 2019 Dmytro Ponomarenko; upstream application attribution retained.
 Third-party runtime licenses and notices
 

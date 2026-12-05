@@ -6,7 +6,7 @@
 
 Record, edit and transcribe audio on Android.
 
-**3.0.0-rc.1** · Android 8.0 or later (API 26).
+**3.0.0** · Android 8.0 or later (API 26).
 
 Golos is a fork of [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 by Dmytro Ponomarenko.
@@ -45,8 +45,8 @@ Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version
 
 | APK | Model | Model weights | Model license |
 | --- | --- | --- | --- |
-| `golos-3.0.0-rc.1-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
-| `golos-3.0.0-rc.1-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
+| `golos-3.0.0-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
+| `golos-3.0.0-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
 
 Sizes above describe model weights, not total APK sizes. The model is selected at build time; there is no in-app selector. Both APKs install the same app and replace each other. Universal release APKs include `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`.
 
@@ -65,7 +65,7 @@ Start a recording and grant microphone access. After stopping, open the recordin
 - System-audio capture depends on Android and the playback app allowing capture.
 - Debug builds support ARM64 only.
 
-Current development builds use Room schema 10; updating preserves data, while schema-9 and older builds cannot reopen the upgraded database.
+Golos 3.0.0 uses Room schema 10. Updating preserves the current library, transcripts and bookmarks; older builds using schema 9 or below cannot reopen the upgraded database.
 
 ## Build
 
@@ -87,4 +87,4 @@ Report bugs and suggestions in [Issues](https://github.com/kosatchev/Golos/issue
 
 Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app is licensed under [Apache 2.0](LICENCE). Native components and models retain their own licenses. See [third-party notices and attribution](THIRD_PARTY_NOTICES.md).
 
-[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0-rc.1.md)
+[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0.md)

@@ -4,23 +4,25 @@
 
 Dates below identify source snapshots, not publication dates.
 
-## Unreleased
+## 3.0.0
 
-- Editor action to recognize the selected fragment again while preserving audio, the surrounding transcript, timestamps and bookmarks. Boundary words are included in full; the foreground queue publishes the replacement only after checking audio identity and transcript revision. Room schema 10 adds independent fragment jobs and preserves existing data.
-- Player menu rows only reserve trailing icon space when a checkmark is visible, preventing unnecessary wrapping.
+- Search folders, recording names/descriptions and transcript words or phrases from the library header. Transcript matches use inline highlighting, previous/next navigation and a counter.
+- Play the recordings in a folder in the current filtered/sorted order; the mini-player shows the queue position.
+- Share an A–B audio fragment as M4A/AAC or its aligned text from the player and editor. Actions are disabled without a suitable selection.
+- Skip pauses during playback without changing the recording. The setting is shared by the full and mini-player.
+- Cut quiet pauses in the editor selection, or the whole recording without A/B markers. Preview and undo are available; aligned words are protected and saving updates transcript times and bookmarks.
+- Use Auto in the Level dialog to calculate constant gain for the current range with peak headroom. This does not dynamically equalize quiet and loud speech.
+- Recognize a selected fragment again from the editor menu. Boundary words are included in full; surrounding text, audio and bookmarks are preserved. A ready timed transcript is required.
+- Use grouped player menus, matching selection-sharing icons and the same shaded A–B range in the player and editor.
+- Correct player-menu wrapping and preserve ready transcripts during cancellable fragment recognition.
+- Refresh timed text and bookmark captions when recognition changes word times only.
 
-- Player menu: a persistent Skip pauses toggle shared by full and mini-player, without changing the source audio. Editor menu: Cut pauses in the A/B selection, or the whole recording when no markers are set, with analysis, preview and undo. Timed words are protected; saving remaps transcripts and bookmarks through the existing edit pipeline. Auto in the Level dialog measures the current draft range and suggests constant gain with 1 dB peak headroom (within the slider’s ±24 dB range).
+Room 10 preserves existing data; schema-9 and older builds cannot reopen the upgraded database.
 
-- Player A–B selections use the same translucent waveform fill as the editor; resetting the markers clears the fill.
-- Grouped player menu with adjacent Sharing/Recording panels and matching selection-sharing icons in the editor.
-- Library transcript search with inline highlighting, previous/next navigation and a match counter.
-- Folder playback queues that respect the current filters and sort order; the mini-player shows the queue position.
-- Player/editor actions to share selected M4A/AAC audio or aligned text, disabled without a selection.
-- Room schema 9 adds a transactionally maintained transcript search index and preserves existing data.
+[Release notes](docs/releases/3.0.0.md)
 
 ## 3.0.0-rc.1 — 2026-12-01
 
-- Inline folder and recording search beside sorting, with a highlighted search toggle and recognition settings kept visible. The input slides in from the left while the action buttons stay in place.
 - Refined recording, library, bookmark and transcription controls.
 - More reliable recording sessions, audio exports and library recovery.
 - Fixes for transcript persistence, editor drafts and stale query results.
