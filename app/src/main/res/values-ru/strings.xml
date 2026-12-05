@@ -358,6 +358,8 @@
     <string name="fragment_share_failed">Не удалось отправить выделение. Проверьте доступность аудио и расшифровки с временными метками.</string>
     <string name="play_folder">Воспроизвести все</string>
     <string name="player_menu_record">Запись</string>
+
+    <string name="player_skip_pauses">Пропускать паузы</string>
     <string name="search_in_transcripts">В расшифровках</string>
     <string name="share_entire_record">Вся запись</string>
     <string name="share_fragment">Поделиться фрагментом</string>

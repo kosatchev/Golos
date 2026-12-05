@@ -132,6 +132,7 @@ fun TopAppBar(
     canRecognize: Boolean = false,
     recognitionStatus: com.dimowner.audiorecorder.v2.transcription.TranscriptStatus? = null,
     recordId: Long = -1,
+    skipSilence: Boolean = false,
 ) {
     val expanded = remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(recordId) { expanded.value = false }
@@ -206,6 +207,7 @@ fun TopAppBar(
                         onAction = { itemId ->
                             onHomeMenuItemClick(itemId)
                         },
+                        skipSilence = skipSilence,
                         expanded = expanded.value,
                         onDismiss = { expanded.value = false }
                     )

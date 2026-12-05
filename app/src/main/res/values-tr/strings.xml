@@ -358,6 +358,7 @@
     <string name="fragment_share_failed">Bu seçim paylaşılamadı. Sesin ve zaman damgalı dökümün kullanılabilir olduğunu kontrol edin.</string>
     <string name="play_folder">Tümünü oynat</string>
     <string name="player_menu_record">Kayıt</string>
+    <string name="player_skip_pauses">Duraklamaları atla</string>
     <string name="search_in_transcripts">Dökümlerde</string>
     <string name="share_entire_record">Kaydın tamamı</string>
     <string name="share_fragment">Bölümü paylaş</string>

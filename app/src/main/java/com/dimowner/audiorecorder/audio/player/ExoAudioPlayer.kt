@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.net.toUri
+import androidx.core.content.edit
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -63,13 +64,29 @@ private const val MAX_EXTENSION_LENGTH = 5
 class ExoAudioPlayer(
 	context: Context,
 	private val analyticsTracker: AnalyticsTracker,
-	factory: (Context) -> ExoPlayer = { ExoPlayer.Builder(it).setLooper(Looper.getMainLooper()).build() },
+	factory: (Context) -> ExoPlayer = { context ->
+        val renderers = object : androidx.media3.exoplayer.DefaultRenderersFactory(context) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
+                enableAudioOutputPlaybackParameters: Boolean): androidx.media3.exoplayer.audio.AudioSink {
+                val chain = androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain(
+                    emptyArray<androidx.media3.common.audio.AudioProcessor>(),
+                    androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor(
+                        1_000_000L, .25f, 250_000L, 10, 328.toShort()),
+                    androidx.media3.common.audio.SonicAudioProcessor())
+                return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setAudioProcessorChain(chain).build()
+            }
+        }
+        ExoPlayer.Builder(context, renderers).setLooper(Looper.getMainLooper()).build()
+    },
 ) : PlayerContractNew.Player {
 
 	private val actionsListeners = CopyOnWriteArrayList<PlayerContractNew.PlayerCallback>()
 
 	private val playerHandler = Handler(Looper.getMainLooper())
 	private val appContext = context.applicationContext
+    private val playbackPreferences = appContext.getSharedPreferences("playback-tools", Context.MODE_PRIVATE)
+    @Volatile private var skipSilence = playbackPreferences.getBoolean("skip-silence", false)
 
 	@Volatile
 	private var playerState = PlayerState.STOPPED
@@ -250,6 +267,7 @@ class ExoAudioPlayer(
 					.build(),
 				/* handleAudioFocus = */ true
 			)
+			setSkipSilenceEnabled(skipSilence)
 			addListener(playerListener)
 		}
 
@@ -427,6 +445,16 @@ class ExoAudioPlayer(
 			exoPlayer.setPlaybackSpeed(coerced)
 		}
 	}
+
+    override fun setSkipSilenceEnabled(enabled: Boolean) {
+        skipSilence = enabled
+        playbackPreferences.edit { putBoolean("skip-silence", enabled) }
+        runOnPlayerThread {
+            resetPositionInterpolation()
+            exoPlayer.setSkipSilenceEnabled(enabled)
+        }
+    }
+    override fun getSkipSilenceEnabled(): Boolean = skipSilence
 
 	override fun getPlaybackSpeed(): Float = playbackSpeed
 

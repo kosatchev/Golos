@@ -48,3 +48,4 @@ export tasks belong to `app/build.gradle.kts`; their generated JSON is under
 - Play folders in the filtered and sorted order, switch tracks from notification controls and keep only the current file in the full player. Renaming preserves playback position and selection.
 - Share selected audio as M4A/AAC or its timed transcript text from the player and editor.
 - Use matching menus, shaded A–B selections and adjacent submenus. Open the library and editor from the bottom bar, and Settings from either screen menu.
+- Skip pauses during playback without changing the original audio.

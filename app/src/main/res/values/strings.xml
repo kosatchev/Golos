@@ -378,6 +378,8 @@
     <string name="fragment_share_failed">Could not share this selection. Check that the audio and timed transcript are available.</string>
     <string name="play_folder">Play all</string>
     <string name="player_menu_record">Recording</string>
+
+    <string name="player_skip_pauses">Skip pauses</string>
     <string name="search_in_transcripts">In transcripts</string>
     <string name="share_entire_record">Entire recording</string>
     <string name="share_fragment">Share fragment</string>

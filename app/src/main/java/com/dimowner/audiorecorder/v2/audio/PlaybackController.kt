@@ -17,7 +17,7 @@ data class PlaybackQueue(val items: List<PlaybackQueueItem> = emptyList(), val i
 
 data class PlayerSnapshot(val path: String = "", val position: Long = 0,
     val status: PlayerState = PlayerState.STOPPED, val speed: Float = 1f,
-    val interval: PlaybackInterval? = null, val error: AppException? = null,
+    val interval: PlaybackInterval? = null, val error: AppException? = null, val skipSilence: Boolean = false,
     val name: String? = null)
 
 /** One application-scoped adapter over the existing engine, shared with the playback service. */
@@ -113,7 +113,7 @@ class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerC
         if (pendingQueue != null) revokeQueueTransport()
         engine.seek(mills)
     }
-    private val mutable = MutableStateFlow(PlayerSnapshot(speed = engine.getPlaybackSpeed()))
+    private val mutable = MutableStateFlow(PlayerSnapshot(speed = engine.getPlaybackSpeed(), skipSilence = engine.getSkipSilenceEnabled()))
     val snapshot = mutable.asStateFlow()
     private val observer = object : PlayerContractNew.PlayerCallback {
         override fun onStartPlay() { mutable.update { it.copy(status = PlayerState.PLAYING, error = null) } }
@@ -137,6 +137,10 @@ class PlaybackController(private val engine: PlayerContractNew.Player) : PlayerC
     override fun setPlaybackSpeed(speed: Float) {
         engine.setPlaybackSpeed(speed)
         mutable.update { it.copy(speed = speed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)) }
+    }
+    override fun setSkipSilenceEnabled(enabled: Boolean) {
+        engine.setSkipSilenceEnabled(enabled)
+        mutable.update { it.copy(skipSilence = enabled) }
     }
     override fun setPlaybackInterval(interval: PlaybackInterval?) {
         engine.setPlaybackInterval(interval)

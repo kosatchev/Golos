@@ -357,6 +357,7 @@
     <string name="fragment_share_failed">選択範囲を共有できませんでした。音声と時刻付きの文字起こしが利用可能か確認してください。</string>
     <string name="play_folder">すべて再生</string>
     <string name="player_menu_record">録音</string>
+    <string name="player_skip_pauses">無音をスキップ</string>
     <string name="search_in_transcripts">文字起こし内</string>
     <string name="share_entire_record">録音全体</string>
     <string name="share_fragment">選択した音声を共有</string>

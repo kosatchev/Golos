@@ -347,6 +347,7 @@ internal fun HomeScreen(
     val topBar: @Composable () -> Unit = {
         TopAppBar(
             canSaveAs = canSaveAs,
+            skipSilence = uiState.skipSilence,
             recordId = uiState.recordId, recognitionStatus = recognitionStatus,
             canRecognize = transcription != null && uiState.recordId >= 0 && !uiState.isRecording() &&
                 uiState.waveformState.durationMills > 0 && !uiState.isShowLoadingProgress && !uiState.isSavingRecording,
@@ -360,6 +361,7 @@ internal fun HomeScreen(
                         if (recognitionStatus?.state == Transcript.DONE) confirmRecognition = true else transcription?.start(uiState.recordId)
                     }
                     HomeDropDownMenuItemId.EDIT_AUDIO -> editAudio()
+                    HomeDropDownMenuItemId.SKIP_SILENCE -> onAction(HomeScreenAction.ToggleSkipSilence)
                     HomeDropDownMenuItemId.FLAG_FILE -> onAction(HomeScreenAction.ToggleFileFlag)
                     HomeDropDownMenuItemId.RESET_AB -> onAction(HomeScreenAction.ResetPlaybackMarkers)
                     HomeDropDownMenuItemId.SHARE_FRAGMENT -> onAction(HomeScreenAction.ShareSelection(false))

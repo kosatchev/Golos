@@ -374,6 +374,7 @@
     <string name="fragment_share_failed">No se pudo compartir esta selección. Comprueba que el audio y la transcripción con marcas de tiempo estén disponibles.</string>
     <string name="play_folder">Reproducir todo</string>
     <string name="player_menu_record">Grabación</string>
+    <string name="player_skip_pauses">Omitir pausas</string>
     <string name="search_in_transcripts">En las transcripciones</string>
     <string name="share_entire_record">Grabación completa</string>
     <string name="share_fragment">Compartir fragmento</string>

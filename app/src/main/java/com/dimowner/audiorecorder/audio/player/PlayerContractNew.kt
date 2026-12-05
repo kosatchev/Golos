@@ -60,6 +60,9 @@ interface PlayerContractNew {
 		 */
 		fun setPlaybackSpeed(speed: Float)
 
+        fun setSkipSilenceEnabled(enabled: Boolean) {}
+        fun getSkipSilenceEnabled(): Boolean = false
+
 		fun getPlaybackSpeed(): Float
 	}
 }

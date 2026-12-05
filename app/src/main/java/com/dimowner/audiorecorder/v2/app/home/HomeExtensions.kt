@@ -25,6 +25,7 @@ fun getHomeDroDownMenuItems(flagged: Boolean = false): List<DropDownMenuItem<Hom
             HomeDropDownMenuItemId.SETTINGS -> DropDownMenuItem(it, R.string.settings, R.drawable.ic_settings)
             HomeDropDownMenuItemId.IMPORT -> DropDownMenuItem(it, R.string.btn_import, R.drawable.ic_import)
             HomeDropDownMenuItemId.RECOGNIZE -> DropDownMenuItem(it, R.string.transcription_recognize, R.drawable.ic_transcribe)
+            HomeDropDownMenuItemId.SKIP_SILENCE -> DropDownMenuItem(it, R.string.player_skip_pauses, R.drawable.ic_skip_next)
             HomeDropDownMenuItemId.EDIT_AUDIO -> DropDownMenuItem(it, R.string.edit_title, R.drawable.ic_pencil)
             HomeDropDownMenuItemId.RESET_AB -> DropDownMenuItem(it, R.string.player_reset_ab, R.drawable.ic_reset_ab)
             HomeDropDownMenuItemId.FLAG_FILE -> DropDownMenuItem(it,

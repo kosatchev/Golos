@@ -365,6 +365,7 @@
     <string name="fragment_share_failed">Die Auswahl konnte nicht geteilt werden. Prüfe, ob Audio und Transkript mit Zeitmarken verfügbar sind.</string>
     <string name="play_folder">Alle abspielen</string>
     <string name="player_menu_record">Aufnahme</string>
+    <string name="player_skip_pauses">Pausen überspringen</string>
     <string name="search_in_transcripts">In Transkripten</string>
     <string name="share_entire_record">Gesamte Aufnahme</string>
     <string name="share_fragment">Ausschnitt teilen</string>

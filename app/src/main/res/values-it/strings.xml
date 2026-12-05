@@ -374,6 +374,7 @@
     <string name="fragment_share_failed">Impossibile condividere questa selezione. Verifica che l’audio e la trascrizione temporizzata siano disponibili.</string>
     <string name="play_folder">Riproduci tutto</string>
     <string name="player_menu_record">Registrazione</string>
+    <string name="player_skip_pauses">Salta le pause</string>
     <string name="search_in_transcripts">Nelle trascrizioni</string>
     <string name="share_entire_record">Intera registrazione</string>
     <string name="share_fragment">Condividi frammento</string>

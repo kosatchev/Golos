@@ -324,6 +324,7 @@
     <string name="fragment_share_failed">无法分享所选内容。请检查音频和带时间戳的转写是否可用。</string>
     <string name="play_folder">全部播放</string>
     <string name="player_menu_record">录音</string>
+    <string name="player_skip_pauses">跳过静音</string>
     <string name="search_in_transcripts">在转写中</string>
     <string name="share_entire_record">完整录音</string>
     <string name="share_fragment">分享片段</string>

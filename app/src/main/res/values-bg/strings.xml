@@ -334,6 +334,7 @@
     <string name="fragment_share_failed">Избраното не може да бъде споделено. Проверете дали аудиото и текстът с времеви маркери са налични.</string>
     <string name="play_folder">Пускане на всички</string>
     <string name="player_menu_record">Запис</string>
+    <string name="player_skip_pauses">Пропускане на паузи</string>
     <string name="search_in_transcripts">В транскрипциите</string>
     <string name="share_entire_record">Целият запис</string>
     <string name="share_fragment">Споделяне на откъс</string>

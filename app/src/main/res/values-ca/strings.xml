@@ -372,6 +372,7 @@
     <string name="fragment_share_failed">No s’ha pogut compartir la selecció. Comproveu que l’àudio i la transcripció temporitzada estiguin disponibles.</string>
     <string name="play_folder">Reprodueix-ho tot</string>
     <string name="player_menu_record">Enregistrament</string>
+    <string name="player_skip_pauses">Omet les pauses</string>
     <string name="search_in_transcripts">A les transcripcions</string>
     <string name="share_entire_record">Enregistrament complet</string>
     <string name="share_fragment">Comparteix el fragment</string>

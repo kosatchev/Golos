@@ -356,6 +356,7 @@
     <string name="fragment_share_failed">Не вдалося поділитися виділенням. Перевірте доступність аудіо та розшифровки з часовими мітками.</string>
     <string name="play_folder">Відтворити все</string>
     <string name="player_menu_record">Запис</string>
+    <string name="player_skip_pauses">Пропускати паузи</string>
     <string name="search_in_transcripts">У розшифровках</string>
     <string name="share_entire_record">Увесь запис</string>
     <string name="share_fragment">Поділитися фрагментом</string>

@@ -384,6 +384,7 @@
     <string name="fragment_share_failed">Nie można udostępnić zaznaczenia. Sprawdź dostępność dźwięku i transkrypcji ze znacznikami czasu.</string>
     <string name="play_folder">Odtwórz wszystko</string>
     <string name="player_menu_record">Nagranie</string>
+    <string name="player_skip_pauses">Pomijaj pauzy</string>
     <string name="search_in_transcripts">W transkrypcjach</string>
     <string name="share_entire_record">Całe nagranie</string>
     <string name="share_fragment">Udostępnij fragment</string>
