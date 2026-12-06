@@ -373,4 +373,7 @@
     <string name="share_fragment">Bölümü paylaş</string>
     <string name="share_selected_text">Seçili metni paylaş</string>
     <string name="start_recording_on_launch">Uygulama açıldığında kaydı başlat</string>
+    <string name="transcription_fragment">Seçili bölümü tanı</string>
+    <string name="transcription_fragment_failed">Bölüm güncellenemedi. Özgün döküm korundu. Ses veya döküm değişmiş olabilir.</string>
+    <string name="transcription_fragment_help">Seçili bölümün dökümü değiştirilsin mi? Sınırlardaki sözcükler bütünüyle dahil edilir. Ses ve dökümün geri kalanı korunur.</string>
 </resources>

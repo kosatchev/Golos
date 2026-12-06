@@ -58,6 +58,13 @@ class TranscriptionViewModel @Inject constructor(application: Application, priva
         val requested = withContext(Dispatchers.Main) { TranscriptionService.request(getApplication()) }
         if (!requested) { repository.startFailed(); throw IllegalStateException("Foreground start refused") }
     }
+    override fun startFragment(source: com.dimowner.audiorecorder.v2.editing.AudioEditSource,
+        selected: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>) = action {
+        if (!repository.enqueueFragment(source, selected)) return@action
+        repository.watchServiceStart()
+        val requested = withContext(Dispatchers.Main) { TranscriptionService.request(getApplication()) }
+        if (!requested) { repository.startFailed(); throw IllegalStateException("Foreground start refused") }
+    }
     override fun deleteText(id: Long) = action { repository.deleteText(id) }
     override fun cancel(id: Long) = action { repository.cancel(id) }
     override fun cancelAll() = action { repository.cancelAll() }

@@ -389,4 +389,7 @@
     <string name="share_fragment">Condividi frammento</string>
     <string name="share_selected_text">Condividi testo selezionato</string>
     <string name="start_recording_on_launch">Avvia la registrazione all’apertura dell’app</string>
+    <string name="transcription_fragment">Riconosci il frammento selezionato</string>
+    <string name="transcription_fragment_failed">Impossibile aggiornare il frammento. La trascrizione originale è conservata. L’audio o la trascrizione potrebbero essere cambiati.</string>
+    <string name="transcription_fragment_help">Sostituire la trascrizione del frammento selezionato? Le parole ai confini saranno incluse per intero. L’audio e il resto della trascrizione saranno conservati.</string>
 </resources>

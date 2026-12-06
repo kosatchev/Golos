@@ -27,7 +27,15 @@ class MonoResampler(private val sourceRate: Int, private val emit: (Float) -> Un
 }
 
 class PcmAudioDecoder @Inject constructor() {
-    fun decode(file: File, check: () -> Unit, consume: (FloatArray, Long) -> Unit) {
+    fun decode(file: File, check: () -> Unit, consume: (FloatArray, Long) -> Unit) =
+        decodeSlice(file, 0, null, check, consume)
+
+    fun decodeRange(file: File, startMs: Long, endMs: Long, check: () -> Unit, consume: (FloatArray, Long) -> Unit) {
+        require(startMs >= 0 && endMs > startMs)
+        decodeSlice(file, startMs, endMs, check, consume)
+    }
+
+    private fun decodeSlice(file: File, startMs: Long, endMs: Long?, check: () -> Unit, consume: (FloatArray, Long) -> Unit) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -37,6 +45,7 @@ class PcmAudioDecoder @Inject constructor() {
             } ?: throw IOException("No audio track")
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
+            if (startMs > 0) extractor.seekTo(startMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
             codec = decoder
             decoder.configure(format, null, null, 0)
@@ -61,7 +70,7 @@ class PcmAudioDecoder @Inject constructor() {
                     val input = decoder.dequeueInputBuffer(10000)
                     if (input >= 0) {
                         val size = extractor.readSampleData(decoder.getInputBuffer(input)!!, 0)
-                        if (size < 0) {
+                        if (size < 0 || endMs != null && extractor.sampleTime >= endMs * 1000) {
                             decoder.queueInputBuffer(input, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
@@ -93,7 +102,9 @@ class PcmAudioDecoder @Inject constructor() {
                             AudioFormat.ENCODING_PCM_8BIT -> 1
                             else -> throw IOException("Unsupported PCM encoding")
                         }
+                        var frame = 0L
                         while (pcm.remaining() >= width * channels) {
+                            val timeUs = info.presentationTimeUs + frame++ * 1_000_000 / rate
                             var mono = 0f
                             repeat(channels) {
                                 mono += when (encoding) {
@@ -107,7 +118,8 @@ class PcmAudioDecoder @Inject constructor() {
                                     else -> pcm.short / 32768f
                                 }
                             }
-                            resampler.accept(mono / channels)
+                            if (endMs == null || timeUs >= startMs * 1000 && timeUs < endMs * 1000)
+                                resampler.accept(mono / channels)
                         }
                         outputDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     } finally { decoder.releaseOutputBuffer(output, false) }

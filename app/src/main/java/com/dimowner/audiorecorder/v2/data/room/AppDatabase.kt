@@ -114,11 +114,26 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
-@Database(entities = [RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, BookmarkRow::class, EditOrigin::class, EditJob::class, com.dimowner.audiorecorder.v2.transcription.TranscriptSearchDocument::class], version = 9, exportSchema = false)
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transcripts ADD COLUMN alignmentRevision INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS transcript_fragment_jobs (
+            recordId INTEGER NOT NULL PRIMARY KEY, requestId TEXT NOT NULL,
+            sourceHash TEXT NOT NULL, sourceAdded INTEGER NOT NULL, sourceDurationMs INTEGER NOT NULL,
+            rangesJson TEXT NOT NULL, textRevision TEXT NOT NULL, state TEXT NOT NULL,
+            progress INTEGER NOT NULL, audioDurationMs INTEGER NOT NULL, batch INTEGER NOT NULL,
+            error TEXT NOT NULL, FOREIGN KEY(recordId) REFERENCES records(id) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""")
+    }
+}
+
+// Room emits FTS sync triggers with the FTS table; its content table must already exist.
+@Database(entities = [com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentJob::class, RecordEntity::class, LibraryEntry::class, Transcript::class, TranscriptToken::class, BookmarkRow::class, EditOrigin::class, EditJob::class, com.dimowner.audiorecorder.v2.transcription.TranscriptSearchDocument::class], version = 10, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun recordDao(): RecordDao
     abstract fun libraryDao(): LibraryDao
+    abstract fun transcriptFragmentDao(): com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentDao
     abstract fun transcriptDao(): TranscriptDao
     abstract fun bookmarkDao(): BookmarkDao
     abstract fun editDao(): EditDao
@@ -142,7 +157,7 @@ abstract class AppDatabase : RoomDatabase() {
                             db.execSQL("CREATE TRIGGER room_fts_content_sync_transcript_search_AFTER_UPDATE AFTER UPDATE ON transcripts WHEN OLD.text IS NOT NEW.text BEGIN INSERT INTO transcript_search(docid,text) VALUES(NEW.rowid,NEW.text); END")
                         }
                     })
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                     .build()
                 INSTANCE = instance
                 instance

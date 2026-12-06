@@ -224,6 +224,12 @@ class LibraryRepository @Inject constructor(
     suspend fun discoverTranscriptFile(id: Long) = documents.discoverTranscriptFile(id)
     suspend fun saveTranscriptFile(id: Long, replaceExisting: String? = null) = documents.saveTranscriptFile(id, replaceExisting)
     suspend fun queueTranscript(id: Long, engineId: String, batch: Long, force: Boolean = false) = documents.queueTranscript(id, engineId, batch, force)
+    suspend fun queueTranscriptFragment(source: com.dimowner.audiorecorder.v2.editing.AudioEditSource,
+        segments: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>, batch: Long) = documents.queueTranscriptFragment(source, segments, batch)
+    internal suspend fun commitTranscriptFragment(request: com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentJob,
+        replacements: List<com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentPatch.Replacement>, check: () -> Unit) =
+        documents.commitTranscriptFragment(request, replacements, check)
+
     suspend fun reloadBookmarks(id: Long) = documents.reloadBookmarks(id)
     suspend fun saveBookmark(id: Long, bookmark: com.dimowner.audiorecorder.v2.transcription.AudioBookmark) = documents.saveBookmark(id, bookmark)
     suspend fun deleteBookmark(id: Long, bookmarkId: String) = documents.deleteBookmark(id, bookmarkId)

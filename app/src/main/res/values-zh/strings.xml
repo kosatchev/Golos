@@ -339,4 +339,7 @@
     <string name="share_fragment">分享片段</string>
     <string name="share_selected_text">分享所选文本</string>
     <string name="start_recording_on_launch">打开应用时开始录音</string>
+    <string name="transcription_fragment">识别所选片段</string>
+    <string name="transcription_fragment_failed">无法更新片段。原始转写已保留。音频或转写可能已发生变化。</string>
+    <string name="transcription_fragment_help">是否替换所选片段的转写？边界处的词语将完整包含在内。音频和其余转写将保留。</string>
 </resources>

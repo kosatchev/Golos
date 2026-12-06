@@ -23,7 +23,7 @@ fun RecordTranscriptionProgress(progress: Float?, preparing: Boolean) {
 @Composable
 fun CurrentRecordTranscriptionProgress(recordId: Long, status: TranscriptStatus?) {
     val current = status?.takeIf { it.recordId == recordId && it.active }
-    RecordTranscriptionProgress(current?.progress?.div(100f), current?.phase == "preparing")
+    RecordTranscriptionProgress(current?.progress?.div(100f), current?.phase?.endsWith("preparing") == true)
 }
 
 @Composable

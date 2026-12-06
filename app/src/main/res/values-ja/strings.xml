@@ -372,4 +372,7 @@
     <string name="share_fragment">選択した音声を共有</string>
     <string name="share_selected_text">選択したテキストを共有</string>
     <string name="start_recording_on_launch">アプリ起動時に録音を開始</string>
+    <string name="transcription_fragment">選択範囲を文字起こし</string>
+    <string name="transcription_fragment_failed">選択範囲を更新できませんでした。元の文字起こしは保持されています。音声または文字起こしが変更された可能性があります。</string>
+    <string name="transcription_fragment_help">選択範囲の文字起こしを置き換えますか？境界にかかる単語は全体が含まれます。音声と残りの文字起こしは保持されます。</string>
 </resources>

@@ -389,4 +389,7 @@
     <string name="share_fragment">Compartir fragmento</string>
     <string name="share_selected_text">Compartir texto seleccionado</string>
     <string name="start_recording_on_launch">Iniciar la grabación al abrir la aplicación</string>
+    <string name="transcription_fragment">Reconocer el fragmento seleccionado</string>
+    <string name="transcription_fragment_failed">No se pudo actualizar el fragmento. Se conserva la transcripción original. Es posible que el audio o la transcripción hayan cambiado.</string>
+    <string name="transcription_fragment_help">¿Reemplazar la transcripción del fragmento seleccionado? Las palabras de los límites se incluirán completas. Se conservarán el audio y el resto de la transcripción.</string>
 </resources>

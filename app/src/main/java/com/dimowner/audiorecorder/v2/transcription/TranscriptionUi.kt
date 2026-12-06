@@ -89,8 +89,10 @@ fun TranscriptTextPanel(id: Long, name: String, vm: TranscriptionPresentation, e
     var failed by remember(id) { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(id) {
-        try { text = vm.read(id) } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { failed = true }
+    val documentFlow = remember(id, vm) { vm.observeTranscript(id) }
+    val document by documentFlow.collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(id, document?.text, document?.alignmentJson, document?.sidecarPath, document?.fileError) {
+        try { text = vm.read(id); failed = false } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { failed = true }
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) vm.saveText(id, uri)

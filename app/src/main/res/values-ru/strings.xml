@@ -374,4 +374,8 @@
     <string name="share_fragment">Поделиться фрагментом</string>
     <string name="share_selected_text">Поделиться текстом</string>
     <string name="start_recording_on_launch">Начинать запись при запуске приложения</string>
+
+    <string name="transcription_fragment">Распознать выделенный фрагмент</string>
+    <string name="transcription_fragment_failed">Не удалось обновить фрагмент. Прежняя расшифровка сохранена. Возможно, аудио или текст изменились.</string>
+    <string name="transcription_fragment_help">Заменить расшифровку выделенного фрагмента? Слова на границах будут включены целиком. Аудио и остальная расшифровка сохранятся.</string>
 </resources>

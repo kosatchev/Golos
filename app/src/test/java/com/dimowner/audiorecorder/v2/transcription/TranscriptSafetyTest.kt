@@ -16,6 +16,7 @@ class TranscriptSafetyTest {
         val doc = overlapping().copy(tokens = listOf(SpeechToken(1, "▁Дли", 100, 400),
             SpeechToken(2, "нное", 400, 600), SpeechToken(3, "▁слово", 800, 900)))
         assertEquals(600L, doc.words().first().endMs)
+        assertEquals(listOf(AudioSegment(800, 900)), TranscriptFragmentPatch.ranges(doc, listOf(AudioSegment(850, 880))))
     }
     @Test fun wordEndMustCoverAllItsSubwordTokens() {
         assertEquals("Valid overlapping token times must not shorten the spoken word", 2000L, overlapping().words().first().endMs)
@@ -24,6 +25,24 @@ class TranscriptSafetyTest {
         val spoken = overlapping().words().map { PauseRange(it.startMs, it.endMs) }
         val cuts = PauseRemoval.protect(listOf(PauseRange(1000, 1750)), spoken)
         assertTrue("The first token still covers 1000..1750 ms; no silence cut is safe there: $cuts", cuts.isEmpty())
+    }
+    @Test fun fragmentReplacementMustExpandAcrossTheWholeOverlappingWord() {
+        val doc = overlapping()
+        val range = TranscriptFragmentPatch.ranges(doc, listOf(AudioSegment(850, 880))).single()
+        val updated = TranscriptFragmentPatch.apply(doc, listOf(TranscriptFragmentPatch.Replacement(range,
+            listOf(SpeechToken(4, "▁замена", range.start, range.end)))))
+        assertEquals("Plaintext and token text must remain aligned after replacement",
+            TranscriptSearchIndex.normalize(updated.text),
+            TranscriptSearchIndex.normalize(updated.words().joinToString(" ") { it.text }))
+    }
+    @Test fun recognizingExistingBoundaryPunctuationMustNotDuplicateIt() {
+        val doc = TimedTranscript(text = "Один  два,\nТри.", sourceHash = "a".repeat(64), durationMs = 3000,
+            engineId = "test", completedSamples = 48000,
+            tokens = listOf(SpeechToken(1, "▁Один", 100, 500), SpeechToken(2, "▁два", 1000, 1600),
+                SpeechToken(3, "▁Три.", 2400, 2800))).validated()
+        val updated = TranscriptFragmentPatch.apply(doc, listOf(TranscriptFragmentPatch.Replacement(
+            AudioSegment(1000, 1600), listOf(SpeechToken(4, "▁новое,", 1000, 1600)))))
+        assertEquals("Один  новое,\nТри.", updated.text)
     }
     @Test fun activeWordReturnsToAnEarlierIntervalAfterAShorterOverlapEnds() {
         val lookup = TranscriptWordLookup(overlapping().words())

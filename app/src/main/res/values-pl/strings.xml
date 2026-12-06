@@ -399,4 +399,7 @@
     <string name="share_fragment">Udostępnij fragment</string>
     <string name="share_selected_text">Udostępnij zaznaczony tekst</string>
     <string name="start_recording_on_launch">Rozpocznij nagrywanie po otwarciu aplikacji</string>
+    <string name="transcription_fragment">Rozpoznaj zaznaczony fragment</string>
+    <string name="transcription_fragment_failed">Nie można zaktualizować fragmentu. Oryginalna transkrypcja została zachowana. Dźwięk lub transkrypcja mogły się zmienić.</string>
+    <string name="transcription_fragment_help">Zastąpić transkrypcję zaznaczonego fragmentu? Słowa na granicach zostaną uwzględnione w całości. Dźwięk i reszta transkrypcji zostaną zachowane.</string>
 </resources>

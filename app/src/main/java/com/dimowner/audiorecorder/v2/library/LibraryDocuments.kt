@@ -110,6 +110,59 @@ internal class LibraryDocuments(private val context: Context, private val databa
         true
     }
 
+    suspend fun queueTranscriptFragment(source: com.dimowner.audiorecorder.v2.editing.AudioEditSource,
+        selected: List<com.dimowner.audiorecorder.v2.editing.AudioSegment>, batch: Long): Boolean = mutex.withLock {
+        val id = source.recordId
+        val record = requireNotNull(records.getRecordById(id))
+        source.checkRecord(record)
+        require(id != recorderPrefs.recordedRecordId && !record.isMovedToRecycle)
+        require(database.transcriptDao().header(id)?.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE)
+        val fragments = database.transcriptFragmentDao()
+        if (fragments.get(id)?.state in listOf("queued", "running")) return@withLock false
+        val document = requireNotNull(transcriptFiles.readTimed(id))
+        source.checkHash(document.sourceHash)
+        val ranges = com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentPatch.ranges(document, selected)
+        require(ranges.isNotEmpty())
+        fragments.save(com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentJob(id,
+            java.util.UUID.randomUUID().toString(), source.sha256, source.added, source.duration,
+            com.dimowner.audiorecorder.v2.editing.AudioSegments.encode(ranges),
+            com.dimowner.audiorecorder.v2.transcription.bookmarkTextRevision(document),
+            audioDurationMs = ranges.sumOf { it.end - it.start }, batch = batch))
+        true
+    }
+
+    suspend fun commitTranscriptFragment(request: com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentJob,
+        replacements: List<com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentPatch.Replacement>,
+        check: () -> Unit) = mutex.withLock {
+        val record = requireNotNull(records.getRecordById(request.recordId))
+        require(!record.isMovedToRecycle && record.added == request.sourceAdded && record.duration == request.sourceDurationMs)
+        val document = requireNotNull(transcriptFiles.readTimed(request.recordId))
+        require(document.sourceHash == request.sourceHash)
+        check()
+        try {
+            transcriptFiles.updateBookmarks(request.recordId, document.bookmarks, beforeCommit = check,
+                transform = { current ->
+                    require(current.sourceHash == request.sourceHash &&
+                        com.dimowner.audiorecorder.v2.transcription.bookmarkTextRevision(current) == request.textRevision) {
+                        "Transcript changed during fragment recognition"
+                    }
+                    com.dimowner.audiorecorder.v2.transcription.TranscriptFragmentPatch.apply(current, replacements, check)
+                }, onCommitted = {
+                    check()
+                    if (database.transcriptFragmentDao().finish(request.recordId, request.requestId,
+                            com.dimowner.audiorecorder.v2.transcription.Transcript.DONE, progress = 100) != 1)
+                        throw CancellationException()
+                })
+        } catch (cancel: CancellationException) { throw cancel
+        } catch (failure: Exception) {
+            // The canonical Room commit owns the result even if provider publication is deferred.
+            if (database.transcriptFragmentDao().get(request.recordId)?.let {
+                    it.requestId == request.requestId && it.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DONE } != true) throw failure
+            transcriptFiles.failed(request.recordId, failure)
+        }
+        publish()
+    }
+
     suspend fun reloadBookmarks(id: Long) {
         discoverTranscriptFile(id)
         mutex.withLock { transcriptFiles.reloadBookmarks(id) }

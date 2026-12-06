@@ -390,4 +390,7 @@
     <string name="share_fragment">Partilhar excerto</string>
     <string name="share_selected_text">Partilhar texto selecionado</string>
     <string name="start_recording_on_launch">Iniciar a gravação ao abrir a aplicação</string>
+    <string name="transcription_fragment">Reconhecer o excerto selecionado</string>
+    <string name="transcription_fragment_failed">Não foi possível atualizar o excerto. A transcrição original foi preservada. O áudio ou a transcrição podem ter mudado.</string>
+    <string name="transcription_fragment_help">Substituir a transcrição do excerto selecionado? As palavras nos limites serão incluídas por inteiro. O áudio e o resto da transcrição serão preservados.</string>
 </resources>

@@ -394,4 +394,8 @@
     <string name="share_fragment">Share fragment</string>
     <string name="share_selected_text">Share selected text</string>
     <string name="start_recording_on_launch">Start recording when the app opens</string>
+
+    <string name="transcription_fragment">Recognize selected fragment</string>
+    <string name="transcription_fragment_failed">The fragment could not be updated. The original transcript is preserved. The audio or transcript may have changed.</string>
+    <string name="transcription_fragment_help">Replace the transcript of the selected fragment? Boundary words will be included in full. Audio and the rest of the transcript will be preserved.</string>
 </resources>

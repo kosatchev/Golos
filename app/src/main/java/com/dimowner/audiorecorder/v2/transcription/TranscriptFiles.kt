@@ -253,7 +253,8 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         }
     }
 
-    fun updateBookmarks(id: Long, bookmarks: List<AudioBookmark>, clearText: Boolean = false, beforeCommit: () -> Unit = {}) {
+    fun updateBookmarks(id: Long, bookmarks: List<AudioBookmark>, clearText: Boolean = false, beforeCommit: () -> Unit = {},
+        transform: ((TimedTranscript) -> TimedTranscript)? = null, onCommitted: () -> Unit = {}) {
         val record = requireNotNull(database.recordDao().getRecordById(id))
         require(!record.isMovedToRecycle && record.duration > 0)
         val external = isDocumentPath(record.path)
@@ -294,7 +295,7 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
         // A normal clear preserves external bookmark edits. An unpublished Room patch stays authoritative.
         val keptBookmarks = if (clearText && initial?.fileError.isNullOrEmpty() && bookmarkDocument != null &&
             bookmarkDocument.sourceHash == hash && bookmarkDocument.durationMs == record.duration) bookmarkDocument.bookmarks else bookmarks
-        val document = base.copy(version = 2, bookmarks = keptBookmarks.numberedOrder()).validated()
+        val document = (transform?.invoke(base) ?: base).copy(version = 2, bookmarks = keptBookmarks.numberedOrder()).validated()
         val previousHashes = listOfNotNull(initial?.sidecarPath, initial?.previousSidecarPath).filter(String::isNotEmpty).associateWith { path ->
             try { if (isTimedPath(path)) storage.digest(path) else null } catch (_: IOException) { null }
         }
@@ -309,17 +310,26 @@ class TranscriptFiles(private val context: Context, private val database: AppDat
             ?: initial?.previousSidecarPath.orEmpty()
         val previousHash = previousHashes[previous]
         val pending = context.getString(R.string.transcription_file_pending)
-        database.runInTransaction {
-            val current = dao.get(id)
-            if (current == null || clearText || current.state in listOf(Transcript.DOCUMENT, Transcript.DONE)) {
-                dao.save((current ?: Transcript(id)).copy(state = if (document.hasRecognition) Transcript.DONE else Transcript.DOCUMENT,
-                    text = document.text, progress = if (document.hasRecognition) 100 else 0,
-                    completedSamples = document.completedSamples, sourceHash = hash, engineId = document.engineId,
-                    alignmentJson = document.metadataJson(), audioDurationMs = record.duration,
-                    sidecarPath = target, previousSidecarPath = previous, fileError = pending))
-                dao.deleteTokens(id); dao.insertTokens(document.tokens.rows(id))
-            } else dao.fileState(id, target, previous.ifEmpty { current.previousSidecarPath }, pending)
-            database.bookmarkDao().replace(id, document.bookmarks)
+        try {
+            database.runInTransaction {
+                val current = dao.get(id)
+                if (current == null || clearText || current.state in listOf(Transcript.DOCUMENT, Transcript.DONE)) {
+                    dao.save((current ?: Transcript(id)).copy(state = if (document.hasRecognition) Transcript.DONE else Transcript.DOCUMENT,
+                        text = document.text, progress = if (document.hasRecognition) 100 else 0,
+                        completedSamples = document.completedSamples, sourceHash = hash, engineId = document.engineId,
+                        alignmentJson = document.metadataJson(), audioDurationMs = record.duration,
+                        alignmentRevision = (current?.alignmentRevision ?: 0) + if (transform != null) 1 else 0,
+                        sidecarPath = target, previousSidecarPath = previous, fileError = pending))
+                    dao.deleteTokens(id); dao.insertTokens(document.tokens.rows(id))
+                } else dao.fileState(id, target, previous.ifEmpty { current.previousSidecarPath }, pending)
+                database.bookmarkDao().replace(id, document.bookmarks)
+                onCommitted()
+            }
+        } catch (failure: Exception) {
+            // A cancelled/rejected transaction must not leave a newly created empty provider file.
+            if (external && existing == null) try { deletePath(target) }
+                catch (cleanup: Exception) { timber.log.Timber.w(cleanup) }
+            throw failure
         }
         val bytes = document.encode().toByteArray(Charsets.UTF_8)
         if (external) (context.contentResolver.openOutputStream(Uri.parse(target), "wt") ?: throw IOException("Document write unavailable"))

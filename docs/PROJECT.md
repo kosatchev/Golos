@@ -51,3 +51,4 @@ export tasks belong to `app/build.gradle.kts`; their generated JSON is under
 - Skip pauses during playback without changing the original audio.
 - Cut pauses within an editor selection or the whole recording, with word protection, preview and undo; saving updates transcript and bookmark times.
 - Calculate automatic constant gain in the editor Level dialog.
+- Recognize a selected audio fragment again while preserving the surrounding transcript; validate timing, punctuation and conflicting changes before saving.

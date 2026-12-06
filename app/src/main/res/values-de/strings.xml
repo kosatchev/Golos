@@ -380,4 +380,7 @@
     <string name="share_fragment">Ausschnitt teilen</string>
     <string name="share_selected_text">Ausgewählten Text teilen</string>
     <string name="start_recording_on_launch">Aufnahme beim Öffnen der App starten</string>
+    <string name="transcription_fragment">Ausgewählten Ausschnitt erkennen</string>
+    <string name="transcription_fragment_failed">Der Ausschnitt konnte nicht aktualisiert werden. Das ursprüngliche Transkript bleibt erhalten. Audio oder Transkript könnten sich geändert haben.</string>
+    <string name="transcription_fragment_help">Transkript des ausgewählten Ausschnitts ersetzen? Wörter an den Grenzen werden vollständig einbezogen. Audio und übriges Transkript bleiben erhalten.</string>
 </resources>

@@ -387,4 +387,7 @@
     <string name="share_fragment">Compartilhar trecho</string>
     <string name="share_selected_text">Compartilhar texto selecionado</string>
     <string name="start_recording_on_launch">Iniciar a gravação ao abrir o app</string>
+    <string name="transcription_fragment">Reconhecer trecho selecionado</string>
+    <string name="transcription_fragment_failed">Não foi possível atualizar o trecho. A transcrição original foi preservada. O áudio ou a transcrição podem ter mudado.</string>
+    <string name="transcription_fragment_help">Substituir a transcrição do trecho selecionado? As palavras nos limites serão incluídas por inteiro. O áudio e o restante da transcrição serão preservados.</string>
 </resources>

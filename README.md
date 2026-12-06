@@ -91,3 +91,4 @@ Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app i
 - Skip pauses during playback without changing the original audio.
 - Cut pauses within an editor selection or the whole recording, with word protection, preview and undo; saving updates transcript and bookmark times.
 - Calculate automatic constant gain in the editor Level dialog.
+- Recognize a selected audio fragment again while preserving the surrounding transcript; validate timing, punctuation and conflicting changes before saving.

@@ -411,4 +411,7 @@
     <string name="share_fragment">مشاركة المقطع</string>
     <string name="share_selected_text">مشاركة النص المحدد</string>
     <string name="start_recording_on_launch">بدء التسجيل عند فتح التطبيق</string>
+    <string name="transcription_fragment">تفريغ المقطع المحدد</string>
+    <string name="transcription_fragment_failed">تعذر تحديث المقطع. حُفظ النص الأصلي. ربما تغير الصوت أو النص.</string>
+    <string name="transcription_fragment_help">هل تريد استبدال نص المقطع المحدد؟ ستُضمّن الكلمات عند الحدود بالكامل. سيُحفظ الصوت وبقية النص.</string>
 </resources>

@@ -349,4 +349,7 @@
     <string name="share_fragment">Споделяне на откъс</string>
     <string name="share_selected_text">Споделяне на избрания текст</string>
     <string name="start_recording_on_launch">Запис при стартиране на приложението</string>
+    <string name="transcription_fragment">Разпознаване на избрания откъс</string>
+    <string name="transcription_fragment_failed">Откъсът не може да бъде обновен. Оригиналната транскрипция е запазена. Аудиото или текстът може да са променени.</string>
+    <string name="transcription_fragment_help">Да се замени ли транскрипцията на избрания откъс? Граничните думи ще бъдат включени изцяло. Аудиото и останалият текст ще бъдат запазени.</string>
 </resources>

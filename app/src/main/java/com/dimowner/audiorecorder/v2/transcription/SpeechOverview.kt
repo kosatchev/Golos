@@ -12,6 +12,6 @@ data class SpeechOverview(val progress: Float? = null, val preparing: Boolean = 
 
 fun speechOverview(rows: Collection<TranscriptStatus>): SpeechOverview {
     val progress = aggregateProgress(rows)
-    return SpeechOverview(progress, progress == 0f && rows.filter { it.active }.all { it.phase == "preparing" },
+    return SpeechOverview(progress, progress == 0f && rows.filter { it.active }.all { it.phase.endsWith("preparing") },
         rows.any { it.active }, rows.any { it.active || it.error.isNotEmpty() })
 }

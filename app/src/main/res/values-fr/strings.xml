@@ -361,4 +361,7 @@
     <string name="share_fragment">Partager l’extrait</string>
     <string name="share_selected_text">Partager le texte sélectionné</string>
     <string name="start_recording_on_launch">Démarrer l’enregistrement à l’ouverture de l’application</string>
+    <string name="transcription_fragment">Reconnaître l’extrait sélectionné</string>
+    <string name="transcription_fragment_failed">Impossible de mettre à jour l’extrait. La transcription originale est conservée. L’audio ou la transcription ont peut-être changé.</string>
+    <string name="transcription_fragment_help">Remplacer la transcription de l’extrait sélectionné ? Les mots aux limites seront inclus en entier. L’audio et le reste de la transcription seront conservés.</string>
 </resources>

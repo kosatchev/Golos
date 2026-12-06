@@ -60,6 +60,7 @@ import com.dimowner.audiorecorder.v2.editing.LevelChange
 import com.dimowner.audiorecorder.v2.editing.JoinTransition
 import com.dimowner.audiorecorder.v2.editing.CutTransitions
 import com.dimowner.audiorecorder.v2.editing.needsPcm
+import com.dimowner.audiorecorder.v2.editing.slice
 import com.dimowner.audiorecorder.v2.theme.AppTheme
 
 private val frameAlignedFormats = setOf("m4a", "mp4", "3gp", "3gpp", "aac", "amr", "awb")
@@ -94,6 +95,20 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     val duration = state.duration
     val recognitionStatus = rememberRecordTranscriptionStatus(record?.id ?: -1L, transcription)
     var confirmRecognition by rememberSaveable(record?.id) { mutableStateOf(false) }
+    var confirmFragmentRecognition by rememberSaveable(record?.id) { mutableStateOf(false) }
+    if (confirmFragmentRecognition) AlertDialog(onDismissRequest = { confirmFragmentRecognition = false },
+        title = { Text(stringResource(R.string.transcription_fragment)) },
+        text = { Text(stringResource(R.string.transcription_fragment_help)) },
+        confirmButton = { TextButton(onClick = {
+            confirmFragmentRecognition = false
+            val current = state.draft
+            val source = state.source
+            if (current != null && source != null && current.selection.hasMarkers) {
+                onPause()
+                transcription?.startFragment(source, current.segments.slice(current.selection.start, current.selection.end))
+            }
+        }) { Text(stringResource(R.string.transcription_recognize)) } },
+        dismissButton = { TextButton(onClick = { confirmFragmentRecognition = false }) { Text(stringResource(R.string.editor_cancel)) } })
     if (confirmRecognition) RecognizeAgainDialog(onDismiss = { confirmRecognition = false }, onConfirm = {
         confirmRecognition = false; onPause(); record?.let { transcription?.start(it.id, force = true) }
     })
@@ -143,6 +158,9 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
     LaunchedEffect(bookmarkState.error) {
         if (bookmarkState.error.isNotEmpty()) bookmarkFeedback.showSnackbar(bookmarkState.error)
     }
+    LaunchedEffect(recognitionStatus?.error) {
+        recognitionStatus?.error?.takeIf { it.isNotEmpty() }?.let { bookmarkFeedback.showSnackbar(it) }
+    }
     LaunchedEffect(transcription?.error) {
         val error = transcription?.error.orEmpty()
         if (error.isNotEmpty()) { bookmarkFeedback.showSnackbar(error); transcription?.dismissError() }
@@ -185,6 +203,12 @@ internal fun AudioEditorScreen(state: AudioEditorState, busy: Boolean, hasOrigin
                                 if (recognitionStatus?.state == Transcript.DONE) confirmRecognition = true
                                 else record?.let { transcription?.start(it.id) }
                             })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.transcription_fragment)) },
+                            enabled = !busy && draft?.selection?.hasMarkers == true && state.source != null &&
+                                transcription != null && recognitionStatus?.active != true &&
+                                bookmarkState.captions?.words?.isNotEmpty() == true,
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_transcribe), null) },
+                            onClick = { showMenu = false; onPause(); confirmFragmentRecognition = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks_add)) }, enabled = !busy && bookmarkState.ready,
                             leadingIcon = { Icon(painterResource(R.drawable.ic_bookmark_add), null) },
                             onClick = { showMenu = false; val at = state.position; onPause(); bookmarkUi.add(at, bookmarkState.captions?.caption(at).orEmpty()) })
