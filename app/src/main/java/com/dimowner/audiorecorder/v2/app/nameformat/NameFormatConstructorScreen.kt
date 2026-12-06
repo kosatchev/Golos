@@ -39,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -130,6 +131,7 @@ internal fun NameFormatConstructorScreen(
                 onBackPressed = onPopBackStack,
                 scrollBehavior = scrollBehavior,
                 actionButtonText = stringResource(R.string.btn_save),
+                actionIcon = Icons.Default.Save,
                 onActionClick = {
                     onAction(NameFormatConstructorAction.Save)
                     onPopBackStack()

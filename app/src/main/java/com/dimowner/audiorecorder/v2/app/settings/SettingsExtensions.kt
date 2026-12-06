@@ -56,8 +56,7 @@ import timber.log.Timber
 import androidx.core.net.toUri
 
 /**
- * Builds the name format entries shown in the settings dropdown. [NameFormat.Custom] is only
- * offered once the user has built a format in the name format constructor.
+ * Builds the name format entries with a persistent custom slot before the built-in formats.
  *
  * @param customTokens Tokens of the user built format, see `PrefsV2.customNameFormat`.
  */
@@ -70,11 +69,7 @@ fun makeNameFormats(customTokens: List<NameFormatToken> = emptyList()): List<Nam
         NameFormat.DateLong,
         NameFormat.Timestamp,
     ).map { it.toNameFormatItem(customTokens) }
-    return if (customTokens.isEmpty()) {
-        presets
-    } else {
-        presets + NameFormat.Custom.toNameFormatItem(customTokens)
-    }
+    return listOf(NameFormat.Custom.toNameFormatItem(customTokens)) + presets
 }
 
 /**
@@ -83,6 +78,7 @@ fun makeNameFormats(customTokens: List<NameFormatToken> = emptyList()): List<Nam
  * @param customTokens Tokens used to render [NameFormat.Custom]; ignored by the presets.
  */
 fun NameFormat.toNameFormatItem(customTokens: List<NameFormatToken> = emptyList()): NameFormatItem {
+    if (this == NameFormat.Custom && customTokens.isEmpty()) return NameFormatItem(this, "")
     val text = when (this) {
         NameFormat.Record -> FileUtil.generateRecordNameCounted(1)
         NameFormat.Date -> FileUtil.generateRecordNameDateVariant()

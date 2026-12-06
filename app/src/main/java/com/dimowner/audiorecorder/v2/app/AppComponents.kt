@@ -247,7 +247,8 @@ fun ScrollableTitleBar(
     onBackPressed: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
     actionButtonText: String = "",
-    onActionClick: (() -> Unit)? = null
+    onActionClick: (() -> Unit)? = null,
+    actionIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     TopAppBar(
         title = {
@@ -280,16 +281,20 @@ fun ScrollableTitleBar(
         },
         actions = {
             if (onActionClick != null) {
-                Button(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .wrapContentSize(),
-                    onClick = { onActionClick() }
-                ) {
-                    Text(
-                        text = actionButtonText,
-                        fontSize = 16.sp,
-                    )
+                if (actionIcon != null) IconButton(onClick = onActionClick) {
+                    Icon(actionIcon, contentDescription = actionButtonText)
+                } else {
+                    Button(
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .wrapContentSize(),
+                        onClick = { onActionClick() }
+                    ) {
+                        Text(
+                            text = actionButtonText,
+                            fontSize = 16.sp,
+                        )
+                    }
                 }
             }
         },

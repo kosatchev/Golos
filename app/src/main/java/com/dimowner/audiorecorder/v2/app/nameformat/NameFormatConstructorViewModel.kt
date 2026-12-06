@@ -33,6 +33,7 @@ import com.dimowner.audiorecorder.v2.data.model.presetTokens
 import com.dimowner.audiorecorder.v2.data.model.MAX_RECORDING_NAME_BYTES
 import com.dimowner.audiorecorder.v2.data.model.MAX_RECORDING_NAME_LENGTH
 import com.dimowner.audiorecorder.v2.data.model.safeRecordingName
+import com.dimowner.audiorecorder.v2.data.model.RecordingFormat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -49,8 +50,6 @@ const val MAX_NAME_FORMAT_TEXT_LENGTH = 30
  * characters long each.
  */
 const val MAX_NAME_FORMAT_LENGTH = MAX_RECORDING_NAME_LENGTH
-
-private const val PREVIEW_EXTENSION = ".m4a"
 
 @HiltViewModel
 internal class NameFormatConstructorViewModel @Inject constructor(
@@ -141,23 +140,22 @@ internal class NameFormatConstructorViewModel @Inject constructor(
     private fun List<NameFormatToken>.toPreview(): String {
         if (isEmpty()) return ""
         val rendered = formatRecordName(counter = prefs.recordCounter)
-        return if (rendered.isBlank()) "" else safeRecordingName(rendered) + PREVIEW_EXTENSION
+        val extension = when (prefs.settingRecordingFormat) {
+            RecordingFormat.Wav -> ".wav"
+            RecordingFormat.ThreeGp -> ".3gp"
+            RecordingFormat.M4a -> ".m4a"
+        }
+        return if (rendered.isBlank()) "" else safeRecordingName(rendered) + extension
     }
 
     /**
-     * Stores the constructed format. A format matching a preset is stored as that preset instead of
-     * a custom one, so that the settings dropdown does not end up with two identical entries.
+     * Replaces and selects the custom slot, including when its tokens match a built-in format.
      */
     private fun save() {
         val tokens = _state.value.tokens
         if (tokens.isEmpty()) return
-        val preset = tokens.matchingPreset()
-        if (preset != null) {
-            prefs.settingNamingFormat = preset
-        } else {
-            prefs.customNameFormat = tokens
-            prefs.settingNamingFormat = NameFormat.Custom
-        }
+        prefs.customNameFormat = tokens
+        prefs.settingNamingFormat = NameFormat.Custom
     }
 
     private companion object { const val DRAFT_KEY = "nameFormat.draft" }

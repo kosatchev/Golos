@@ -31,16 +31,41 @@ class NameFormatDraftTest {
     private fun editor(saved: SavedStateHandle = SavedStateHandle()) =
         NameFormatConstructorViewModel(prefs, saved).apply { onAction(NameFormatConstructorAction.InitScreen) }
 
-    @Test fun savingAPresetRetainsTheCustomFormatAndItsSettingsChoice() {
+    @Test fun previewUsesTheSelectedAudioExtensionAndKeepsTheStoredTemplateUnchanged() {
         prefs.customNameFormat = custom
         prefs.settingNamingFormat = NameFormat.Custom
+        for ((format, extension) in listOf(RecordingFormat.M4a to ".m4a", RecordingFormat.Wav to ".wav",
+            RecordingFormat.ThreeGp to ".3gp")) {
+            prefs.settingRecordingFormat = format
+            assertEquals(custom.formatRecordName(counter = prefs.recordCounter) + extension, editor().state.value.preview)
+            assertEquals(custom, prefs.customNameFormat)
+        }
+    }
+
+    @Test fun switchingBuiltInFormatsRetainsTheCustomSlotAfterReopeningPreferences() {
+        prefs.customNameFormat = custom
+        prefs.settingNamingFormat = NameFormat.Custom
+        for (preset in NameFormat.entries.filter { it != NameFormat.Custom }) {
+            prefs.settingNamingFormat = preset
+            assertEquals(custom, PrefsV2Impl(app).customNameFormat)
+        }
+        prefs.settingNamingFormat = NameFormat.Custom
+        val reopened = PrefsV2Impl(app)
+        assertEquals(NameFormat.Custom, reopened.settingNamingFormat)
+        assertEquals(custom, reopened.customNameFormat)
+        assertEquals(NameFormat.Custom, makeNameFormats(reopened.customNameFormat).first().nameFormat)
+        assertEquals(custom, editor().state.value.tokens)
+    }
+
+    @Test fun savingAPresetInTheConstructorReplacesAndSelectsTheCustomSlot() {
+        prefs.customNameFormat = custom
         val vm = editor()
         vm.onAction(NameFormatConstructorAction.ApplyPreset(NameFormat.DateIso8601))
         vm.onAction(NameFormatConstructorAction.Save)
         val reopened = PrefsV2Impl(app)
-        assertEquals(NameFormat.DateIso8601, reopened.settingNamingFormat)
-        assertEquals(custom, reopened.customNameFormat)
-        assertTrue(makeNameFormats(reopened.customNameFormat).any { it.nameFormat == NameFormat.Custom })
+        assertEquals(NameFormat.Custom, reopened.settingNamingFormat)
+        assertEquals(NameFormat.DateIso8601.presetTokens(), reopened.customNameFormat)
+        assertEquals(NameFormat.Custom, makeNameFormats(reopened.customNameFormat).first().nameFormat)
     }
 
     @Test fun repeatedInitialisationKeepsUnsavedTokensAndTheirOrder() {

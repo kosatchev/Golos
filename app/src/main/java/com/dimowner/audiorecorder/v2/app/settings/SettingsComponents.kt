@@ -179,11 +179,16 @@ fun DropDownSetting(
             com.dimowner.audiorecorder.v2.data.model.NameFormat.DateLong -> R.string.settings_name_long
             com.dimowner.audiorecorder.v2.data.model.NameFormat.Timestamp -> R.string.settings_name_timestamp
             com.dimowner.audiorecorder.v2.data.model.NameFormat.Custom -> R.string.settings_name_custom
-        }), nameExampleForFormat(it.nameText, format)) }, icon = R.drawable.ic_title,
-        onSelect = { value -> items.firstOrNull { it.nameFormat == value }?.let(onSelect) },
+        }), if (it.nameText.isBlank()) stringResource(R.string.settings_not_set)
+            else nameExampleForFormat(it.nameText, format)) }, icon = R.drawable.ic_title,
+        onSelect = { value -> items.firstOrNull { it.nameFormat == value }?.let { item ->
+            if (item.nameFormat == com.dimowner.audiorecorder.v2.data.model.NameFormat.Custom && item.nameText.isBlank())
+                onEditNameFormat?.invoke()
+            else onSelect(item)
+        } },
         summary = selectedItem?.let { nameExampleForFormat(it.nameText, format) })
     if (onEditNameFormat != null) PreferenceRow(stringResource(R.string.name_format_edit),
-        icon = R.drawable.ic_pencil, onClick = onEditNameFormat)
+        icon = R.drawable.ic_pencil, onClick = onEditNameFormat, destination = PreferenceDestination.PAGE)
 }
 
 @Composable

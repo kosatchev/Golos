@@ -42,6 +42,7 @@ class NameFormatConstructorViewModelTest {
     @Before
     fun setup() {
         prefs = mockk(relaxed = true)
+        every { prefs.settingRecordingFormat } returns com.dimowner.audiorecorder.v2.data.model.RecordingFormat.M4a
     }
 
     private fun viewModelWithTokens(vararg types: NameFormatTokenType): NameFormatConstructorViewModel {
