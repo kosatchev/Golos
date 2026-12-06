@@ -368,26 +368,28 @@
     <string name="operation_source_changed">El fitxer d’àudio o el seu document ha canviat. Actualitza la gravació i torna-ho a provar.</string>
     <string name="operation_busy">La gravació està ocupada. Espera que acabi l’operació actual.</string>
     <string name="operation_not_found">La gravació ja no està disponible.</string>
-    <string name="editor_analysis_failed">No s’ha pogut analitzar aquest interval. Proveu una selecció més petita.</string>
-    <string name="editor_analyze_again">Torna a analitzar</string>
-    <string name="editor_auto_gain">Auto</string>
-    <string name="editor_cut_pauses">Retalla les pauses</string>
-    <string name="editor_no_pauses">No hi ha pauses per retallar en aquest interval.</string>
-    <string name="editor_pause_help">Escurça les pauses silencioses d’almenys 1 segon a 0,25 segons. Es protegeixen les paraules temporitzades. Els canvis es poden desfer; deseu per escriure l’àudio i actualitzar els temps de la transcripció i els marcadors.</string>
-    <string name="editor_pauses_result">Retalls: %1$d · %2$.2f s menys</string>
-    <string name="editor_scope_all">A tot l’enregistrament</string>
-    <string name="editor_scope_selection">A la selecció</string>
+
+    <!-- Selection sharing, transcript search and pause tools -->
+    <string name="share_fragment">Comparteix el fragment</string>
+    <string name="share_selected_text">Comparteix el text seleccionat</string>
     <string name="fragment_preparing">S’està preparant la selecció…</string>
     <string name="fragment_share_failed">No s’ha pogut compartir la selecció. Comproveu que l’àudio i la transcripció temporitzada estiguin disponibles.</string>
     <string name="play_folder">Reprodueix-ho tot</string>
-    <string name="player_menu_record">Enregistrament</string>
-    <string name="player_skip_pauses">Omet les pauses</string>
     <string name="search_in_transcripts">A les transcripcions</string>
+    <string name="player_menu_record">Enregistrament</string>
     <string name="share_entire_record">Enregistrament complet</string>
-    <string name="share_fragment">Comparteix el fragment</string>
-    <string name="share_selected_text">Comparteix el text seleccionat</string>
-    <string name="start_recording_on_launch">Comença a gravar en obrir l’aplicació</string>
+    <string name="player_skip_pauses">Omet les pauses</string>
+    <string name="editor_cut_pauses">Retalla les pauses</string>
+    <string name="editor_auto_gain">Auto</string>
+    <string name="editor_scope_selection">A la selecció</string>
+    <string name="editor_scope_all">A tot l’enregistrament</string>
+    <string name="editor_pause_help">Escurça les pauses silencioses d’almenys 1 segon a 0,25 segons. Es protegeixen les paraules temporitzades. Els canvis es poden desfer; deseu per escriure l’àudio i actualitzar els temps de la transcripció i els marcadors.</string>
+    <string name="editor_analysis_failed">No s’ha pogut analitzar aquest interval. Proveu una selecció més petita.</string>
+    <string name="editor_analyze_again">Torna a analitzar</string>
+    <string name="editor_no_pauses">No hi ha pauses per retallar en aquest interval.</string>
+    <string name="editor_pauses_result">Retalls: %1$d · %2$.2f s menys</string>
     <string name="transcription_fragment">Reconeix el fragment seleccionat</string>
-    <string name="transcription_fragment_failed">No s’ha pogut actualitzar el fragment. Es conserva la transcripció original. És possible que l’àudio o la transcripció hagin canviat.</string>
     <string name="transcription_fragment_help">Voleu substituir la transcripció del fragment seleccionat? Les paraules dels límits s’inclouran senceres. Es conservaran l’àudio i la resta de la transcripció.</string>
+    <string name="transcription_fragment_failed">No s’ha pogut actualitzar el fragment. Es conserva la transcripció original. És possible que l’àudio o la transcripció hagin canviat.</string>
+    <string name="start_recording_on_launch">Comença a gravar en obrir l’aplicació</string>
 </resources>

@@ -1,6 +1,6 @@
 {
-  "versionName": "3.0.0-rc.1",
-  "versionCode": 957,
+  "versionName": "3.0.0",
+  "versionCode": 958,
   "components": [
     {
       "component": "androidx.activity:activity-compose:1.13.0",

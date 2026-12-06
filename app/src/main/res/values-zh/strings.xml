@@ -320,26 +320,28 @@
     <string name="operation_source_changed">音频或其文档已更改。请刷新录音后重试。</string>
     <string name="operation_busy">录音正在使用中。请等待当前操作完成。</string>
     <string name="operation_not_found">录音已不可用。</string>
-    <string name="editor_analysis_failed">无法分析此范围。请尝试缩小所选范围。</string>
-    <string name="editor_analyze_again">重新分析</string>
-    <string name="editor_auto_gain">自动</string>
-    <string name="editor_cut_pauses">剪除静音</string>
-    <string name="editor_no_pauses">此范围内没有可剪除的静音。</string>
-    <string name="editor_pause_help">将至少 1 秒的安静停顿缩短至 0.25 秒。带时间戳的词语会受到保护。更改可以撤销；保存后将写入音频，并更新转写时间戳和书签。</string>
-    <string name="editor_pauses_result">剪切次数：%1$d · 缩短 %2$.2f 秒</string>
-    <string name="editor_scope_all">整段录音中</string>
-    <string name="editor_scope_selection">所选范围内</string>
+
+    <!-- Selection sharing, transcript search and pause tools -->
+    <string name="share_fragment">分享片段</string>
+    <string name="share_selected_text">分享所选文本</string>
     <string name="fragment_preparing">正在准备所选内容…</string>
     <string name="fragment_share_failed">无法分享所选内容。请检查音频和带时间戳的转写是否可用。</string>
     <string name="play_folder">全部播放</string>
-    <string name="player_menu_record">录音</string>
-    <string name="player_skip_pauses">跳过静音</string>
     <string name="search_in_transcripts">在转写中</string>
+    <string name="player_menu_record">录音</string>
     <string name="share_entire_record">完整录音</string>
-    <string name="share_fragment">分享片段</string>
-    <string name="share_selected_text">分享所选文本</string>
-    <string name="start_recording_on_launch">打开应用时开始录音</string>
+    <string name="player_skip_pauses">跳过静音</string>
+    <string name="editor_cut_pauses">剪除静音</string>
+    <string name="editor_auto_gain">自动</string>
+    <string name="editor_scope_selection">所选范围内</string>
+    <string name="editor_scope_all">整段录音中</string>
+    <string name="editor_pause_help">将至少 1 秒的安静停顿缩短至 0.25 秒。带时间戳的词语会受到保护。更改可以撤销；保存后将写入音频，并更新转写时间戳和书签。</string>
+    <string name="editor_analysis_failed">无法分析此范围。请尝试缩小所选范围。</string>
+    <string name="editor_analyze_again">重新分析</string>
+    <string name="editor_no_pauses">此范围内没有可剪除的静音。</string>
+    <string name="editor_pauses_result">剪切次数：%1$d · 缩短 %2$.2f 秒</string>
     <string name="transcription_fragment">识别所选片段</string>
-    <string name="transcription_fragment_failed">无法更新片段。原始转写已保留。音频或转写可能已发生变化。</string>
     <string name="transcription_fragment_help">是否替换所选片段的转写？边界处的词语将完整包含在内。音频和其余转写将保留。</string>
+    <string name="transcription_fragment_failed">无法更新片段。原始转写已保留。音频或转写可能已发生变化。</string>
+    <string name="start_recording_on_launch">打开应用时开始录音</string>
 </resources>

@@ -354,26 +354,28 @@
     <string name="operation_source_changed">오디오 또는 관련 문서가 변경되었습니다. 녹음을 새로 고친 후 다시 시도하세요.</string>
     <string name="operation_busy">녹음이 사용 중입니다. 현재 작업이 끝날 때까지 기다려 주세요.</string>
     <string name="operation_not_found">녹음을 더 이상 사용할 수 없습니다.</string>
-    <string name="editor_analysis_failed">이 범위를 분석할 수 없습니다. 더 작은 영역을 선택하세요.</string>
-    <string name="editor_analyze_again">다시 분석</string>
-    <string name="editor_auto_gain">자동</string>
-    <string name="editor_cut_pauses">무음 잘라내기</string>
-    <string name="editor_no_pauses">이 범위에는 잘라낼 무음이 없습니다.</string>
-    <string name="editor_pause_help">1초 이상의 조용한 무음 구간을 0.25초로 줄입니다. 시간 정보가 있는 단어는 보호됩니다. 변경 사항을 되돌릴 수 있습니다. 저장하면 오디오를 기록하고 전사문 시간과 북마크를 업데이트합니다.</string>
-    <string name="editor_pauses_result">잘라낸 구간: %1$d · %2$.2f초 단축</string>
-    <string name="editor_scope_all">전체 녹음에서</string>
-    <string name="editor_scope_selection">선택 영역에서</string>
+
+    <!-- Selection sharing, transcript search and pause tools -->
+    <string name="share_fragment">선택 구간 공유</string>
+    <string name="share_selected_text">선택한 텍스트 공유</string>
     <string name="fragment_preparing">선택 영역 준비 중…</string>
     <string name="fragment_share_failed">선택 영역을 공유할 수 없습니다. 오디오와 시간 정보가 있는 전사문을 사용할 수 있는지 확인하세요.</string>
     <string name="play_folder">모두 재생</string>
-    <string name="player_menu_record">녹음</string>
-    <string name="player_skip_pauses">무음 건너뛰기</string>
     <string name="search_in_transcripts">전사문에서</string>
+    <string name="player_menu_record">녹음</string>
     <string name="share_entire_record">전체 녹음</string>
-    <string name="share_fragment">선택 구간 공유</string>
-    <string name="share_selected_text">선택한 텍스트 공유</string>
-    <string name="start_recording_on_launch">앱을 열 때 녹음 시작</string>
+    <string name="player_skip_pauses">무음 건너뛰기</string>
+    <string name="editor_cut_pauses">무음 잘라내기</string>
+    <string name="editor_auto_gain">자동</string>
+    <string name="editor_scope_selection">선택 영역에서</string>
+    <string name="editor_scope_all">전체 녹음에서</string>
+    <string name="editor_pause_help">1초 이상의 조용한 무음 구간을 0.25초로 줄입니다. 시간 정보가 있는 단어는 보호됩니다. 변경 사항을 되돌릴 수 있습니다. 저장하면 오디오를 기록하고 전사문 시간과 북마크를 업데이트합니다.</string>
+    <string name="editor_analysis_failed">이 범위를 분석할 수 없습니다. 더 작은 영역을 선택하세요.</string>
+    <string name="editor_analyze_again">다시 분석</string>
+    <string name="editor_no_pauses">이 범위에는 잘라낼 무음이 없습니다.</string>
+    <string name="editor_pauses_result">잘라낸 구간: %1$d · %2$.2f초 단축</string>
     <string name="transcription_fragment">선택 구간 음성 인식</string>
-    <string name="transcription_fragment_failed">선택 구간을 업데이트할 수 없습니다. 원본 전사문은 유지됩니다. 오디오나 전사문이 변경되었을 수 있습니다.</string>
     <string name="transcription_fragment_help">선택 구간의 전사문을 바꾸시겠습니까? 경계에 걸친 단어는 전체가 포함됩니다. 오디오와 나머지 전사문은 유지됩니다.</string>
+    <string name="transcription_fragment_failed">선택 구간을 업데이트할 수 없습니다. 원본 전사문은 유지됩니다. 오디오나 전사문이 변경되었을 수 있습니다.</string>
+    <string name="start_recording_on_launch">앱을 열 때 녹음 시작</string>
 </resources>

@@ -354,28 +354,28 @@
     <string name="operation_source_changed">Аудио или его документ изменились. Обновите запись и повторите действие.</string>
     <string name="operation_busy">Запись занята. Дождитесь завершения текущей операции.</string>
     <string name="operation_not_found">Запись больше недоступна.</string>
-    <string name="editor_analysis_failed">Не удалось проанализировать этот диапазон. Попробуйте выделить меньший фрагмент.</string>
-    <string name="editor_analyze_again">Повторить анализ</string>
-    <string name="editor_auto_gain">Авто</string>
-    <string name="editor_cut_pauses">Вырезать паузы</string>
-    <string name="editor_no_pauses">В этом диапазоне нет пауз для вырезания.</string>
-    <string name="editor_pause_help">Тихие паузы от 1 секунды сократятся до 0,25 секунды. Слова расшифровки с временными метками защищены. Изменение можно отменить; сохранение обновит аудио, временные метки расшифровки и закладки.</string>
-    <string name="editor_pauses_result">Вырезаний: %1$d · Короче на %2$.2f с</string>
-    <string name="editor_scope_all">Во всей записи</string>
-    <string name="editor_scope_selection">В выделении</string>
+    <string name="share_fragment">Поделиться фрагментом</string>
+    <string name="share_selected_text">Поделиться текстом</string>
     <string name="fragment_preparing">Подготовка выделения…</string>
     <string name="fragment_share_failed">Не удалось отправить выделение. Проверьте доступность аудио и расшифровки с временными метками.</string>
     <string name="play_folder">Воспроизвести все</string>
+    <string name="search_in_transcripts">В расшифровках</string>
     <string name="player_menu_record">Запись</string>
+    <string name="share_entire_record">Вся запись</string>
 
     <string name="player_skip_pauses">Пропускать паузы</string>
-    <string name="search_in_transcripts">В расшифровках</string>
-    <string name="share_entire_record">Вся запись</string>
-    <string name="share_fragment">Поделиться фрагментом</string>
-    <string name="share_selected_text">Поделиться текстом</string>
-    <string name="start_recording_on_launch">Начинать запись при запуске приложения</string>
+    <string name="editor_cut_pauses">Вырезать паузы</string>
+    <string name="editor_auto_gain">Авто</string>
+    <string name="editor_scope_selection">В выделении</string>
+    <string name="editor_scope_all">Во всей записи</string>
+    <string name="editor_pause_help">Тихие паузы от 1 секунды сократятся до 0,25 секунды. Слова расшифровки с временными метками защищены. Изменение можно отменить; сохранение обновит аудио, временные метки расшифровки и закладки.</string>
+    <string name="editor_analysis_failed">Не удалось проанализировать этот диапазон. Попробуйте выделить меньший фрагмент.</string>
+    <string name="editor_analyze_again">Повторить анализ</string>
+    <string name="editor_no_pauses">В этом диапазоне нет пауз для вырезания.</string>
+    <string name="editor_pauses_result">Вырезаний: %1$d · Короче на %2$.2f с</string>
 
     <string name="transcription_fragment">Распознать выделенный фрагмент</string>
-    <string name="transcription_fragment_failed">Не удалось обновить фрагмент. Прежняя расшифровка сохранена. Возможно, аудио или текст изменились.</string>
     <string name="transcription_fragment_help">Заменить расшифровку выделенного фрагмента? Слова на границах будут включены целиком. Аудио и остальная расшифровка сохранятся.</string>
+    <string name="transcription_fragment_failed">Не удалось обновить фрагмент. Прежняя расшифровка сохранена. Возможно, аудио или текст изменились.</string>
+    <string name="start_recording_on_launch">Начинать запись при запуске приложения</string>
 </resources>

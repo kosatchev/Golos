@@ -330,26 +330,28 @@
     <string name="operation_source_changed">Аудиото или документът му е променен. Обновете записа и опитайте отново.</string>
     <string name="operation_busy">Записът се използва. Изчакайте текущата операция да приключи.</string>
     <string name="operation_not_found">Записът вече не е наличен.</string>
-    <string name="editor_analysis_failed">Този диапазон не може да бъде анализиран. Опитайте с по-малка област.</string>
-    <string name="editor_analyze_again">Повторен анализ</string>
-    <string name="editor_auto_gain">Авто</string>
-    <string name="editor_cut_pauses">Изрязване на паузи</string>
-    <string name="editor_no_pauses">В този диапазон няма паузи за изрязване.</string>
-    <string name="editor_pause_help">Съкращава тихите паузи от поне 1 секунда до 0,25 секунди. Думите с времеви маркери са защитени. Промените могат да се отменят; запазете, за да се запише аудиото и да се актуализират времената на текста и отметките.</string>
-    <string name="editor_pauses_result">Изрязвания: %1$d · По-кратко с %2$.2f сек</string>
-    <string name="editor_scope_all">В целия запис</string>
-    <string name="editor_scope_selection">В избраното</string>
+
+    <!-- Selection sharing, transcript search and pause tools -->
+    <string name="share_fragment">Споделяне на откъс</string>
+    <string name="share_selected_text">Споделяне на избрания текст</string>
     <string name="fragment_preparing">Подготвяне на избраното…</string>
     <string name="fragment_share_failed">Избраното не може да бъде споделено. Проверете дали аудиото и текстът с времеви маркери са налични.</string>
     <string name="play_folder">Пускане на всички</string>
-    <string name="player_menu_record">Запис</string>
-    <string name="player_skip_pauses">Пропускане на паузи</string>
     <string name="search_in_transcripts">В транскрипциите</string>
+    <string name="player_menu_record">Запис</string>
     <string name="share_entire_record">Целият запис</string>
-    <string name="share_fragment">Споделяне на откъс</string>
-    <string name="share_selected_text">Споделяне на избрания текст</string>
-    <string name="start_recording_on_launch">Запис при стартиране на приложението</string>
+    <string name="player_skip_pauses">Пропускане на паузи</string>
+    <string name="editor_cut_pauses">Изрязване на паузи</string>
+    <string name="editor_auto_gain">Авто</string>
+    <string name="editor_scope_selection">В избраното</string>
+    <string name="editor_scope_all">В целия запис</string>
+    <string name="editor_pause_help">Съкращава тихите паузи от поне 1 секунда до 0,25 секунди. Думите с времеви маркери са защитени. Промените могат да се отменят; запазете, за да се запише аудиото и да се актуализират времената на текста и отметките.</string>
+    <string name="editor_analysis_failed">Този диапазон не може да бъде анализиран. Опитайте с по-малка област.</string>
+    <string name="editor_analyze_again">Повторен анализ</string>
+    <string name="editor_no_pauses">В този диапазон няма паузи за изрязване.</string>
+    <string name="editor_pauses_result">Изрязвания: %1$d · По-кратко с %2$.2f сек</string>
     <string name="transcription_fragment">Разпознаване на избрания откъс</string>
-    <string name="transcription_fragment_failed">Откъсът не може да бъде обновен. Оригиналната транскрипция е запазена. Аудиото или текстът може да са променени.</string>
     <string name="transcription_fragment_help">Да се замени ли транскрипцията на избрания откъс? Граничните думи ще бъдат включени изцяло. Аудиото и останалият текст ще бъдат запазени.</string>
+    <string name="transcription_fragment_failed">Откъсът не може да бъде обновен. Оригиналната транскрипция е запазена. Аудиото или текстът може да са променени.</string>
+    <string name="start_recording_on_launch">Запис при стартиране на приложението</string>
 </resources>

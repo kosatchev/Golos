@@ -344,27 +344,29 @@
     <string name="operation_source_changed">音频或其文档已更改。请刷新录音后重试。</string>
     <string name="operation_busy">录音正在使用中。请等待当前操作完成。</string>
     <string name="operation_not_found">录音已不可用。</string>
-    <string name="editor_analysis_failed">無法分析此範圍。請嘗試縮小所選範圍。</string>
-    <string name="editor_analyze_again">重新分析</string>
-    <string name="editor_auto_gain">自動</string>
-    <string name="editor_cut_pauses">剪除靜音</string>
-    <string name="editor_no_pauses">此範圍內沒有可剪除的靜音。</string>
-    <string name="editor_pause_help">將至少 1 秒的安靜停頓縮短至 0.25 秒。含時間戳記的詞語會受到保護。變更可以復原；儲存後將寫入音訊，並更新轉寫時間戳記和書籤。</string>
-    <string name="editor_pauses_result">剪輯次數：%1$d · 縮短 %2$.2f 秒</string>
-    <string name="editor_scope_all">整段錄音中</string>
-    <string name="editor_scope_selection">所選範圍內</string>
-    <string name="external_link_failed">無法開啟連結。請確認是否有可用的瀏覽器。</string>
+
+    <!-- Selection sharing, transcript search and pause tools -->
+    <string name="share_fragment">分享片段</string>
+    <string name="share_selected_text">分享所選文字</string>
     <string name="fragment_preparing">正在準備所選內容…</string>
     <string name="fragment_share_failed">無法分享所選內容。請檢查音訊和含時間戳記的轉寫是否可用。</string>
     <string name="play_folder">全部播放</string>
-    <string name="player_menu_record">錄音</string>
-    <string name="player_skip_pauses">略過靜音</string>
     <string name="search_in_transcripts">在轉寫中</string>
+    <string name="player_menu_record">錄音</string>
     <string name="share_entire_record">完整錄音</string>
-    <string name="share_fragment">分享片段</string>
-    <string name="share_selected_text">分享所選文字</string>
-    <string name="start_recording_on_launch">開啟應用程式時開始錄音</string>
+    <string name="player_skip_pauses">略過靜音</string>
+    <string name="editor_cut_pauses">剪除靜音</string>
+    <string name="editor_auto_gain">自動</string>
+    <string name="editor_scope_selection">所選範圍內</string>
+    <string name="editor_scope_all">整段錄音中</string>
+    <string name="editor_pause_help">將至少 1 秒的安靜停頓縮短至 0.25 秒。含時間戳記的詞語會受到保護。變更可以復原；儲存後將寫入音訊，並更新轉寫時間戳記和書籤。</string>
+    <string name="editor_analysis_failed">無法分析此範圍。請嘗試縮小所選範圍。</string>
+    <string name="editor_analyze_again">重新分析</string>
+    <string name="editor_no_pauses">此範圍內沒有可剪除的靜音。</string>
+    <string name="editor_pauses_result">剪輯次數：%1$d · 縮短 %2$.2f 秒</string>
     <string name="transcription_fragment">辨識所選片段</string>
-    <string name="transcription_fragment_failed">無法更新片段。原始轉寫已保留。音訊或轉寫可能已變更。</string>
     <string name="transcription_fragment_help">是否取代所選片段的轉寫？邊界處的詞語將完整包含在內。音訊和其餘轉寫將保留。</string>
+    <string name="transcription_fragment_failed">無法更新片段。原始轉寫已保留。音訊或轉寫可能已變更。</string>
+    <string name="start_recording_on_launch">開啟應用程式時開始錄音</string>
+    <string name="external_link_failed">無法開啟連結。請確認是否有可用的瀏覽器。</string>
 </resources>

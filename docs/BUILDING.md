@@ -2,6 +2,8 @@
 
 # Building Golos
 
+The current source version is **3.0.0**, Android versionCode **958**. Gradle remains the version authority. Release output is `artifacts/3.0.0/` with one universal APK per model; debug builds remain separate and ARM64 only.
+
 ## Requirements
 
 - Linux, JDK 21 (Gradle), JVM target 17 (app), Python 3.11+.
@@ -228,3 +230,5 @@ pushes select `all`; `publish=false` builds a verified bundle without publicatio
 Application/device tests are separate commands; building APKs does not run device
 tests. Small-memory hosts can still use the documented controller to split
 compilation, lint, R8 and packaging into bounded Gradle processes.
+
+Golos 3.0.0 uses Room schema 10. Updating from RC1 applies migrations 8→9→10: the transcript search index, fragment-recognition jobs and alignment revisions are added while retaining records, documents, bookmarks and edit journals. Binaries using schema 9 or below cannot reopen the upgraded database; keep an independent backup before testing an older binary.

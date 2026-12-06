@@ -6,7 +6,7 @@
 
 Record, edit and transcribe audio on Android.
 
-**3.0.0-rc.1** · Android 8.0 or later (API 26).
+**3.0.0** · Android 8.0 or later (API 26).
 
 Golos is a fork of [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 by Dmytro Ponomarenko.
@@ -23,14 +23,19 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 
 ## Features
 
-- Record audio and browse a folder-based recording library.
-- Play recordings with a waveform and playback controls.
-- Trim and split recordings, preview edits, and import audio.
-- Transcribe recordings on the device with GigaAM or Parakeet.
-- Read timed transcripts, search text and follow playback.
-- Add bookmarks and manage several recordings at once.
-- Share or export audio and transcripts; use light or dark themes.
-- Capture system audio with fresh Android consent where capture is permitted.
+- Record microphone or permitted system audio in M4A/AAC, WAV or 3GP, depending on the source; import files or receive audio shared from other apps.
+- Play audio with a waveform, speed controls, repeat and a shaded A–B selection.
+- Organize recordings in folders, add bookmarks and work with several selected files.
+- Search recording names, descriptions and folders, or find words and phrases across transcripts. Previous/next arrows open the matching transcript and highlight the result.
+- Play all recordings in a folder in the current filtered and sorted order. The mini-player shows the file counter; notification controls switch tracks. Opening the full player keeps the current file and position.
+- Transcribe audio offline with the GigaAM or Parakeet model bundled in the chosen APK. Read timed text and follow the current word during playback.
+- Trim, cut and split audio in the editor, preview changes and undo them before saving. Saving updates transcript timing and bookmarks.
+- Skip pauses during playback, or shorten them in the editor within a selection or the whole recording. Timed transcript words are protected from pause cuts.
+- Calculate a fixed automatic gain in the editor’s Level dialog.
+- Recognize a selected A–B fragment again while preserving the surrounding transcript and audio. A ready timed transcript is required; words crossing the selection boundaries are included in full.
+- Share an A–B audio fragment as M4A/AAC or share its transcript text from the player and editor menus. These actions are disabled without a suitable selection.
+- Keep a custom recording-name template when switching between built-in formats. Optionally start recording when opening the app from its icon; this is off by default.
+- Export audio and transcripts, and choose light, dark or dynamic colours.
 
 ## Installation and upgrade
 
@@ -38,8 +43,8 @@ Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version
 
 | APK | Model | Model weights | Model license |
 | --- | --- | --- | --- |
-| `golos-3.0.0-rc.1-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
-| `golos-3.0.0-rc.1-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
+| `golos-3.0.0-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
+| `golos-3.0.0-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
 
 Sizes above describe model weights, not total APK sizes. The model is selected at build time; there is no in-app selector. Both APKs install the same app and replace each other. Universal release APKs include `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`.
 
@@ -49,14 +54,31 @@ Legacy V1 screens and their SQLite migration were removed. This version does not
 
 ## Getting started
 
-Start a recording and grant microphone access. After stopping, open the recording to play, edit or transcribe it. Import through the file picker or share audio to Golos from another app.
+Start a recording and grant microphone access. For system audio, confirm Android’s screen/audio capture request each time. After stopping, play the recording or open its transcript and recognition actions.
+
+The bottom bar opens the library on the left and the editor on the right. Settings is in the three-dot menu in both the player and editor. In the library, use the magnifying glass beside sorting to search, or the play button beside a folder to play all its recordings.
+
+To share a fragment, set A–B in the player or select a range in the editor, then open the sharing actions in the three-dot menu. Editor changes stay in a draft until you save.
 
 ## Limitations
 
 - Recognition runs locally; a first build needs network access for dependencies and the selected models.
 - The model is bundled in the APK. Speed and available memory depend on the device; transcripts can contain errors.
-- System-audio capture depends on Android and the playback app allowing capture.
+- System-audio capture requires Android 10 or later and the playback app allowing capture.
 - Debug builds support ARM64 only.
+
+Golos 3.0.0 uses Room schema 10. Updating preserves the current library, transcripts and bookmarks; older builds using schema 9 or below cannot reopen the upgraded database.
+
+## Roadmap
+
+Possible next steps, roughly ordered from smaller to larger work. Priorities may change; no release dates are set.
+
+1. Optional pause controls: sensitivity, minimum pause length and retained silence, if listening feedback shows a need.
+2. Speech volume leveling: dynamic gain to reduce differences between quiet and loud passages.
+3. Pauses in the transcript: visible pause markers that can be selected, previewed and removed.
+4. Noise reduction with a preview before applying it.
+5. Offline semantic search: find transcript passages by meaning.
+6. Offline speaker separation: prototype detection of different speakers before choosing models and designing transcript labels.
 
 ## Build
 
@@ -78,19 +100,4 @@ Report bugs and suggestions in [Issues](https://github.com/kosatchev/Golos/issue
 
 Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app is licensed under [Apache 2.0](LICENCE). Native components and models retain their own licenses. See [third-party notices and attribution](THIRD_PARTY_NOTICES.md).
 
-[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0-rc.1.md)
-
-## Changes under development
-
-- Keep timed word boundaries and highlighting correct when intervals overlap.
-- Search folders, recording names and transcript words or phrases; navigate highlighted results with arrows and a counter.
-- Optionally start recording from the launcher, with the usual permission and system-audio consent. The option is off by default.
-- Play folders in the filtered and sorted order, switch tracks from notification controls and keep only the current file in the full player. Renaming preserves playback position and selection.
-- Share selected audio as M4A/AAC or its timed transcript text from the player and editor.
-- Use matching menus, shaded A–B selections and adjacent submenus. Open the library and editor from the bottom bar, and Settings from either screen menu.
-- Skip pauses during playback without changing the original audio.
-- Cut pauses within an editor selection or the whole recording, with word protection, preview and undo; saving updates transcript and bookmark times.
-- Calculate automatic constant gain in the editor Level dialog.
-- Recognize a selected audio fragment again while preserving the surrounding transcript; validate timing, punctuation and conflicting changes before saving.
-- Keep a custom recording-name format while switching built-in choices; the constructor saves it with an accurate file extension preview.
-- Open the Golos GitHub project and maintainer feedback address from Settings, with feedback if no browser is available.
+[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0.md)

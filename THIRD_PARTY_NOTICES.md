@@ -1,6 +1,6 @@
-# Third-party notices for Golos 3.0.0-rc.1
+# Third-party notices for Golos 3.0.0
 
-Android versionCode: 957. Upstream application: Dmytro Ponomarenko, Apache-2.0 (LICENCE).
+Android versionCode: 958. Upstream application: Dmytro Ponomarenko, Apache-2.0 (LICENCE).
 
 The runtime graph includes dependency metadata platforms; build and test scopes describe development tooling.
 License texts and available artifact/source notices are retained verbatim. Model licenses are separate from the application license.

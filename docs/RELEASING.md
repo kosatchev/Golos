@@ -2,6 +2,8 @@
 
 # Publishing Golos on GitHub
 
+For version **3.0.0**, the release tag is `v3.0.0` and versionCode is **958**. Stable tags have no prerelease suffix. Use [the bilingual 3.0.0 notes](releases/3.0.0.md) for the release body. Preparing these sources does not create a tag or publish packages; publication follows the existing verified workflow.
+
 ## Key and secrets
 
 In **Settings → Secrets and variables → Actions**, configure:
@@ -30,7 +32,7 @@ preparation and building, then removes them, including on failure.
 
 The [Release workflow](../.github/workflows/release.yml) is loaded from the default
 branch. In **Actions → Release → Run workflow**, select that branch and a full
-tag such as `v3.0.0-beta.1`. Pushing a tag containing the workflow is also supported.
+tag such as `v3.0.0`. Pushing a tag containing the workflow is also supported.
 Such a tag starts publication after successful verification.
 
 For a manual run, set `publish=false` to build and verify both required APKs,
@@ -65,7 +67,7 @@ building the next model.
 The set also includes signature reports, R8 mappings,
 `Golos-<version>-sources.zip`, one `build.json` with source/controller SHAs, tool versions, variants, ABIs,
 hashes and signature status; `SHA256SUMS` covers the whole set. A historical lint baseline is included only when the source
-actually uses it; beta/RC have none. For beta/RC, unit/lint reports are separate in the Actions artifact
+actually uses it; beta/RC/stable have none. For beta/RC/stable, unit/lint reports are separate in the Actions artifact
 `release-checks-<run_id>`, outside the installable set. The source archive includes
 fetch scripts and licenses, not model weights. Actions retains artifacts for 30 days and
 verification reports for 14 days.
@@ -73,11 +75,12 @@ verification reports for 14 days.
 Canonical notes are `docs/releases/<version>.md`: English first, then Russian.
 Check both sections against the version's files and features before publishing.
 Alpha/beta/RC are Pre-release and may not appear as Latest; they remain available
-in the full [release list](https://github.com/kosatchev/Golos/releases).
+in the full [release list](https://github.com/kosatchev/Golos/releases). Stable releases
+use tags without a prerelease suffix and are published without the Pre-release flag.
 
 ## Lint
 
-Beta/RC treat warnings as errors. The shared `tools/gradle/lint-policy.init.gradle`
+Beta/RC/stable treat warnings as errors. The shared `tools/gradle/lint-policy.init.gradle`
 keeps `GradleDependency`, `NewerVersionAvailable` and `AndroidGradlePluginVersion` as visible informational
 update notices; these do not block pinned builds. All other severities and gates
 remain strict. The earlier findings have been resolved; no historical baseline
@@ -111,3 +114,5 @@ The signed subset and its metadata live in `artifacts/<version>-<selection>/`;
 the release notes identify the selected set. Pushes of tags always build all.
 A subset is not evidence that the other variant was built. Existing published
 releases are not replaced or incrementally extended by this workflow.
+
+For the transcript-search/folder-queue changes, verify the 8→9 Room migration, inline search navigation, background queue transitions/counter and both selection-sharing actions. No-selection actions must remain disabled; editor exports must match the draft timeline. Android chooser compatibility needs a real receiver check; successful compilation alone does not establish it.

@@ -370,26 +370,28 @@
     <string name="operation_source_changed">El audio o su documento han cambiado. Actualiza la grabación y vuelve a intentarlo.</string>
     <string name="operation_busy">La grabación está ocupada. Espera a que termine la operación actual.</string>
     <string name="operation_not_found">La grabación ya no está disponible.</string>
-    <string name="editor_analysis_failed">No se pudo analizar este intervalo. Prueba una selección más pequeña.</string>
-    <string name="editor_analyze_again">Volver a analizar</string>
-    <string name="editor_auto_gain">Auto</string>
-    <string name="editor_cut_pauses">Recortar pausas</string>
-    <string name="editor_no_pauses">No hay pausas que recortar en este intervalo.</string>
-    <string name="editor_pause_help">Acorta las pausas silenciosas de al menos 1 segundo a 0,25 segundos. Las palabras con marcas de tiempo están protegidas. Los cambios se pueden deshacer; guarda para escribir el audio y actualizar los tiempos de la transcripción y los marcadores.</string>
-    <string name="editor_pauses_result">Recortes: %1$d · %2$.2f s menos</string>
-    <string name="editor_scope_all">En toda la grabación</string>
-    <string name="editor_scope_selection">En la selección</string>
+
+    <!-- Selection sharing, transcript search and pause tools -->
+    <string name="share_fragment">Compartir fragmento</string>
+    <string name="share_selected_text">Compartir texto seleccionado</string>
     <string name="fragment_preparing">Preparando selección…</string>
     <string name="fragment_share_failed">No se pudo compartir esta selección. Comprueba que el audio y la transcripción con marcas de tiempo estén disponibles.</string>
     <string name="play_folder">Reproducir todo</string>
-    <string name="player_menu_record">Grabación</string>
-    <string name="player_skip_pauses">Omitir pausas</string>
     <string name="search_in_transcripts">En las transcripciones</string>
+    <string name="player_menu_record">Grabación</string>
     <string name="share_entire_record">Grabación completa</string>
-    <string name="share_fragment">Compartir fragmento</string>
-    <string name="share_selected_text">Compartir texto seleccionado</string>
-    <string name="start_recording_on_launch">Iniciar la grabación al abrir la aplicación</string>
+    <string name="player_skip_pauses">Omitir pausas</string>
+    <string name="editor_cut_pauses">Recortar pausas</string>
+    <string name="editor_auto_gain">Auto</string>
+    <string name="editor_scope_selection">En la selección</string>
+    <string name="editor_scope_all">En toda la grabación</string>
+    <string name="editor_pause_help">Acorta las pausas silenciosas de al menos 1 segundo a 0,25 segundos. Las palabras con marcas de tiempo están protegidas. Los cambios se pueden deshacer; guarda para escribir el audio y actualizar los tiempos de la transcripción y los marcadores.</string>
+    <string name="editor_analysis_failed">No se pudo analizar este intervalo. Prueba una selección más pequeña.</string>
+    <string name="editor_analyze_again">Volver a analizar</string>
+    <string name="editor_no_pauses">No hay pausas que recortar en este intervalo.</string>
+    <string name="editor_pauses_result">Recortes: %1$d · %2$.2f s menos</string>
     <string name="transcription_fragment">Reconocer el fragmento seleccionado</string>
-    <string name="transcription_fragment_failed">No se pudo actualizar el fragmento. Se conserva la transcripción original. Es posible que el audio o la transcripción hayan cambiado.</string>
     <string name="transcription_fragment_help">¿Reemplazar la transcripción del fragmento seleccionado? Las palabras de los límites se incluirán completas. Se conservarán el audio y el resto de la transcripción.</string>
+    <string name="transcription_fragment_failed">No se pudo actualizar el fragmento. Se conserva la transcripción original. Es posible que el audio o la transcripción hayan cambiado.</string>
+    <string name="start_recording_on_launch">Iniciar la grabación al abrir la aplicación</string>
 </resources>
