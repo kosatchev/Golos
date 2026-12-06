@@ -29,4 +29,5 @@
     <string name="settings_name_custom">قالب مخصص</string>
     <string name="player_repeat">تكرار التسجيل</string>
     <string name="player_reset_ab">إعادة ضبط A–B</string>
+    <string name="external_link_failed">تعذر فتح الرابط. تحقق من توفر متصفح.</string>
 </resources>

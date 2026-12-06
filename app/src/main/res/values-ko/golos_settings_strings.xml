@@ -29,4 +29,5 @@
     <string name="settings_name_custom">사용자 지정 템플릿</string>
     <string name="player_repeat">녹음 반복</string>
     <string name="player_reset_ab">A–B 초기화</string>
+    <string name="external_link_failed">링크를 열 수 없습니다. 사용 가능한 브라우저가 있는지 확인하세요.</string>
 </resources>

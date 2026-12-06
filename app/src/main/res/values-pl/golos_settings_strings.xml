@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Własny szablon</string>
     <string name="player_repeat">Zapętl nagranie</string>
     <string name="player_reset_ab">Resetuj A–B</string>
+    <string name="external_link_failed">Nie można otworzyć odnośnika. Sprawdź, czy przeglądarka jest dostępna.</string>
 </resources>

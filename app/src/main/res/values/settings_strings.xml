@@ -26,4 +26,5 @@
     <string name="settings_name_long">Date: long format</string>
     <string name="settings_name_timestamp">Timestamp</string>
     <string name="settings_name_custom">Custom template</string>
+    <string name="external_link_failed">Could not open the link. Check that a browser is available.</string>
 </resources>

@@ -29,4 +29,5 @@
     <string name="settings_name_custom">自定义模板</string>
     <string name="player_repeat">循环播放录音</string>
     <string name="player_reset_ab">重置 A–B</string>
+    <string name="external_link_failed">无法打开链接。请检查是否有可用的浏览器。</string>
 </resources>

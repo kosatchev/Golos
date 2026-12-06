@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Plantilla personalitzada</string>
     <string name="player_repeat">Repeteix l’enregistrament</string>
     <string name="player_reset_ab">Restableix A–B</string>
+    <string name="external_link_failed">No s’ha pogut obrir l’enllaç. Comprova que hi hagi un navegador disponible.</string>
 </resources>

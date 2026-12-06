@@ -96,9 +96,10 @@ import com.dimowner.audiorecorder.v2.data.model.AudioSource
                 if (!initialSetup) SettingsSection(stringResource(R.string.settings_maintenance)) {
                     PreferenceRow(stringResource(R.string.trash), icon = R.drawable.ic_delete, onClick = onTrash,
                         destination = PreferenceDestination.PAGE)
-                    PreferenceRow(stringResource(R.string.rate_app), icon = R.drawable.ic_thumbs, onClick = { rateApp(context) })
+                    PreferenceRow(stringResource(R.string.rate_app), icon = R.drawable.ic_thumbs, onClick = { rateApp(context) { message = it } },
+                        destination = PreferenceDestination.EXTERNAL)
                     PreferenceRow(stringResource(R.string.request), icon = R.drawable.ic_chat_bubble,
-                        onClick = { requestFeature(context) { message = it } })
+                        onClick = { requestFeature(context) { message = it } }, destination = PreferenceDestination.EXTERNAL)
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     val statistics = listOf(
                         stringResource(R.string.total_record_count, uiState.totalRecordCount),

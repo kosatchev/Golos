@@ -26,4 +26,5 @@
     <string name="settings_name_long">Дата: длинный формат</string>
     <string name="settings_name_timestamp">Метка времени</string>
     <string name="settings_name_custom">Свой шаблон</string>
+    <string name="external_link_failed">Не удалось открыть ссылку. Проверьте наличие браузера.</string>
 </resources>

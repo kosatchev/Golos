@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Plantilla personalizada</string>
     <string name="player_repeat">Repetir grabación</string>
     <string name="player_reset_ab">Restablecer A–B</string>
+    <string name="external_link_failed">No se pudo abrir el enlace. Comprueba que haya un navegador disponible.</string>
 </resources>

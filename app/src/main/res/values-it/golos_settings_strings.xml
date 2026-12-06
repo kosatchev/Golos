@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Modello personalizzato</string>
     <string name="player_repeat">Ripeti registrazione</string>
     <string name="player_reset_ab">Reimposta A–B</string>
+    <string name="external_link_failed">Impossibile aprire il collegamento. Verifica che sia disponibile un browser.</string>
 </resources>

@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Modelo personalizado</string>
     <string name="player_repeat">Repetir gravação</string>
     <string name="player_reset_ab">Repor A–B</string>
+    <string name="external_link_failed">Não foi possível abrir a ligação. Verifique se existe um navegador disponível.</string>
 </resources>

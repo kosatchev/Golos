@@ -91,25 +91,13 @@ fun NameFormat.toNameFormatItem(customTokens: List<NameFormatToken> = emptyList(
     return NameFormatItem(this, "$text.m4a")
 }
 
-private fun rateIntentForUrl(url: String, context: Context): Intent {
-    val intent = Intent(
-        Intent.ACTION_VIEW, String.format("%s?id=%s", url, context.packageName).toUri()
-    )
-    var flags = Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-    flags = flags or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-    intent.addFlags(flags)
-    return intent
-}
-
-
-fun rateApp(context: Context) {
+fun rateApp(context: Context, onError: (String) -> Unit) {
     try {
-        val rateIntent = rateIntentForUrl("market://details", context)
-        context.startActivity(rateIntent)
-    } catch (e: ActivityNotFoundException) {
-        Timber.e(e)
-        val rateIntent = rateIntentForUrl("https://play.google.com/store/apps/details", context)
-        context.startActivity(rateIntent)
+        context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/kosatchev/Golos".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        onError(context.getString(R.string.external_link_failed))
+    } catch (_: SecurityException) {
+        onError(context.getString(R.string.external_link_failed))
     }
 }
 

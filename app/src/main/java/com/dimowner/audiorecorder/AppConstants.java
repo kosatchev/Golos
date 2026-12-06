@@ -38,7 +38,7 @@ public class AppConstants {
 	public static final String PREF_KEY_SETTING_NAMING_FORMAT = "setting_naming_format";
 	public static final String PREF_KEY_SETTING_CHANNEL_COUNT = "setting_channel_count";
 
-	public static final String REQUESTS_RECEIVER = "dmitriy.ponomarenko.ua@gmail.com";
+	public static final String REQUESTS_RECEIVER = "kosatchev@yandex.com";
 
 	public static final String APPLICATION_NAME = "AudioRecorder";
 	public static final String RECORDS_DIR = "records";

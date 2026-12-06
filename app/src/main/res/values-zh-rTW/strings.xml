@@ -353,6 +353,7 @@
     <string name="editor_pauses_result">剪輯次數：%1$d · 縮短 %2$.2f 秒</string>
     <string name="editor_scope_all">整段錄音中</string>
     <string name="editor_scope_selection">所選範圍內</string>
+    <string name="external_link_failed">無法開啟連結。請確認是否有可用的瀏覽器。</string>
     <string name="fragment_preparing">正在準備所選內容…</string>
     <string name="fragment_share_failed">無法分享所選內容。請檢查音訊和含時間戳記的轉寫是否可用。</string>
     <string name="play_folder">全部播放</string>

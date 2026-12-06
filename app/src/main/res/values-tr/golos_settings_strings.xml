@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Özel şablon</string>
     <string name="player_repeat">Kaydı döngüye al</string>
     <string name="player_reset_ab">A–B aralığını sıfırla</string>
+    <string name="external_link_failed">Bağlantı açılamadı. Bir tarayıcının kullanılabilir olduğunu kontrol edin.</string>
 </resources>

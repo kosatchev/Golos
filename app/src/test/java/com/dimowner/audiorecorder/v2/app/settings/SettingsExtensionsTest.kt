@@ -20,10 +20,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestARApplication::class, sdk = [36])
 class SettingsExtensionsTest {
+
+    @Test fun projectLinkReportsMissingOrBlockedHandlersInsteadOfThrowing() {
+        for (failure in listOf(android.content.ActivityNotFoundException(), SecurityException())) {
+            val context = mockk<android.content.Context>()
+            every { context.startActivity(any()) } throws failure
+            every { context.getString(com.dimowner.audiorecorder.R.string.external_link_failed) } returns "No browser"
+            val messages = mutableListOf<String>()
+            rateApp(context) { messages += it }
+            assertEquals(listOf("No browser"), messages)
+        }
+    }
+
+    @Test fun projectLinkUsesTheGolosUrlAndDoesNotReportASuccessAsAnError() {
+        val context = mockk<android.content.Context>(relaxed = true)
+        val intent = slot<android.content.Intent>()
+        every { context.startActivity(capture(intent)) } returns Unit
+        rateApp(context) { org.junit.Assert.fail(it) }
+        assertEquals(android.content.Intent.ACTION_VIEW, intent.captured.action)
+        assertEquals("https://github.com/kosatchev/Golos", intent.captured.data.toString())
+        assertTrue(intent.captured.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        verify(exactly = 1) { context.startActivity(any()) }
+    }
 
     // -------------------------------------------------------------------------
     // getThreeGpBitRateForSampleRate

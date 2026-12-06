@@ -29,4 +29,5 @@
     <string name="settings_name_custom">カスタムテンプレート</string>
     <string name="player_repeat">録音をループ再生</string>
     <string name="player_reset_ab">A–Bをリセット</string>
+    <string name="external_link_failed">リンクを開けませんでした。ブラウザが利用できるか確認してください。</string>
 </resources>

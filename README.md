@@ -93,3 +93,4 @@ Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app i
 - Calculate automatic constant gain in the editor Level dialog.
 - Recognize a selected audio fragment again while preserving the surrounding transcript; validate timing, punctuation and conflicting changes before saving.
 - Keep a custom recording-name format while switching built-in choices; the constructor saves it with an accurate file extension preview.
+- Open the Golos GitHub project and maintainer feedback address from Settings, with feedback if no browser is available.

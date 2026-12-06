@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Eigene Vorlage</string>
     <string name="player_repeat">Aufnahme wiederholen</string>
     <string name="player_reset_ab">A–B zurücksetzen</string>
+    <string name="external_link_failed">Der Link konnte nicht geöffnet werden. Prüfen Sie, ob ein Browser verfügbar ist.</string>
 </resources>

@@ -29,4 +29,5 @@
     <string name="settings_name_custom">Modèle personnalisé</string>
     <string name="player_repeat">Lire l’enregistrement en boucle</string>
     <string name="player_reset_ab">Réinitialiser A–B</string>
+    <string name="external_link_failed">Impossible d’ouvrir le lien. Vérifiez qu’un navigateur est disponible.</string>
 </resources>
