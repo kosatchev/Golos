@@ -1,0 +1,3 @@
+Record, edit and transcribe audio offline with bundled Parakeet Ultra.
+Search transcripts across the library, play folders in order and share A–B audio fragments or their text. Trim, split, adjust level and shorten pauses with transcript timing retained.
+This F-Droid edition installs separately from the GitHub edition and Audio Recorder.

@@ -116,3 +116,12 @@ A subset is not evidence that the other variant was built. Existing published
 releases are not replaced or incrementally extended by this workflow.
 
 For the transcript-search/folder-queue changes, verify the 8→9 Room migration, inline search navigation, background queue transitions/counter and both selection-sharing actions. No-selection actions must remain disabled; editor exports must match the draft timeline. Android chooser compatibility needs a real receiver check; successful compilation alone does not establish it.
+
+## F-Droid
+
+The main F-Droid repository builds and signs its own Parakeet edition with a
+distinct ID. GitHub CI/Release do not submit an app to F-Droid. Copy the recipe
+to `fdroiddata`, verify it there and submit a merge request as described in the
+[F-Droid instructions](../tools/fdroid/README.md). A new public source tag must
+include the build switches and listing assets before relying on upstream
+listing discovery. Do not give F-Droid the private Golos release key.

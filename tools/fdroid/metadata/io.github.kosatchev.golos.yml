@@ -1,0 +1,81 @@
+Categories:
+  - Multimedia
+  - Recorder
+License: Apache-2.0
+AuthorName: Dmitry Kosatchev
+AuthorEmail: kosatchev@yandex.com
+SourceCode: https://github.com/kosatchev/Golos
+IssueTracker: https://github.com/kosatchev/Golos/issues
+Changelog: https://github.com/kosatchev/Golos/releases
+
+AutoName: Golos
+
+RepoType: git
+Repo: https://github.com/kosatchev/Golos.git
+
+Builds:
+  - versionName: 3.0.0
+    versionCode: 958
+    commit: 6b21984c8076c9a73cccba964392f47118d5ff5a
+    subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless
+      - update-java-alternatives --set java-1.21.0-openjdk-amd64
+      - sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0' 'cmake;3.22.1'
+    gradle:
+      - parakeet
+    prebuild:
+      - sed -i '/foojay-resolver-convention/d' ../settings.gradle.kts
+      - sed -i '/dependsOn(validateGolosReleaseSigning)/d' build.gradle.kts
+      - old_id=com.dimowner.audiorecorder
+      - new_id=io.github.kosatchev.golos
+      - sed -i "/shortcut_target_package/s/$old_id/$new_id/" build.gradle.kts
+      - sed -i '/^    packaging {/i\    dependenciesInfo { includeInApk = false;
+        includeInBundle = false }' build.gradle.kts
+      - python3 ../tools/fetch-parakeet-model.py
+      - python3 ../tools/verify-licenses.py
+    ndk: 28.2.13676358
+    preassemble:
+      - --init-script
+      - ../tools/gradle/repositories.init.gradle
+      - --init-script
+      - ../tools/gradle/lint-policy.init.gradle
+    gradleprops:
+      - unsignedRelease=true
+      - fdroid=true
+      - app.applicationId=io.github.kosatchev.golos
+
+MaintainerNotes: |-
+  This is the Parakeet edition of Golos, a fork of Audio Recorder. Its distinct
+  applicationId is io.github.kosatchev.golos; the source namespace is retained.
+  F-Droid signs the APK. No developer key or reference signed binary is needed.
+
+  The pinned 3.0.0 tag predates upstream's unsignedRelease/fdroid switches.
+  F-Droid removes signingConfig assignments. The three build.gradle.kts
+  prebuild edits remove the extra signing preflight, fix the static shortcut
+  package and disable AGP dependency metadata. app.applicationId overrides
+  the old tag's public property. Remove these compatibility edits and that
+  property override when selecting a tag with the new switches.
+
+  The settings prebuild edit disables Foojay JDK downloads; the build uses
+  Debian OpenJDK 21. The NDK compiles all bundled native libraries from source.
+  Maven dependencies and their retained notices are in licenses/manifest.json.
+
+  Parakeet Ultra Q8_0 is non-executable model data, licensed CC-BY-4.0.
+  tools/fetch-parakeet-model.py downloads the fixed Hugging Face revision
+  a1539be1b849ea7463b88343e5277b373d0c4ea9 and checks 740363168 bytes and
+  SHA-256 007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59.
+  The model card, source model and conversion source are linked upstream;
+  attribution and the full license are included in APK assets.
+  No scanignore or scandelete is needed for the model.
+
+  UpdateCheckName skips static ID extraction from Gradle expressions only;
+  fdroid build still verifies the actual APK identity.
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckName: Ignore
+UpdateCheckData: gradle.properties|versionCode=(\d+)|.|versionName=(.+)
+CurrentVersion: 3.0.0
+CurrentVersionCode: 958

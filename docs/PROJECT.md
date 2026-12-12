@@ -66,3 +66,11 @@ The editor menu can recognize a selected fragment again. It requires a ready tim
 AppLaunchViewModel stores one-shot navigation and recording requests in SavedStateHandle. Launcher navigation preserves existing destinations and editor drafts in the back stack. Only a normal launcher intent can request automatic recording, after setup and when no recording owns the service; the preference defaults to false. Home consumes the request when resumed and uses the existing microphone/MediaProjection permission flow with the captured source. Share and playback-notification intents select their own flows. Queue notifications open the library; other playback notifications open the player. Entering the full player detaches the queue while retaining the audible file, position, speed and interval; pending queue results are revoked, while an initial start for the selected file remains valid.
 
 AudioPlaybackService owns a MediaSessionCompat and publishes title, duration, queue index/count, position, speed and transport state. Queue notifications expose previous/play-pause/next in compact form and stop in the expanded controls. System and in-app commands use the same PlaybackController ownership checks and library resolution. The session and foreground notification are retired with playback. Rate app opens the project GitHub page; feedback retains the system mail chooser with the Golos maintainer address.
+
+## F-Droid inputs
+
+`tools/fdroid/metadata/io.github.kosatchev.golos.yml` selects Parakeet and a
+separate installation identity. `fastlane/metadata/android/{en-US,ru-RU}/`
+contains the listing, version changelog, exported Golos icon and unchanged
+approved screenshots from `docs/images/`. Public model/license provenance
+remains in `licenses/manifest.json` and the APK assets.

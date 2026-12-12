@@ -74,6 +74,11 @@ __pycache__/
 !/fastlane/metadata/android/*/title.txt
 !/fastlane/metadata/android/*/short_description.txt
 !/fastlane/metadata/android/*/full_description.txt
+!/fastlane/metadata/android/*/images/
+/fastlane/metadata/android/*/images/*
+!/fastlane/metadata/android/*/images/icon.png
+!/fastlane/metadata/android/*/images/phoneScreenshots/
+!/fastlane/metadata/android/*/changelogs/
 /third_party/transcribe.cpp/.cargo/
 /third_party/transcribe.cpp/.github/
 /third_party/transcribe.cpp/bindings/

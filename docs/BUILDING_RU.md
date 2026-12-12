@@ -184,7 +184,7 @@ HTTPS-адрес одновременно для Gradle и Robolectric. Исто
 `assemble` — быстрая команда получения APK; `build` также запускает связанные
 проверки. `export` зависит от сборки: отдельный запуск `assemble` перед ним не
 нужен. Gradle повторно использует неизменившиеся результаты; для обычной сборки
-не запускайте `clean`. Release требует существующую внешнюю конфигурацию подписи.
+не запускайте `clean`. Обычный подписанный release требует существующую внешнюю конфигурацию подписи.
 Gradle экспортирует APK и используемые R8 mappings; контроллер добавляет
 исходники, публичные подписи, `build.json` и `SHA256SUMS`. Debug экспортируется в
 `artifacts/debug/<version>/`, изолированный пакет `.qa` — в `artifacts/qa/<version>/`,
@@ -233,3 +233,24 @@ debug/release-пара. Неизвестное имя останавливает
 компиляцию, lint, R8 и упаковку по Gradle-процессам с ограничением памяти.
 
 Golos 3.0.0 использует схему Room 10. Обновление с RC1 применяет миграции 8→9→10: добавляются поисковый индекс расшифровок, задания распознавания фрагментов и ревизии привязки, а записи, документы, закладки и журналы монтажа сохраняются. Бинарники со схемой 9 и ниже не откроют обновлённую базу; перед проверкой старого бинарника нужна независимая резервная копия.
+
+## Редакция F-Droid
+
+`-Pfdroid=true -PunsignedRelease=true` выбирает только `parakeetRelease` с
+`app.fdroidApplicationId` (`io.github.kosatchev.golos`). Namespace исходников
+сохраняется. Статический ярлык записи и FileProvider используют выбранный ID.
+F-Droid подписывает неподписанный APK своим ключом; параметры ключа разработчика
+не загружаются, в том числе при подключённом CI init-script подписи.
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -Pfdroid=true -PunsignedRelease=true :app:assembleParakeetRelease
+```
+
+Результат: `app/build/outputs/apk/parakeet/release/app-parakeet-release-unsigned.apk`.
+На маломощном хосте разделяйте компиляцию, R8 и assemble с одинаковыми флагами.
+Один `-PunsignedRelease=true` сохраняет обычные Android-ID и набор моделей.
+Без этих флагов действует обычный договор подписанного выпуска с двумя моделями.
+Для установки неподписанный APK требуется подписать. См.
+[рецепт F-Droid и инструкции подачи](../tools/fdroid/README_RU.md).
+
+В режиме F-Droid `exportRelease` пишет в `artifacts/fdroid/<version>/` с пометкой `fdroid-unsigned` в имени. Прочие неподписанные экспорты используют `artifacts/unsigned/<version>/`, сохраняя комплект подписанного выпуска отдельно. `-Papp.artifactsDir` явно переопределяет корень экспорта.

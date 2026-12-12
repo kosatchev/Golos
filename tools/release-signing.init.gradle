@@ -8,7 +8,8 @@ gradle.beforeProject { project ->
     project.plugins.withId('com.android.application') {
         project.androidComponents.finalizeDsl { android ->
             android.buildTypes.getByName('debug').signingConfig = android.signingConfigs.getByName('debug')
-            if (System.getenv('CI_SIGNED_BUILD') == 'true') {
+            def unsignedRelease = gradle.startParameter.projectProperties['unsignedRelease'] == 'true'
+            if (System.getenv('CI_SIGNED_BUILD') == 'true' && !unsignedRelease) {
                 def settings = new Properties()
                 def configPath = gradle.startParameter.projectProperties['releaseSigningProperties'] ?:
                     System.getenv('GOLOS_RELEASE_PROPERTIES') ?: '.signing/release.properties'

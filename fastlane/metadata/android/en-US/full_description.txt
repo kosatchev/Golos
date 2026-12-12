@@ -7,7 +7,7 @@ Golos records, edits and transcribes audio on your Android device. Organize reco
 • Search folders, recording names and descriptions. Play a folder in the current filtered and sorted order, with a queue counter in the mini-player.
 
 <b>Offline transcription</b>
-• Transcribe on the device with GigaAM for Russian or multilingual Parakeet. Each APK bundles one model; choose the model when installing.
+• Transcribe on the device with multilingual Parakeet Ultra Q8_0, bundled in this F-Droid edition. The model weights occupy about 740 MB and use the CC BY 4.0 license.
 • Follow synchronized text during playback and search words or phrases across the library, with highlighted matches, navigation arrows and a counter.
 • Recognize a selected fragment again in the editor while keeping the surrounding transcript and source audio. A ready transcript with word timestamps is required.
 
@@ -18,6 +18,8 @@ Golos records, edits and transcribes audio on your Android device. Organize reco
 • Share recordings and transcripts, or share selected audio as M4A/AAC and its corresponding text from the player or editor.
 • Choose a light or dark theme.
 
-Android 8.0 or later is required. Recognition works offline; model speed, memory use and accuracy depend on the device, selected model and audio. Pause detection can be affected by noise or quiet speech. Both model APKs install the same application and replace each other; there is no in-app model switch.
+Android 8.0 or later is required. Recognition works offline; model speed, memory use and accuracy depend on the device, selected model and audio. Pause detection can be affected by noise or quiet speech. This edition has its own application ID and installs separately from the GitHub edition and upstream Audio Recorder. There is no in-app model switch; libraries are not transferred automatically between these installations.
 
 Golos is a fork of Audio Recorder by Dmytro Ponomarenko. The application is licensed under Apache-2.0; third-party components and models retain their own licenses and attribution.
+
+Parakeet Ultra by Moondream is based on NVIDIA Parakeet TDT 0.6B v3; GGUF conversion and Q8_0 quantization by handy-computer/transcribe.cpp. Screenshot recordings: Aesop’s Fables, read by LibriVox volunteers (https://librivox.org/aesops-fables-volume-1-fables-1-25/).

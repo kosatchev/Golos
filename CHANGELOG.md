@@ -4,6 +4,10 @@
 
 Dates below identify source snapshots, not publication dates.
 
+## Unreleased
+
+- Prepare an unsigned Parakeet F-Droid edition with a distinct application ID, a pinned build recipe and complete English/Russian listings. Ordinary GitHub release IDs and signing remain unchanged.
+
 ## 3.0.0
 
 - Preserve playback position, A–B/repeat and zoom when the current recording is renamed; keep explicit system Play commands from cancelling a pending queue transition. Restrict selection-scoped transcript search by exact word times, including overlapping intervals.

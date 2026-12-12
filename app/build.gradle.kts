@@ -18,21 +18,30 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
+// F-Droid signs its own APKs; this explicit path never loads developer credentials.
+val unsignedRelease = providers.gradleProperty("unsignedRelease").getOrElse("false").toBooleanStrict()
+val fdroidBuild = providers.gradleProperty("fdroid").getOrElse("false").toBooleanStrict()
+require(!fdroidBuild || unsignedRelease) { "F-Droid builds require -PunsignedRelease=true." }
+val releaseApplicationId = providers.gradleProperty(
+    if (fdroidBuild) "app.fdroidApplicationId" else "app.applicationId"
+).get()
+
 // Keep private signing material outside version control; CI may supply the same keys via env.
 val releaseSigningProperties = providers.gradleProperty("releaseSigningProperties")
     .orElse(providers.environmentVariable("GOLOS_RELEASE_PROPERTIES"))
     .orElse(".signing/release.properties")
 val releaseSigning = Properties().apply {
     val propertiesFile = rootProject.file(releaseSigningProperties.get())
-    if (propertiesFile.isFile) propertiesFile.inputStream().use { load(it) }
+    if (!unsignedRelease && propertiesFile.isFile) propertiesFile.inputStream().use { load(it) }
 }
 fun releaseSigningValue(name: String, environment: String): String? =
-    providers.environmentVariable(environment).orNull ?: releaseSigning.getProperty(name)
+    if (unsignedRelease) null else providers.environmentVariable(environment).orNull ?: releaseSigning.getProperty(name)
 val releaseStore = releaseSigningValue("storeFile", "GOLOS_RELEASE_STORE_FILE")?.let { rootProject.file(it) }
 val releaseStorePassword = releaseSigningValue("storePassword", "GOLOS_RELEASE_STORE_PASSWORD")
 val releaseAlias = releaseSigningValue("keyAlias", "GOLOS_RELEASE_KEY_ALIAS")
 val releaseKeyPassword = releaseSigningValue("keyPassword", "GOLOS_RELEASE_KEY_PASSWORD")
 val validateGolosReleaseSigning by tasks.registering {
+    onlyIf { !unsignedRelease }
     doLast {
         check(releaseStore?.isFile == true && !releaseStorePassword.isNullOrEmpty() &&
             !releaseAlias.isNullOrEmpty() && !releaseKeyPassword.isNullOrEmpty()) {
@@ -68,7 +77,7 @@ android {
     androidResources { noCompress += "gguf" }
 
     defaultConfig {
-        applicationId = providers.gradleProperty("app.applicationId").get()
+        applicationId = releaseApplicationId
         minSdk = providers.gradleProperty("app.minSdk").get().toInt()
         targetSdk = providers.gradleProperty("app.targetSdk").get().toInt()
         versionCode = providers.gradleProperty("app.versionCode").get().toInt()
@@ -94,8 +103,10 @@ android {
 
     buildTypes {
         getByName("release") {
-            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder")
-            signingConfig = signingConfigs.getByName("production")
+            resValue("string", "shortcut_target_package", releaseApplicationId)
+            if (!unsignedRelease) {
+                signingConfig = signingConfigs.getByName("production")
+            }
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -111,7 +122,7 @@ android {
         @Suppress("ChromeOsAbiSupport")
         getByName("debug") {
             applicationIdSuffix = ".debug"
-            resValue("string", "shortcut_target_package", "com.dimowner.audiorecorder.debug")
+            resValue("string", "shortcut_target_package", "$releaseApplicationId.debug")
             // AGP's build-type default also signed the existing debug installations.
             signingConfig = signingConfigs.getByName("debug")
             ndk { abiFilters += "arm64-v8a" }
@@ -141,6 +152,10 @@ android {
         viewBinding = false
         buildConfig = true
         compose = true
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     packaging {
         resources.excludes.addAll(
@@ -187,7 +202,7 @@ tasks.configureEach {
         dependsOn(prepareParakeetModel)
     }
     // Lint and unit tests do not require the private signing key.
-    if (name.startsWith("validateSigning") && name.endsWith("Release")) {
+    if (!unsignedRelease && name.startsWith("validateSigning") && name.endsWith("Release")) {
         dependsOn(validateGolosReleaseSigning)
     }
 }
@@ -396,7 +411,9 @@ dependencies {
 val publicCatalog = extensions.getByType<org.gradle.api.artifacts.VersionCatalogsExtension>().named("libs")
 val appSlug = providers.gradleProperty("app.slug").get()
 val appVersion = providers.gradleProperty("app.versionName").get()
-val artifactsDirectory = providers.gradleProperty("app.artifactsDir").getOrElse("artifacts")
+val artifactsDirectory = providers.gradleProperty("app.artifactsDir").getOrElse(
+    if (fdroidBuild) "artifacts/fdroid" else if (unsignedRelease) "artifacts/unsigned" else "artifacts"
+)
 val modulePath = path
 val buildInformation = mutableListOf<() -> Map<String, Any?>>()
 val exportGroups = listOf("debug", "release").associateWith { mode ->
@@ -406,12 +423,21 @@ val exportGroups = listOf("debug", "release").associateWith { mode ->
     }
 }
 
+// The F-Droid edition ships Parakeet under its own installation identity.
+androidComponents.beforeVariants { variant ->
+    if (fdroidBuild) {
+        variant.enable = variant.buildType == "release" &&
+            variant.productFlavors.any { it.second == "parakeet" }
+    }
+}
+
 androidComponents.onVariants { variant ->
     val mode = requireNotNull(variant.buildType)
     val title = variant.name.replaceFirstChar { it.uppercase() }
     val flavor = variant.productFlavors.joinToString("-") { it.second }
     val suffix = providers.gradleProperty("app.${mode}FileSuffix").getOrElse("")
-    val stem = listOf(appSlug, appVersion, flavor, if (mode == "debug") "debug" else "", suffix)
+    val edition = if (fdroidBuild) "fdroid-unsigned" else if (unsignedRelease && mode == "release") "unsigned" else ""
+    val stem = listOf(appSlug, appVersion, flavor, edition, if (mode == "debug") "debug" else "", suffix)
         .filter { it.isNotEmpty() }.joinToString("-")
     val apkDirectory = variant.artifacts.get(SingleArtifact.APK)
     val minified = android.buildTypes.getByName(mode).isMinifyEnabled

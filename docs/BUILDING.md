@@ -184,7 +184,7 @@ Use the same repository/lint profiles for direct wrapper commands:
 `assemble` is the quick APK command; `build` also runs the attached checks.
 `export` depends on assembly, so a separate `assemble` command is unnecessary.
 Gradle reuses unchanged outputs; do not run `clean` for ordinary repeated builds.
-Release tasks require the existing external signing configuration. Gradle exports
+Normal signed release tasks require the existing external signing configuration. Gradle exports
 APKs and any R8 mappings, while the controller adds sources, public signatures,
 `build.json` and `SHA256SUMS`. Debug exports go to
 `artifacts/debug/<version>/`; an isolated `.qa` package uses `artifacts/qa/<version>/`.
@@ -232,3 +232,24 @@ tests. Small-memory hosts can still use the documented controller to split
 compilation, lint, R8 and packaging into bounded Gradle processes.
 
 Golos 3.0.0 uses Room schema 10. Updating from RC1 applies migrations 8→9→10: the transcript search index, fragment-recognition jobs and alignment revisions are added while retaining records, documents, bookmarks and edit journals. Binaries using schema 9 or below cannot reopen the upgraded database; keep an independent backup before testing an older binary.
+
+## F-Droid edition
+
+`-Pfdroid=true -PunsignedRelease=true` selects only `parakeetRelease` with
+`app.fdroidApplicationId` (`io.github.kosatchev.golos`). The source namespace stays
+unchanged. The static recording shortcut and FileProvider use the selected ID.
+F-Droid signs this unsigned APK with its own key; developer credentials are not
+loaded, including when the CI signing init script is present.
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -Pfdroid=true -PunsignedRelease=true :app:assembleParakeetRelease
+```
+
+Output: `app/build/outputs/apk/parakeet/release/app-parakeet-release-unsigned.apk`.
+Use separate compile, R8 and assemble invocations with the same flags on small
+hosts. `-PunsignedRelease=true` alone retains ordinary application IDs and flavors.
+Without either flag, the normal signed two-model release contract applies.
+Unsigned APKs require signing before installation. See the
+[F-Droid recipe and submission instructions](../tools/fdroid/README.md).
+
+F-Droid `exportRelease` writes `artifacts/fdroid/<version>/` with a `fdroid-unsigned` filename marker. Other unsigned exports use `artifacts/unsigned/<version>/`, keeping the signed release bundle separate. `-Papp.artifactsDir` explicitly overrides the export root.

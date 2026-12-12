@@ -101,3 +101,11 @@ Report bugs and suggestions in [Issues](https://github.com/kosatchev/Golos/issue
 Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app is licensed under [Apache 2.0](LICENCE). Native components and models retain their own licenses. See [third-party notices and attribution](THIRD_PARTY_NOTICES.md).
 
 [Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0.md)
+
+## F-Droid build profile
+
+The source includes a [Parakeet-only F-Droid build recipe](tools/fdroid/README.md)
+and English/Russian store metadata. This edition uses `io.github.kosatchev.golos`
+and F-Droid signing, so it installs separately from the GitHub APKs; its library
+is separate. The recipe does not mean that Golos has been accepted or published
+in the F-Droid catalogue. Ordinary GitHub APK identities remain unchanged.
