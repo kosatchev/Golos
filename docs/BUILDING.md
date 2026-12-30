@@ -115,6 +115,12 @@ This checks the host CPU path, not GPU support or all Android ABIs.
 
 ## License inventory
 
+Gradle runs `tools/lib/runtime_licenses.py` for each variant. The APK contains the
+runtime inventory in `assets/licenses/manifest.json` and the application and Maven
+notices in `assets/licenses/THIRD_PARTY_NOTICES.txt`. Identical texts share a
+single copy with all source paths listed. GigaAM and Parakeet include
+`assets/models/NATIVE_LICENSES.txt` and their own model notices. The controller checks these files before export.
+
 ```sh
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/license-inventory.gradle golosLicenseInventory
 python3 tools/verify-licenses.py --resolved .cache/licenses/inventory.json

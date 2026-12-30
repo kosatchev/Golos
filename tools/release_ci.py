@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 """Build provenance, isolated signing inputs and verified GitHub release artifacts."""
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 import argparse
-import build_info as bi
-import ast
 import base64
 import hashlib
 import json
@@ -16,9 +11,14 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import urllib.parse
 import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import build_info as bi
+from runtime_licenses import runtime_assets
 
 PROJECT = 'golos'
 CONTROL_ROOT = Path(__file__).resolve().parents[1]
@@ -39,16 +39,6 @@ def run(args, **kwargs):
 
 def git(root, *args):
     return subprocess.check_output(['git', '-c', 'safe.directory=' + str(root), '-C', str(root), *args], text=True, stderr=subprocess.PIPE).strip()
-
-
-def constants(path):
-    values = {}
-    for node in ast.parse(path.read_text()).body:
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    values[target.id] = ast.literal_eval(node.value)
-    return values
 
 
 def source_tool(root, name):
@@ -164,6 +154,28 @@ def check_elf(stream):
             raise ValueError('64-bit native library does not support 16 KiB pages')
 
 
+def verify_speech_assets(archive, root, model, abis):
+    if model:
+        libraries = [name for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')]
+        values = bi.constants(source_tool(root, 'fetch-' + model + '-model.py'))
+        filename = values['NAME'] if model == 'gigaam' else 'parakeet-ultra-Q8_0.gguf'
+        models = [name for name in archive.namelist() if name.startswith('assets/models/')
+                  and name.endswith(('.gguf', '.tzf', '.onnx'))]
+        if models != ['assets/models/' + filename]:
+            raise ValueError('APK contains the wrong speech model')
+        model_info = archive.getinfo(models[0])
+        with archive.open(models[0]) as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if model_info.file_size != values['SIZE'] or digest != values['SHA256']:
+            raise ValueError('Packaged speech model checksum mismatch')
+        for abi in abis:
+            if 'lib/' + abi + '/librecorder_transcribe.so' not in libraries:
+                raise ValueError('Speech engine missing for ' + abi)
+        if 'lib/arm64-v8a/librecorder_transcribe_vulkan.so' not in libraries:
+            raise ValueError('ARM64 Vulkan runtime is missing')
+    verify_source_assets(archive, root, model)
+
+
 def verify_apk(apk, model=None, root=ROOT, sdk=None):
     info = identity(root)
     sdk = Path(sdk or os.environ['ANDROID_HOME']) / 'build-tools/36.0.0'
@@ -186,23 +198,7 @@ def verify_apk(apk, model=None, root=ROOT, sdk=None):
         for name in libraries:
             with archive.open(name) as stream:
                 check_elf(stream)
-        if model:
-            values = constants(source_tool(root, 'fetch-' + model + '-model.py'))
-            filename = values['NAME'] if model == 'gigaam' else 'parakeet-ultra-Q8_0.gguf'
-            models = [name for name in archive.namelist() if name.startswith('assets/models/') and name.endswith('.gguf')]
-            if models != ['assets/models/' + filename]:
-                raise ValueError('APK contains the wrong speech model')
-            model_info = archive.getinfo(models[0])
-            with archive.open(models[0]) as stream:
-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-            if model_info.file_size != values['SIZE'] or digest != values['SHA256']:
-                raise ValueError('Packaged speech model checksum mismatch')
-            for abi in ABIS:
-                if 'lib/' + abi + '/librecorder_transcribe.so' not in libraries:
-                    raise ValueError('Speech engine missing for ' + abi)
-            if 'lib/arm64-v8a/librecorder_transcribe_vulkan.so' not in libraries:
-                raise ValueError('ARM64 Vulkan runtime is missing')
-        verify_source_assets(archive, root, model)
+        verify_speech_assets(archive, root, model, ABIS)
 
     return signature
 
@@ -700,6 +696,10 @@ def build_from_info(root, mode):
             apk = (directory / item['outputFile']).resolve()
             if not apk.is_relative_to(directory.resolve()):
                 raise ValueError('Debug APK path escapes build output')
+            model = chosen['flavors'].get('speechModel')
+            if model and (root / 'tools/lib/runtime_licenses.py').is_file():
+                with zipfile.ZipFile(apk) as archive:
+                    verify_speech_assets(archive, root, model, {'arm64-v8a'})
             destination = (artifacts_root(root) if PROJECT == 'reader404' else ARTIFACTS_ROOT) / ('qa' if chosen['applicationId'].endswith('.qa') else 'debug') / bi.bundle_name(info['versionName'])
             destination.mkdir(parents=True, exist_ok=True)
             shutil.copy2(apk, destination / (chosen['artifactStem'] + '.apk'))
@@ -800,7 +800,33 @@ def describe(root=ROOT):
     return result
 
 
+def verify_runtime_licenses(archive, root, model):
+    generated = runtime_assets(root, model)
+    expected = {'assets/' + name for name in generated}
+    inventory = json.loads(generated['licenses/manifest.json'])
+    for item in inventory['models'] + inventory.get('auxiliary_models', []):
+        expected.add('assets/models/' + item['file'])
+    for notice in inventory['native_and_model_notices']:
+        path = notice['path']
+        if path.startswith('assets/'):
+            expected.add(path)
+        elif notice['scope'] == 'model':
+            expected.add('assets/' + path.split('/assets/', 1)[1])
+    packaged = [name for name in archive.namelist() if name.startswith(('assets/licenses/', 'assets/models/'))]
+    if len(set(packaged)) != len(packaged):
+        raise ValueError(f'Duplicate model or license asset in {model} APK')
+    if set(packaged) != expected:
+        raise ValueError(f'Unexpected model or license inventory for {model}: {sorted(set(packaged) ^ expected)}')
+    for name, data in generated.items():
+        if archive.read('assets/' + name) != data:
+            raise ValueError('Packaged license data mismatch: ' + name)
+
+
 def verify_source_assets(archive, root, model=None):
+    # Older tags package their checked-in notices verbatim.
+    generated = model and (root / 'tools/lib/runtime_licenses.py').is_file()
+    if generated:
+        verify_runtime_licenses(archive, root, model)
     sources = [root / 'app/src/main/assets']
     if model:
         sources.append(root / 'app/src' / model / 'assets')
@@ -808,6 +834,8 @@ def verify_source_assets(archive, root, model=None):
         if not source.exists():
             continue
         for asset in source.rglob('*'):
+            if generated and asset.suffix == '.gguf':
+                continue  # Already streamed and checked against the pinned model digest.
             if asset.is_file():
                 name = 'assets/' + asset.relative_to(source).as_posix()
                 with archive.open(name) as packaged:

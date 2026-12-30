@@ -652,6 +652,41 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class RuntimeNoticesTest(unittest.TestCase):
+    """Use retained licenses and synthetic weights. No model downloads are necessary."""
+    root = ci.CONTROL_ROOT
+
+    def test_only_the_selected_model_and_engine_are_listed(self):
+        for variant in ('gigaam', 'parakeet'):
+            with self.subTest(variant=variant):
+                assets = ci.runtime_assets(self.root, variant)
+                manifest = json.loads(assets['licenses/manifest.json'])
+                model, = manifest['models']
+                self.assertEqual(variant.split('-')[0], model['component'])
+                self.assertTrue(all('runtime' in c['scopes'] for c in manifest['components']))
+                native = assets['models/NATIVE_LICENSES.txt']
+                self.assertIn(f"Golos {manifest['versionName']} (versionCode {manifest['versionCode']})".encode(), native)
+                notices = manifest['native_and_model_notices']
+                self.assertEqual(2, sum(n['scope'] == 'model' for n in notices))
+                for notice in notices + [manifest['native_inline_notices']]:
+                    if notice.get('scope') == 'model':
+                        self.assertTrue(notice['path'].startswith(f'app/src/{variant}/assets/models/'))
+                    else:
+                        self.assertIn((self.root / notice['path']).read_bytes(), native)
+
+    def test_identical_runtime_texts_keep_each_attribution(self):
+        assets = ci.runtime_assets(self.root, 'gigaam')
+        text = assets['licenses/THIRD_PARTY_NOTICES.txt']
+        self.assertIn((self.root / 'LICENCE').read_bytes(), text)
+        self.assertNotIn(b'===== third_party/', text)
+        self.assertNotIn(b'===== app/src/', text)
+        notices = [n for c in json.loads(assets['licenses/manifest.json'])['components'] for n in c['notices']]
+        for digest in {n['sha256'] for n in notices}:
+            paths = sorted({n['path'] for n in notices if n['sha256'] == digest})
+            headers = '\n'.join(f'===== {path} =====' for path in paths)
+            self.assertEqual(1, text.count(headers.encode() + b'\n' + (self.root / paths[0]).read_bytes()))
+
+
 class SelectedBuildTest(unittest.TestCase):
     """The controller must not invoke or export an unrequested variant."""
     def setUp(self):

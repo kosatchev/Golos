@@ -5,6 +5,10 @@ Android versionCode: 958. Upstream application: Dmytro Ponomarenko, Apache-2.0 (
 The runtime graph includes dependency metadata platforms; build and test scopes describe development tooling.
 License texts and available artifact/source notices are retained verbatim. Model licenses are separate from the application license.
 
+Each APK lists the selected model and runtime dependencies in `assets/licenses/manifest.json`.
+GigaAM and Parakeet include their own model notices and the combined native library
+notices in `assets/models/`.
+
 | Component | Scopes | License |
 | --- | --- | --- |
 | androidx.activity:activity-compose:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |

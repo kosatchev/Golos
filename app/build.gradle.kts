@@ -181,6 +181,16 @@ android {
     }
 }
 
+abstract class GenerateSpeechAssets : Exec() {
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    fun generate(script: String, variant: String) {
+        workingDir(project.rootDir)
+        commandLine("python3", "-B", script, variant)
+        argumentProviders.add(CommandLineArgumentProvider { listOf(assets.get().asFile.absolutePath) })
+    }
+}
+
 val prepareParakeetModel by tasks.registering(Exec::class) {
     inputs.file(rootProject.file("tools/fetch-parakeet-model.py"))
     outputs.file(file("src/parakeet/assets/models/parakeet-ultra-Q8_0.gguf"))
@@ -438,6 +448,17 @@ androidComponents.onVariants { variant ->
     val mode = requireNotNull(variant.buildType)
     val title = variant.name.replaceFirstChar { it.uppercase() }
     val flavor = variant.productFlavors.joinToString("-") { it.second }
+    val assetSources = requireNotNull(variant.sources.assets)
+    val licenses = tasks.register<GenerateSpeechAssets>("generate${title}Licenses") {
+        inputs.property("flavor", flavor)
+        inputs.files(rootProject.file("LICENCE"), rootProject.file("licenses"),
+            rootProject.file("tools/lib/runtime_licenses.py"), rootProject.file("tools/lib/build_info.py"))
+        inputs.files(rootProject.fileTree("third_party") {
+            include("**/LICENSE", "**/LICENSE.*", "**/LICENSES/**", "**/THIRD-PARTY-LICENSES.md")
+        })
+        generate("tools/lib/runtime_licenses.py", flavor)
+    }
+    assetSources.addGeneratedSourceDirectory(licenses, GenerateSpeechAssets::assets)
     variant.androidTest?.sources?.kotlin?.addStaticSourceDirectory("src/androidTestGguf/java")
     val suffix = providers.gradleProperty("app.${mode}FileSuffix").getOrElse("")
     val edition = if (fdroidBuild) "fdroid-unsigned" else if (unsignedRelease && mode == "release") "unsigned" else ""

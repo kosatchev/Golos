@@ -115,6 +115,14 @@ cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-nativ
 
 ## Учёт лицензий
 
+Gradle запускает `tools/lib/runtime_licenses.py` для каждого варианта. В APK
+список зависимостей находится в `assets/licenses/manifest.json`, лицензии
+приложения и библиотек Maven — в `assets/licenses/THIRD_PARTY_NOTICES.txt`.
+У одинаковых текстов перечислены все пути к источникам. Сборки GigaAM и
+Parakeet содержат `assets/models/NATIVE_LICENSES.txt` и уведомления выбранной
+модели. Контроллер
+проверяет эти файлы перед экспортом.
+
 ```sh
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/license-inventory.gradle golosLicenseInventory
 python3 tools/verify-licenses.py --resolved .cache/licenses/inventory.json

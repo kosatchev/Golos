@@ -10475,12 +10475,12 @@
       "scope": "native-source"
     },
     {
-      "path": "app/src/main/assets/models/MODEL_NOTICE.txt",
+      "path": "app/src/parakeet/assets/models/MODEL_NOTICE.txt",
       "sha256": "c6b74946082174a271475cd2f0827db6d50fcbebb3621c772a2e0cdf0b583f51",
       "scope": "model"
     },
     {
-      "path": "app/src/main/assets/models/PARAKEET_MODEL_LICENSE",
+      "path": "app/src/parakeet/assets/models/PARAKEET_MODEL_LICENSE",
       "sha256": "9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94",
       "scope": "model"
     },

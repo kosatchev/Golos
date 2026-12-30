@@ -1,8 +1,19 @@
 """Public Gradle inputs and build-info.json; no third-party Python packages."""
+import ast
 import json
 import os
 from pathlib import Path
 import re
+
+
+def constants(path):
+    values = {}
+    for node in ast.parse(path.read_text()).body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    values[target.id] = ast.literal_eval(node.value)
+    return values
 
 
 def properties(root):

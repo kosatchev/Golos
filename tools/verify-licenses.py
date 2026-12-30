@@ -9,6 +9,21 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 import build_info as bi
+from runtime_licenses import runtime_assets
+
+
+def runtime_notices(root):
+    if (root / 'tools/lib/runtime_licenses.py').is_file():
+        for variant in ('gigaam', 'parakeet'):
+            assets = runtime_assets(root, variant)
+            runtime = json.loads(assets['licenses/manifest.json'])
+            if [m['component'] for m in runtime['models']] != [variant.split('-')[0]]:
+                raise ValueError(f'Unexpected model in {variant} notice inventory')
+            yield runtime, assets['licenses/THIRD_PARTY_NOTICES.txt'].decode()
+    else:
+        # Older sources retain a static runtime inventory.
+        assets = root / 'app/src/main/assets/licenses'
+        yield json.loads((assets / 'manifest.json').read_bytes()), (assets / 'THIRD_PARTY_NOTICES.txt').read_text()
 
 
 def main():
@@ -71,15 +86,14 @@ def main():
         for header in inline['headers']:
             for source in header['source_files']:
                 check(source)
-    runtime = json.loads((root / 'app/src/main/assets/licenses/manifest.json').read_text())
-    if (runtime['versionName'], runtime['versionCode']) != (version, code):
-        raise ValueError('Bundled runtime notice version disagrees with application')
     expected = [row for row in components if 'runtime' in row['scopes']]
-    if runtime['components'] != expected:
-        raise ValueError('Bundled runtime license inventory is stale')
-    text = (root / 'app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt').read_text()
-    if f'Golos {version} (versionCode {code})' not in text:
-        raise ValueError('Bundled notice header is stale')
+    for runtime, text in runtime_notices(root):
+        if (runtime['versionName'], runtime['versionCode']) != (version, code):
+            raise ValueError('Bundled runtime notice version disagrees with application')
+        if runtime['components'] != expected:
+            raise ValueError('Bundled runtime license inventory is stale')
+        if f'Golos {version} (versionCode {code})' not in text:
+            raise ValueError('Bundled notice header is stale')
     if args.resolved:
         resolved = json.loads(args.resolved.read_text())
         if resolved['unresolved']:
