@@ -14,8 +14,7 @@ class NativeSpeechSmokeTest {
         val directory = File(context.cacheDir, "native-speech-smoke-${UUID.randomUUID()}")
         var handle = 0L
         try {
-            val file = BundledSpeechModel(directory, SpeechAsset(model.file, model.size, model.sha256))
-                .install({ context.assets.open("models/${model.file}") }, {})
+            val file = BundledSpeechModel(directory, model).install(context.assets) {}
             handle = CpuSpeechNative.open(file.path, 2)
             assertTrue("${model.displayName} failed to open", handle != 0L)
             assertEquals("cpu", CpuSpeechNative.backend(handle).lowercase(java.util.Locale.ROOT))

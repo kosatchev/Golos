@@ -1,5 +1,6 @@
 package com.dimowner.audiorecorder.v2.transcription
 
+import android.content.res.AssetManager
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -9,8 +10,14 @@ internal data class SpeechAsset(val name: String, val size: Long, val sha256: St
 
 /** Checksum before atomic publication. A cancelled/failed install retains every existing file. */
 internal class BundledSpeechModel(private val directory: File,
-    private val asset: SpeechAsset = SpeechAsset(SpeechModel.FILE, SpeechModel.SIZE, SpeechModel.SHA256)) {
+    private val asset: SpeechAsset) {
+    constructor(directory: File, model: RecognitionModel) :
+        this(directory, SpeechAsset(model.file, model.size, model.sha256))
+
     private var verified: File? = null
+
+    fun install(assets: AssetManager, check: () -> Unit): File =
+        install({ assets.open("models/${asset.name}") }, check)
 
     @Synchronized fun install(open: () -> InputStream, check: () -> Unit): File {
         check()

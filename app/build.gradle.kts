@@ -144,6 +144,9 @@ android {
             buildConfigField("String", "SPEECH_MODEL", "\"parakeet\"")
         }
     }
+    for (model in listOf("gigaam", "parakeet")) {
+        sourceSets.getByName(model).kotlin.srcDir("src/gguf/java")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -435,6 +438,7 @@ androidComponents.onVariants { variant ->
     val mode = requireNotNull(variant.buildType)
     val title = variant.name.replaceFirstChar { it.uppercase() }
     val flavor = variant.productFlavors.joinToString("-") { it.second }
+    variant.androidTest?.sources?.kotlin?.addStaticSourceDirectory("src/androidTestGguf/java")
     val suffix = providers.gradleProperty("app.${mode}FileSuffix").getOrElse("")
     val edition = if (fdroidBuild) "fdroid-unsigned" else if (unsignedRelease && mode == "release") "unsigned" else ""
     val stem = listOf(appSlug, appVersion, flavor, edition, if (mode == "debug") "debug" else "", suffix)

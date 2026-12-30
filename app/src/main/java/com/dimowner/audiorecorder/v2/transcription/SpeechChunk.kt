@@ -1,10 +1,16 @@
 package com.dimowner.audiorecorder.v2.transcription
 
-internal class PreparedSpeechChunk(val pcm: FloatArray, val complete: Boolean)
+internal class PreparedSpeechChunk(
+    private val samples: FloatArray,
+    val sampleCount: Int,
+    val complete: Boolean,
+) {
+    // GGUF expects an exact-sized array.
+    val pcm: FloatArray get() = if (sampleCount == samples.size) samples else samples.copyOf(sampleCount)
+}
 
-/** A complete GigaAM utterance can be a prefix of an unfinished recording. */
+/** Only Parakeet keeps streaming state across unfinished windows. */
 internal fun prepareSpeechChunk(model: RecognitionModel, samples: FloatArray, final: Boolean): PreparedSpeechChunk {
-    if (model != RecognitionModel.GIGAAM || final) return PreparedSpeechChunk(samples, final)
-    val end = gigaamChunkBoundary(samples)
-    return PreparedSpeechChunk(if (end == samples.size) samples else samples.copyOfRange(0, end), true)
+    if (final || model == RecognitionModel.PARAKEET) return PreparedSpeechChunk(samples, samples.size, final)
+    return PreparedSpeechChunk(samples, quietChunkBoundary(samples), true)
 }

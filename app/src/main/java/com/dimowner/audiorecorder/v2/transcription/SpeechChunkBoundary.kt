@@ -7,7 +7,7 @@ import kotlin.math.abs
  * bounded chunk in a quiet gap near 30 seconds. Every PCM sample belongs to exactly
  * one chunk; an uninterrupted/noisy passage uses the quietest 200 ms interval.
  */
-internal fun gigaamChunkBoundary(samples: FloatArray): Int {
+internal fun quietChunkBoundary(samples: FloatArray): Int {
     val frameSamples = 160 // 10 ms at the decoder's 16 kHz sample rate.
     val first = 2000 // Do not make chunks shorter than 20 seconds.
     val last = minOf(3500, samples.size / frameSamples - 500)

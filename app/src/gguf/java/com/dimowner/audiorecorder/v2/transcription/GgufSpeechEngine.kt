@@ -8,7 +8,7 @@ import java.io.IOException
 import javax.inject.Inject
 
 /** Model ownership is confined to the serialized queue. Cancellation never frees an active run. */
-class LocalSpeechEngine @Inject constructor(@ApplicationContext private val context: Context,
+class GgufSpeechEngine @Inject constructor(@ApplicationContext private val context: Context,
     private val diagnostics: SpeechDiagnostics) : SpeechEngine {
     override val supportsTimings = true
     private data class Snapshot(val text: String, val tokens: List<SpeechToken>)
@@ -21,8 +21,7 @@ class LocalSpeechEngine @Inject constructor(@ApplicationContext private val cont
     private var options: SpeechOptions? = null
     private var gpuFailed = false
     private val model = RecognitionModel.bundled
-    private val models = BundledSpeechModel(File(context.noBackupFilesDir, "speech-models"),
-        SpeechAsset(model.file, model.size, model.sha256))
+    private val asr = BundledSpeechModel(File(context.noBackupFilesDir, "speech-models"), model)
 
     override fun open(cancellation: TranscriptionCancellation): SpeechRuntime {
         val requested = SpeechOptions.read(context)
@@ -35,7 +34,7 @@ class LocalSpeechEngine @Inject constructor(@ApplicationContext private val cont
             }
         }
         releaseHandle()
-        val path = models.install({ context.assets.open("models/${model.file}") }, cancellation::check).absolutePath
+        val path = asr.install(context.assets, cancellation::check).absolutePath
         cancellation.check()
         var api: SpeechNativeApi = CpuSpeechNative
         var opened = 0L
@@ -78,11 +77,7 @@ class LocalSpeechEngine @Inject constructor(@ApplicationContext private val cont
             // No timestamp snapshot exists for an interrupted native window. Replay the
             // bounded window on CPU; repository checkpoints deduplicate its text progress.
             val fallback = synchronized(lock) { requireNotNull(native) to handle }
-            val consumed = try { fallback.first.transcribe(fallback.second, pcm, complete,
-                NativeSegment { count, bytes ->
-                    cancellation.check()
-                    segment(count, bytes.toString(Charsets.UTF_8))
-                }) } catch (failure: IOException) { releaseHandle(); throw failure }
+            val consumed = try { fallback.first.transcribe(fallback.second, pcm, complete, callback) } catch (failure: IOException) { releaseHandle(); throw failure }
             if (consumed < 0) throw IOException("Speech CPU recovery failed")
             recovered = decodeSnapshot(fallback.first.tokenData(fallback.second))
             consumed

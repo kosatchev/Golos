@@ -8,6 +8,7 @@ Golos **3.0.0** использует схему Room **10**. Поисковый 
 | --- | --- |
 | `app/src/main/java/`, `res/` | Приложение и ресурсы; основная реализация в пакете `v2/` |
 | `app/src/main/cpp/` | JNI и конфигурация нативного движка |
+| `app/src/gguf/java/`, `app/src/androidTestGguf/` | Движок GigaAM и Parakeet, интерфейсы JNI для CPU и Vulkan, модуль Hilt и проверка запуска движка |
 | `app/src/gigaam/`, `app/src/parakeet/` | Assets выбранной при сборке модели |
 | `app/src/test/`, `app/src/androidTest/` | Unit-тесты и проверки на устройстве |
 | `gradle/` | Wrapper, каталог версий и вспомогательные Gradle-скрипты |

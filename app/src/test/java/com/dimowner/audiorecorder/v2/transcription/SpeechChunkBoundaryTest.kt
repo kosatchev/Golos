@@ -4,29 +4,29 @@ import org.junit.Assert.*
 import org.junit.Test
 import kotlin.math.sin
 
-class GigaamChunkBoundaryTest {
+class SpeechChunkBoundaryTest {
     private fun speech(seconds: Int) = FloatArray(seconds * 16000) { (sin(it * 0.11) * 0.4).toFloat() }
 
     @Test fun aQuietGapIsPreferredOverCuttingSpeechAtTheTargetTime() {
         val samples = speech(40)
         samples.fill(0f, 25 * 16000, 26 * 16000)
-        val cut = gigaamChunkBoundary(samples)
+        val cut = quietChunkBoundary(samples)
         assertTrue(cut in (25 * 16000 + 1600)..(26 * 16000 - 1600))
         assertTrue(samples.sliceArray(cut - 1600 until cut + 1600).all { it == 0f })
     }
 
     @Test fun continuousSpeechStillMakesBoundedProgressAndKeepsLookAhead() {
         val samples = FloatArray(40 * 16000) { 0.4f }
-        val cut = gigaamChunkBoundary(samples)
+        val cut = quietChunkBoundary(samples)
         assertEquals(30 * 16000, cut)
         assertTrue(cut < samples.size - 5 * 16000)
-        assertEquals(100, gigaamChunkBoundary(FloatArray(100) { 0.4f }))
+        assertEquals(100, quietChunkBoundary(FloatArray(100) { 0.4f }))
     }
 
     @Test fun theQuietestIntervalIsUsedWhenBackgroundNoisePreventsSilenceDetection() {
         val samples = FloatArray(40 * 16000) { 0.4f }
         samples.fill(0.08f, 32 * 16000, 33 * 16000)
-        val cut = gigaamChunkBoundary(samples)
+        val cut = quietChunkBoundary(samples)
         assertTrue(cut in (32 * 16000 + 1600)..(33 * 16000 - 1600))
     }
 
@@ -38,7 +38,7 @@ class GigaamChunkBoundaryTest {
         var finalCalls = 0
         val windows = SpeechWindowBuffer(0, RecognitionModel.GIGAAM.windowSamples) { input, base, final ->
             assertEquals(completed, base)
-            val count = if (final) input.size else gigaamChunkBoundary(input)
+            val count = prepareSpeechChunk(RecognitionModel.GIGAAM, input, final).sampleCount
             for (i in 0 until count) assertEquals(samples[(base + i).toInt()], input[i], 0f)
             if (!final) assertTrue(count <= 35 * 16000)
             if (final) finalCalls++
