@@ -9,8 +9,9 @@ Golos **3.0.0** uses Room schema **10**. The library search index was introduced
 | `app/src/main/java/`, `res/` | App and resources; primary implementation in the `v2/` package |
 | `app/src/main/cpp/` | JNI and native-runtime configuration |
 | `app/src/gguf/java/`, `app/src/androidTestGguf/` | GigaAM and Parakeet engine, CPU and Vulkan JNI bindings, Hilt module and native smoke test |
-| `app/src/tinyasr/`, `app/src/androidTestTinyasr/` | CPU engine, CMake/JNI bridge, Hilt binding, TinyLID and English/Russian tests for TinyASR Medium |
-| `tools/tinyasr/` | Pinned runtime and INT8 export of the Medium model |
+| `app/src/tinyasr/`, `app/src/androidTestTinyasr/` | CPU engine, CMake/JNI bridge, Hilt binding, TinyLID and English/Russian tests for TinyASR Medium. The isolated prototypes use Russian only |
+| `app/src/tinyasrPrototype/` | Launcher label override for the separate debug prototypes |
+| `tools/tinyasr/` | Pinned runtime and INT4 pack, INT8 and FP32 export from Telegram’s checkpoint, CPU comparison and WER scoring |
 | `app/src/gigaam/`, `app/src/parakeet/` | Assets for the build-selected model |
 | `app/src/test/`, `app/src/androidTest/` | Unit and device tests |
 | `gradle/` | Wrapper, version catalog and auxiliary Gradle scripts |

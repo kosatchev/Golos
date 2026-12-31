@@ -6,6 +6,8 @@ For version **3.0.0**, the release tag is `v3.0.0` and versionCode is **958**. S
 
 Current sources include [TinyASR Medium](BUILDING.md#tinyasr-medium) as the
 regular `tinyasr` flavor. Use `--variant tinyasr` to build it alone.
+Leave `-PtinyAsrPrototype=true` out of release and F-Droid jobs. That flag
+selects three separate debug applications for precision comparisons.
 The existing `v3.0.0` tag retains its original two APKs.
 
 ## Key and secrets

@@ -9,8 +9,9 @@ Golos **3.0.0** использует схему Room **10**. Поисковый 
 | `app/src/main/java/`, `res/` | Приложение и ресурсы; основная реализация в пакете `v2/` |
 | `app/src/main/cpp/` | JNI и конфигурация нативного движка |
 | `app/src/gguf/java/`, `app/src/androidTestGguf/` | Движок GigaAM и Parakeet, интерфейсы JNI для CPU и Vulkan, модуль Hilt и проверка запуска движка |
-| `app/src/tinyasr/`, `app/src/androidTestTinyasr/` | Движок на CPU, CMake, мост JNI, привязка Hilt, TinyLID и тесты на русском и английском для TinyASR Medium |
-| `tools/tinyasr/` | Подготовка движка и экспорт весов Medium в INT8 |
+| `app/src/tinyasr/`, `app/src/androidTestTinyasr/` | Движок на CPU, CMake, мост JNI, привязка Hilt, TinyLID и тесты на русском и английском для TinyASR Medium. Отдельные прототипы работают на русском |
+| `app/src/tinyasrPrototype/` | Отдельные названия для ярлыков отладочных прототипов |
+| `tools/tinyasr/` | Закреплённые версии движка и пакета INT4, экспорт INT8 и FP32 из исходных весов Telegram, сравнение на CPU и расчёт WER |
 | `app/src/gigaam/`, `app/src/parakeet/` | Assets выбранной при сборке модели |
 | `app/src/test/`, `app/src/androidTest/` | Unit-тесты и проверки на устройстве |
 | `gradle/` | Wrapper, каталог версий и вспомогательные Gradle-скрипты |

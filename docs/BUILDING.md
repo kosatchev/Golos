@@ -68,8 +68,124 @@ python3 tools/release_ci.py debug --variant tinyasr
 For debug alone, only the `aarch64-linux-android` target is required.
 Use `python3 tools/release_ci.py release --variant tinyasr` with release
 signing configured. The Gradle export tasks are `:app:exportTinyasrDebug`
-and `:app:exportTinyasrRelease`.
+and `:app:exportTinyasrRelease`. Leave `tinyAsrPrototype` unset for both.
 This flavor shares the normal Golos installation ID for each build type.
+
+## TinyASR prototype
+
+The three ARM64 debug builds use the same TinyASR engine and en-ru-uk vocabulary.
+All three run offline on CPU with Russian selected, beam width 4 and 500 ms
+of leading silence. The sizes refer to weight precision. The architecture
+and parameter count stay the same.
+
+| Variant | ASR weights | Android application ID | Installed weights including VAD |
+| --- | --- | --- | ---: |
+| Small (S) | Telegram INT4 pack with some INT8 layers | `com.dimowner.audiorecorder.tinyasr.debug` | 40.5 MB |
+| Medium (M) | Per-row INT8 | `com.dimowner.audiorecorder.tinyasr.medium.debug` | 66.8 MB |
+| Large (L) | FP32 | `com.dimowner.audiorecorder.tinyasr.large.debug` | 255.3 MB |
+
+These are separate installations with independent libraries. Small updates the
+original prototype when signed with the same debug key. Each app installs its own
+weights at first recognition, in addition to the APK. The regular builds are unchanged.
+
+Use Linux x86_64 with Rust and Cargo on `PATH` (tested with Rust 1.99.1).
+Medium also requires NumPy for Python 3 (tested with 1.26.4). With rustup, run
+the following from the repository root.
+
+```sh
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+rustup target add aarch64-linux-android
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -PtinyAsrPrototype=true :app:exportDebug
+```
+
+The APKs are in `artifacts/tinyasr/debug/3.0.0/`. To build one size,
+replace `:app:exportDebug` with `:app:exportTinyasrSmallDebug`,
+`:app:exportTinyasrMediumDebug` or `:app:exportTinyasrLargeDebug`.
+
+[The preparation script](../tools/tinyasr/prepare.py) pins the
+[TinyASR runtime](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84)
+and [Telegram model files](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239).
+The first build needs network access. SHA-256 checks cover the source, weights
+and voice activity detector. Files are cached under `.cache/native/tinyasr/`.
+The APK includes Apache 2.0 notices for TinyASR and the MIT license for Silero VAD.
+The [TZF3 exporter](../tools/tinyasr/export_model.py) generates Medium and Large
+from Telegram's original FP32 ASR checkpoint. The optional end-of-turn head comes
+from the separate dequantized checkpoint. Higher precision alone does not establish
+better transcription accuracy.
+
+For a fresh Small installation, set `SERIAL` to the chosen ARM64 device's ADB serial.
+The separate test APK uses one public Russian clip and silence. It checks word
+times across windows, cancellation, queue processing, saving a timed document
+and rerunning recognition for an A–B fragment. It removes its temporary records.
+
+```sh
+./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -PtinyAsrPrototype=true :app:assembleTinyasrSmallDebugAndroidTest
+adb -s "$SERIAL" install -t artifacts/tinyasr/debug/3.0.0/golos-3.0.0-tinyasr-small-debug-arm64.apk
+adb -s "$SERIAL" install -t app/build/outputs/apk/androidTest/tinyasrSmall/debug/app-tinyasr-small-debug-androidTest.apk
+adb -s "$SERIAL" shell am instrument -w -e class com.dimowner.audiorecorder.v2.transcription.TinyAsrSmokeTest com.dimowner.audiorecorder.tinyasr.debug.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+### TinyASR on 344 Russian clips
+
+We took the first reading of each of the 344 distinct sentences in the Russian
+[Google FLEURS](https://huggingface.co/datasets/google/fleurs) test split
+(CC BY 4.0). The clips totalled 67 min 12 s and 6,811 reference words.
+On a Huawei P30 Pro (Android 10, USB power), the native engine ran with the
+weights from each debug APK and four CPU threads. The three batches contained
+100, 100 and 144 clips. Each variant ran once in each position.
+
+| Variant | Word errors (WER) | Total time | Peak RSS | Debug APK |
+| --- | ---: | ---: | ---: | ---: |
+| Small | 439 (6.45%) | 140.40 s | 113.0 MiB | 74.5 MB |
+| Medium | 425 (6.24%) | 120.76 s | 141.7 MiB | 99.9 MB |
+| Large | 430 (6.31%) | 291.50 s | 323.0 MiB | 275.9 MB |
+
+Time includes one model load per batch and excludes audio import, the UI and
+storage in Golos. RSS is the highest peak across the three native processes.
+Medium finished first in each batch. On the final 144 clips it took 47.69 s
+compared with 63.58 s for Small. Repeating those two runs in reverse order
+gave 47.77 s and 50.28 s respectively. The gap varied, while both variants
+reproduced their own text and timestamps exactly.
+
+The paired 95% bootstrap intervals for
+all three WER differences included zero (10,000 resamples by sentence).
+On Linux x86_64, all 775 recordings of those same sentences gave WERs of
+5.87% for Small, 6.04% for Medium and 5.95% for Large. The samples overlap.
+
+### Original INT4 benchmark
+
+The script below compares Small, GigaAM and Parakeet on the first 100 clips.
+To reproduce the CPU comparison, install NumPy, Ninja and curl, then
+run the commands below. Allow about 1.2 GB of free phone storage. The script
+runs in a new directory under `/data/local/tmp/` and removes its files on exit.
+
+```sh
+python3 tools/fetch-gigaam-model.py
+python3 tools/fetch-parakeet-model.py
+bash tools/tinyasr/benchmark.sh "$SERIAL"
+```
+
+The script uses the first 100 distinct Russian test sentences in
+[Google FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0),
+converted to mono 16 kHz PCM16. Each process uses four CPU threads. TinyASR
+uses `ru`, beam width 4 and 500 ms of leading silence. WER ignores case and
+punctuation and treats ё as е. Logs, word errors, elapsed seconds and peak
+RSS are stored in the printed results directory. To recalculate scores, set `RUN`
+to this directory and run `python3 tools/tinyasr/compare.py "$RUN/fixtures" --results "$RUN"/*.jsonl`.
+These timings exclude the app UI and audio import.
+
+On a Huawei P30 Pro (Android 10), the 100 clips contained 19 min 15 s of
+speech recordings and 1,975 reference words. The device was powered over USB.
+
+| CPU engine | Word errors (WER) | Batch time | Peak RSS |
+| --- | ---: | ---: | ---: |
+| TinyASR Small | 114 (5.77%) | 37.31 s | 122.3 MiB |
+| GigaAM | 83 (4.20%) | 496.39 s | 314.6 MiB |
+| Parakeet | 91 (4.61%) | 717.52 s | 1,203.2 MiB |
+
+A second TinyASR run took 37.23 s and produced identical text and timestamps.
+This sample covers short read sentences. Battery use, noisy conversations
+and timestamp accuracy against manually marked words remain open.
 
 ## Release signing
 

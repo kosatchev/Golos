@@ -724,7 +724,7 @@ class RuntimeNoticesTest(unittest.TestCase):
                     ci.verify_speech_assets(archive, self.root, model, {'arm64-v8a'})
 
     def test_only_the_selected_model_and_engine_are_listed(self):
-        for variant in ('gigaam', 'parakeet', 'tinyasr'):
+        for variant in ('gigaam', 'parakeet', 'tinyasr', 'tinyasr-small', 'tinyasr-medium', 'tinyasr-large'):
             with self.subTest(variant=variant):
                 assets = ci.runtime_assets(self.root, variant)
                 manifest = json.loads(assets['licenses/manifest.json'])

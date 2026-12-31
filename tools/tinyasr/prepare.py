@@ -1,4 +1,4 @@
-"""Build TinyASR Medium for Golos outside app/src."""
+"""Build TinyASR for Golos and the precision prototypes outside app/src."""
 import gzip
 import hashlib
 import os
@@ -19,6 +19,7 @@ WEIGHTS = f"https://huggingface.co/TelegramMessenger/TinyASR/resolve/{MODEL_REVI
 ENGINE_HASH = "d6e7aacd848318d9c6f04557aa1930b61efbb5d41169083be0be35c6fd9575f7"
 ASSETS = {
     "tinylid.bin.gz": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
+    "en-ru-uk.tzf.gz": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
     "silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
 }
 LICENSE_HASH = "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
@@ -32,6 +33,15 @@ CHECKPOINT = {
 MEDIUM_SHA256 = "5508c0f4e0330acacfa84e96c6cce280487da8aa0e29b43ffb5400dcd9eeaf4f"
 VAD_SHA256 = "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
 LID_SHA256 = "fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc"
+SMALL_SHA256 = "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69"
+LARGE_SHA256 = "13407e028971592e1810d78935a10a70ff3211a45b5f29d7b3412f618108c938"
+MODEL_HASHES = {
+    "small": SMALL_SHA256,
+    "medium": MEDIUM_SHA256,
+    "large": LARGE_SHA256,
+}
+
+
 def digest_file(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -73,16 +83,20 @@ def unpack(name, destination):
 
 
 def prepare_asr(size, model):
-    from export_model import export
-    checkpoint = CACHE / "sizes"
-    for name, checksum in CHECKPOINT.items():
-        fetch(f"{WEIGHTS}/checkpoints/float32/en-ru-uk/{name}?download=true",
-              checkpoint / name, checksum)
-    export(checkpoint, model, size)
-    precision = "per-row INT8"
-    description = (f"Golos TZF3 export ({precision}) from the original FP32 ASR checkpoint. "
-                   "The optional end-of-turn head comes from Telegram's dequantized checkpoint.")
-    if digest_file(model) != MEDIUM_SHA256:
+    if size == "small":
+        unpack("en-ru-uk.tzf.gz", model)
+        description = "Original Telegram INT4 pack (mixed INT4/INT8)."
+    else:
+        from export_model import export
+        checkpoint = CACHE / "sizes"
+        for name, checksum in CHECKPOINT.items():
+            fetch(f"{WEIGHTS}/checkpoints/float32/en-ru-uk/{name}?download=true",
+                  checkpoint / name, checksum)
+        export(checkpoint, model, size)
+        precision = "per-row INT8" if size == "medium" else "FP32"
+        description = (f"Golos TZF3 export ({precision}) from the original FP32 ASR checkpoint. "
+                       "The optional end-of-turn head comes from Telegram's dequantized checkpoint.")
+    if digest_file(model) != MODEL_HASHES[size]:
         raise ValueError(f"Unexpected {size} TinyASR model checksum")
     return description
 
@@ -145,7 +159,7 @@ if __name__ == "__main__":
         abi, = args
         prepare_source()
         build_native(Path(output), abi)
-    elif task == "bilingual":
+    elif task == "bilingual" or task in MODEL_HASHES:
         prepare_assets(Path(output), task)
     else:
-        raise SystemExit("Expected native or bilingual")
+        raise SystemExit("Expected native, bilingual, small, medium or large")

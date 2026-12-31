@@ -88,6 +88,17 @@ extraction. TinyLID runs directly from the APK. The regular
 `tinyasr` APK replaces the other Golos variants of the same build type. The
 existing 3.0.0 tag still offers GigaAM and Parakeet.
 
+The [three ARM64 prototypes](docs/BUILDING.md#tinyasr-prototype) of
+[Telegram’s TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) remain available. Small (INT4),
+Medium (INT8) and Large (FP32) use the same model with different weight precision.
+All three install side by side and recognise Russian offline. In our initial
+test on 100 Russian FLEURS clips on a Huawei P30 Pro, the Small model ran faster
+and used less memory than GigaAM. GigaAM made fewer word errors.
+In a [comparison of all three TinyASR builds on 344 clips](docs/BUILDING.md#tinyasr-on-344-russian-clips),
+Medium finished first and Small used the least memory. The word error rates
+were too close to pick a clear winner. Next we’ll test long recordings and
+noisy conversations.
+
 Other ideas are listed roughly in order of effort. No release dates are set.
 
 1. Add controls for sensitivity, minimum pause length and retained silence if listening tests show a need.

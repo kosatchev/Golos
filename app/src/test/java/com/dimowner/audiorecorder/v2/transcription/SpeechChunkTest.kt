@@ -27,9 +27,10 @@ class SpeechChunkTest {
         val samples = FloatArray(40 * 16000) { 0.4f }
         samples.fill(0f, 27 * 16000, 28 * 16000)
         val count = prepareSpeechChunk(RecognitionModel.GIGAAM, samples, false).sampleCount
-        val model = RecognitionModel.TINYASR_MEDIUM
-        assertEquals(count, prepareSpeechChunk(model, samples, false).sampleCount)
-        assertEquals(samples.size, prepareSpeechChunk(model, samples, true).sampleCount)
+        for (model in listOf(RecognitionModel.TINYASR_SMALL, RecognitionModel.TINYASR_MEDIUM, RecognitionModel.TINYASR_LARGE)) {
+            assertEquals(count, prepareSpeechChunk(model, samples, false).sampleCount)
+            assertEquals(samples.size, prepareSpeechChunk(model, samples, true).sampleCount)
+        }
     }
 
     @Test fun theFinalGigaamChunkRetainsEveryRemainingSample() {

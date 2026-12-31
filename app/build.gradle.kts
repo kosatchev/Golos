@@ -18,9 +18,11 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
-// F-Droid signs its own APKs; this explicit path never loads developer credentials.
-val unsignedRelease = providers.gradleProperty("unsignedRelease").getOrElse("false").toBooleanStrict()
+// The isolated prototype has no release variant and never loads production credentials.
+val tinyAsrPrototype = providers.gradleProperty("tinyAsrPrototype").getOrElse("false").toBooleanStrict()
+val unsignedRelease = tinyAsrPrototype || providers.gradleProperty("unsignedRelease").getOrElse("false").toBooleanStrict()
 val fdroidBuild = providers.gradleProperty("fdroid").getOrElse("false").toBooleanStrict()
+require(!fdroidBuild || !tinyAsrPrototype) { "TinyASR is a standalone debug experiment." }
 require(!fdroidBuild || unsignedRelease) { "F-Droid builds require -PunsignedRelease=true." }
 val releaseApplicationId = providers.gradleProperty(
     if (fdroidBuild) "app.fdroidApplicationId" else "app.applicationId"
@@ -122,7 +124,7 @@ android {
         @Suppress("ChromeOsAbiSupport")
         getByName("debug") {
             applicationIdSuffix = ".debug"
-            resValue("string", "shortcut_target_package", "$releaseApplicationId.debug")
+            if (!tinyAsrPrototype) resValue("string", "shortcut_target_package", "$releaseApplicationId.debug")
             // AGP's build-type default also signed the existing debug installations.
             signingConfig = signingConfigs.getByName("debug")
             ndk { abiFilters += "arm64-v8a" }
@@ -134,23 +136,43 @@ android {
 
     // Models are ordinary Android variants, with independent APKs and caches.
     flavorDimensions += "speechModel"
+    if (tinyAsrPrototype) flavorDimensions += "precision"
     productFlavors {
         if (!fdroidBuild) create("tinyasr") {
             dimension = "speechModel"
             externalNativeBuild.cmake.arguments += "-DGOLOS_TINYASR=ON"
-            buildConfigField("String", "SPEECH_MODEL", "\"tinyasr-medium\"")
+            if (!tinyAsrPrototype) {
+                buildConfigField("String", "SPEECH_MODEL", "\"tinyasr-medium\"")
+            }
         }
-        create("gigaam") {
+        if (tinyAsrPrototype) {
+            for ((size, precision) in mapOf("small" to "INT4", "medium" to "INT8", "large" to "FP32")) {
+                create(size) {
+                    dimension = "precision"
+                    // Small upgrades the original prototype. Other precisions have independent data.
+                    val suffix = if (size == "small") ".tinyasr" else ".tinyasr.$size"
+                    applicationIdSuffix = suffix
+                    buildConfigField("String", "SPEECH_MODEL", "\"tinyasr-$size\"")
+                    resValue("string", "tinyasr_app_name", "Golos ${size.first().uppercaseChar()} · TinyASR $precision")
+                    resValue("string", "shortcut_target_package", "$releaseApplicationId$suffix.debug")
+                }
+            }
+        }
+        if (!tinyAsrPrototype) create("gigaam") {
             dimension = "speechModel"
             buildConfigField("String", "SPEECH_MODEL", "\"gigaam\"")
         }
-        create("parakeet") {
+        if (!tinyAsrPrototype) create("parakeet") {
             dimension = "speechModel"
             buildConfigField("String", "SPEECH_MODEL", "\"parakeet\"")
         }
     }
-    for (model in listOf("gigaam", "parakeet")) {
-        sourceSets.getByName(model).kotlin.srcDir("src/gguf/java")
+    if (tinyAsrPrototype) {
+        sourceSets.getByName("tinyasr").manifest.srcFile("src/tinyasrPrototype/AndroidManifest.xml")
+    } else {
+        for (model in listOf("gigaam", "parakeet")) {
+            sourceSets.getByName(model).kotlin.srcDir("src/gguf/java")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -441,7 +463,8 @@ val publicCatalog = extensions.getByType<org.gradle.api.artifacts.VersionCatalog
 val appSlug = providers.gradleProperty("app.slug").get()
 val appVersion = providers.gradleProperty("app.versionName").get()
 val artifactsDirectory = providers.gradleProperty("app.artifactsDir").getOrElse(
-    if (fdroidBuild) "artifacts/fdroid" else if (unsignedRelease) "artifacts/unsigned" else "artifacts"
+    if (tinyAsrPrototype) "artifacts/tinyasr" else if (fdroidBuild) "artifacts/fdroid"
+    else if (unsignedRelease) "artifacts/unsigned" else "artifacts"
 )
 val modulePath = path
 val buildInformation = mutableListOf<() -> Map<String, Any?>>()
@@ -454,6 +477,7 @@ val exportGroups = listOf("debug", "release").associateWith { mode ->
 
 // The F-Droid edition ships Parakeet under its own installation identity.
 androidComponents.beforeVariants { variant ->
+    if (tinyAsrPrototype) variant.enable = variant.buildType == "debug"
     if (fdroidBuild) {
         variant.enable = variant.buildType == "release" &&
             variant.productFlavors.any { it.second == "parakeet" }
@@ -486,7 +510,7 @@ androidComponents.onVariants { variant ->
     }
     assetSources.addGeneratedSourceDirectory(licenses, GenerateSpeechAssets::assets)
     if (tinyasr) {
-        val size = "bilingual"
+        val size = variant.productFlavors.singleOrNull { it.first == "precision" }?.second ?: "bilingual"
         val prepare = tasks.register<GenerateSpeechAssets>("prepare${title}Model") {
             inputs.property("precision", size)
             inputs.files(rootProject.file("tools/tinyasr/prepare.py"), rootProject.file("tools/tinyasr/export_model.py"),

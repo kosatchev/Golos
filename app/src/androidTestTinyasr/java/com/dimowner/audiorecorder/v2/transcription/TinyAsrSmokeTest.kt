@@ -1,16 +1,104 @@
 package com.dimowner.audiorecorder.v2.transcription
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dimowner.audiorecorder.R
+import com.dimowner.audiorecorder.v2.data.room.AppDatabase
+import com.dimowner.audiorecorder.v2.data.room.RecordEntity
+import com.dimowner.audiorecorder.v2.editing.AudioEditSource
+import com.dimowner.audiorecorder.v2.editing.AudioSegment
+import com.dimowner.audiorecorder.v2.library.LibraryEntryPoint
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.UUID
 import java.util.concurrent.CancellationException
 
-/** Public FLEURS clips ru_ru 1917 and en_us 1904. */
+/** Public FLEURS clips ru_ru 1917 and en_us 1904. Only prototypes exercise the live queue. */
 class TinyAsrSmokeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    private fun assertIsolatedPrototype(packageName: String) {
+        val suffix = when (RecognitionModel.bundled) {
+            RecognitionModel.TINYASR_SMALL -> ".tinyasr.debug"
+            RecognitionModel.TINYASR_MEDIUM -> ".tinyasr.medium.debug"
+            RecognitionModel.TINYASR_LARGE -> ".tinyasr.large.debug"
+            else -> error("Expected a TinyASR prototype")
+        }
+        assertTrue(packageName.endsWith(suffix))
+    }
+
+    @Test fun queuedAudioSavesTimedDocumentAndRetimesOnlySelectedWords() = runBlocking(Dispatchers.IO) {
+        val context = instrumentation.targetContext
+        assumeTrue("Queue checks require an isolated prototype", context.packageName != "com.dimowner.audiorecorder.debug")
+        assertIsolatedPrototype(context.packageName)
+        val db = AppDatabase.getDatabase(context)
+        val dao = db.transcriptDao()
+        val fragments = db.transcriptFragmentDao()
+        assumeTrue(dao.pendingHeaders().isEmpty() && fragments.pending().isEmpty())
+        val library = EntryPointAccessors.fromApplication(context, LibraryEntryPoint::class.java).library()
+        val directory = File(context.cacheDir, "tinyasr-${UUID.randomUUID()}")
+        check(directory.mkdir())
+        var ownedId: Long? = null
+        try {
+            val audio = File(directory, "fleurs-ru.wav")
+            instrumentation.context.assets.open(audio.name).use { input ->
+                audio.outputStream().use { input.copyTo(it) }
+            }
+            val duration = (audio.length() - 44) / 32
+            val record = RecordEntity(name = audio.name, duration = duration, created = 1, added = 1,
+                removed = Long.MAX_VALUE, path = audio.path, format = "wav", size = audio.length(),
+                sampleRate = 16000, channelCount = 1, bitrate = 256000, isBookmarked = false,
+                isWaveformProcessed = false, isMovedToRecycle = false, amps = intArrayOf())
+            val id = db.recordDao().insertRecord(record)
+            ownedId = id
+            assertTrue(library.queueTranscript(id, RecognitionModel.bundled.id, System.currentTimeMillis()))
+            assertTrue(TranscriptionService.request(context))
+            // Room commits the document first. Its pending marker is cleared after the file write.
+            val pending = context.getString(R.string.transcription_file_pending)
+            suspend fun awaitPublication() = withTimeout(60_000) {
+                while (true) {
+                    val row = requireNotNull(dao.header(id))
+                    check(row.state != Transcript.FAILED) { row.error }
+                    check(row.fileError.isEmpty() || row.fileError == pending) { row.fileError }
+                    if (row.state == Transcript.DONE && row.sidecarPath.isNotEmpty() && row.fileError.isEmpty()) break
+                    delay(100)
+                }
+            }
+            awaitPublication()
+            val sidecar = File(directory, TimedTranscript.fileName(audio.name))
+            assertTrue(sidecar.isFile)
+            val original = TimedTranscript.decode(sidecar.readText()).validated()
+            assertEquals(RecognitionModel.bundled.id, original.engineId)
+            assertTrue(original.text.contains("местах Рима", ignoreCase = true))
+            assertEquals(original.words(), library.readTimedTranscript(id)?.words())
+
+            val source = AudioEditSource(id, original.sourceHash, record.added, duration)
+            val range = AudioSegment(1520L, 2380L)
+            assertTrue(library.queueTranscriptFragment(source, listOf(range), System.currentTimeMillis()))
+            assertTrue(TranscriptionService.request(context))
+            withTimeout(60_000) {
+                while (fragments.get(id)?.state in listOf(Transcript.QUEUED, Transcript.RUNNING)) delay(100)
+            }
+            assertEquals(Transcript.DONE, fragments.get(id)?.state)
+            awaitPublication()
+            val updated = TimedTranscript.decode(sidecar.readText()).validated()
+            assertEquals(original.sourceHash, updated.sourceHash)
+            assertEquals(original.words().first(), updated.words().first())
+            assertEquals(original.words().last(), updated.words().last())
+            assertEquals(updated.words(), library.readTimedTranscript(id)?.words())
+        } finally {
+            ownedId?.let { db.recordDao().deleteRecordById(it) }
+            directory.deleteRecursively()
+        }
+    }
 
     private fun fixture(name: String = "fleurs-ru.wav"): FloatArray {
         val wav = instrumentation.context.assets.open(name).use { it.readBytes() }
@@ -49,7 +137,11 @@ class TinyAsrSmokeTest {
 
     @Test fun recognizesRussianWithOriginalTimelineAndReusesModelAfterCancellation() {
         val context = instrumentation.targetContext
-        assertEquals(RecognitionModel.TINYASR_MEDIUM, RecognitionModel.bundled)
+        if (context.packageName == "com.dimowner.audiorecorder.debug") {
+            assertEquals(RecognitionModel.TINYASR_MEDIUM, RecognitionModel.bundled)
+        } else {
+            assertIsolatedPrototype(context.packageName)
+        }
         val engine = TinyAsrEngine(context)
         val pcm = fixture()
         val job = TranscriptionCancellation()
