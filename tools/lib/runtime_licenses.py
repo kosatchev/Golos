@@ -3,10 +3,33 @@ import json
 from pathlib import Path
 import sys
 
+from build_info import constants
+
 
 def notice_text(path):
     # Text mode would normalize the CRLF sequences in several upstream notices.
     return path.read_bytes().decode('utf-8')
+
+
+def tinyasr_metadata(root, inventory, variant):
+    pins = constants(root / 'tools/tinyasr/prepare.py')
+    size = 'medium'
+    revision = pins['MODEL_REVISION']
+    source = f'https://huggingface.co/TelegramMessenger/TinyASR/tree/{revision}'
+    model = dict(component='tinyasr', file='en-ru-uk.tzf', scope='model', precision=size,
+                 expected_sha256=pins[size.upper() + '_SHA256'], license_id='Apache-2.0',
+                 revision=revision, source_url=source)
+    auxiliary = [dict(file='silero_vad.onnx', expected_sha256=pins['VAD_SHA256'], license_id='MIT')]
+    auxiliary.append(dict(file='tinylid.bin', expected_sha256=pins['LID_SHA256'], license_id='Apache-2.0'))
+    vad = next(row for row in inventory['native_and_model_notices']
+               if row['path'].endswith('/silero_vad/LICENSE'))
+    notices = [
+        dict(path='assets/licenses/tinyasr-engine.txt', scope='native-source',
+             sha256=pins['ENGINE_LICENSE_HASH'], revision=pins['REVISION']),
+        dict(path='assets/licenses/tinyasr-model.txt', scope='model', sha256=pins['LICENSE_HASH']),
+        dict(path='assets/licenses/tinyasr-silero-vad.txt', scope='model', sha256=vad['sha256']),
+    ]
+    return dict(models=[model], auxiliary_models=auxiliary, native_and_model_notices=notices)
 
 
 def runtime_assets(root, variant):
@@ -51,6 +74,8 @@ def runtime_assets(root, variant):
             path = row['path']
             lines.extend(['', f'===== {path} =====', notice_text(root / path)])
         assets['models/NATIVE_LICENSES.txt'] = '\n'.join(lines).encode()
+    elif variant == 'tinyasr':
+        runtime.update(tinyasr_metadata(root, inventory, variant))
     else:
         raise ValueError(f'Unknown speech variant: {variant}')
     assets['licenses/manifest.json'] = (json.dumps(runtime, indent=2, ensure_ascii=False) + '\n').encode()

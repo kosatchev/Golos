@@ -152,7 +152,11 @@ class TranscriptionRepository @Inject constructor(
             require(bookmarkTextRevision(original) == request.textRevision)
             if (fragments.start(request.recordId, request.requestId) != 1) return
             require(engine.supportsTimings) { "Timed recognition required" }
-            engine.open(cancellation)
+            val requested = SpeechOptions.read(context).language
+            val language = if (requested == SpeechLanguage.AUTO && RecognitionModel.bundled.supportsLanguageChoice) {
+                SpeechLanguage.fromCode(dao.header(request.recordId)?.language)
+            } else requested
+            engine.open(cancellation, language)
             val ranges = com.dimowner.audiorecorder.v2.editing.AudioSegments.decode(request.rangesJson, request.sourceDurationMs)
             val replacements = mutableListOf<TranscriptFragmentPatch.Replacement>()
             var completedMs = 0L
@@ -239,7 +243,13 @@ class TranscriptionRepository @Inject constructor(
             val total = (record.duration.toDouble() * 16).toLong().coerceAtLeast(1)
             diagnostics.event("record=${request.recordId}: loading model")
             val modelAt = android.os.SystemClock.elapsedRealtime()
-            val runtime = engine.open(cancellation)
+            val language = when {
+                !model.supportsLanguageChoice || request.engineId != model.id -> SpeechLanguage.AUTO
+                // Older Russian-only checkpoints did not record the language.
+                started.language == "auto" && completed > 0 && text.isNotBlank() -> SpeechLanguage.RUSSIAN
+                else -> SpeechLanguage.fromCode(started.language)
+            }
+            val runtime = engine.open(cancellation, language)
             diagnostics.event("record=${request.recordId}: backend=${runtime.backend}; threads=${runtime.threads}; reused=${runtime.reused}")
             diagnostics.event("record=${request.recordId}: model ready after ${android.os.SystemClock.elapsedRealtime() - modelAt} ms; decoding audio")
             val windows = SpeechWindowBuffer(completed, model.windowSamples) { pcm, base, final ->
@@ -285,7 +295,8 @@ class TranscriptionRepository @Inject constructor(
                 aligned = TimedTranscript(text = text, sourceHash = hash, durationMs = record.duration,
                     engineId = model.id, completedSamples = completed, tokens = alignedTokens.toList()).validated()
                 database.runInTransaction {
-                    if (dao.alignment(request.recordId, aligned!!.metadataJson()) == 0) throw CancellationException()
+                    if (dao.alignment(request.recordId, aligned!!.metadataJson(), engine.recognitionLanguage?.code) == 0)
+                        throw CancellationException()
                     dao.insertTokens(newTokens.rows(request.recordId, tokenOffset))
                 }
                 diagnostics.event("record=${request.recordId}: ${model.displayName} finished buffer after ${android.os.SystemClock.elapsedRealtime() - inferenceAt} ms")

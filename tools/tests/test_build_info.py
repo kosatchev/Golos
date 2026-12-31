@@ -12,13 +12,16 @@ class BuildInfoTest(unittest.TestCase):
     def setUp(self):
         self.data = {'variants': [
             {'name': flavor + mode.title(), 'buildType': mode, 'flavors': {'model': flavor}}
-            for flavor in ['gigaam', 'parakeet'] for mode in ['debug', 'release']]}
+            for flavor in ['gigaam', 'parakeet', 'tinyasr'] for mode in ['debug', 'release']]}
 
     def test_all_release_and_debug_variants_are_independent(self):
-        self.assertEqual({'gigaamRelease', 'parakeetRelease'}, {v['name'] for v in bi.variants(self.data, 'release', 'all')})
-        self.assertEqual({'gigaamDebug', 'parakeetDebug'}, {v['name'] for v in bi.variants(self.data, 'debug', 'all')})
+        self.assertEqual({'gigaamRelease', 'parakeetRelease', 'tinyasrRelease'},
+                         {v['name'] for v in bi.variants(self.data, 'release', 'all')})
+        self.assertEqual({'gigaamDebug', 'parakeetDebug', 'tinyasrDebug'},
+                         {v['name'] for v in bi.variants(self.data, 'debug', 'all')})
 
     def test_one_flavor_selects_only_its_build(self):
+        self.assertEqual(['tinyasrRelease'], [v['name'] for v in bi.variants(self.data, 'release', 'tinyasr')])
         self.assertEqual(['parakeetRelease'], [v['name'] for v in bi.variants(self.data, 'release', 'parakeet')])
         self.assertEqual(['gigaamDebug'], [v['name'] for v in bi.variants(self.data, 'debug', 'gigaam')])
 

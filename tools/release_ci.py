@@ -154,9 +154,44 @@ def check_elf(stream):
             raise ValueError('64-bit native library does not support 16 KiB pages')
 
 
+def verify_tinyasr(archive, root, abis):
+    """Verify the regular INT8 flavor against the selected sources, including historical checkouts."""
+    pins = bi.constants(source_tool(root, 'tinyasr/prepare.py'))
+    assets = {
+        'assets/models/en-ru-uk.tzf': pins['MEDIUM_SHA256'],
+        'assets/models/silero_vad.onnx': pins['VAD_SHA256'],
+        'assets/licenses/tinyasr-model.txt': pins['LICENSE_HASH'],
+        'assets/licenses/tinyasr-engine.txt': pins['ENGINE_LICENSE_HASH'],
+        'assets/licenses/tinyasr-silero-vad.txt': checksum(root / 'third_party/transcribe.cpp/src/third_party/silero_vad/LICENSE'),
+    }
+    if 'LID_SHA256' in pins:
+        assets['assets/models/tinylid.bin'] = pins['LID_SHA256']
+    files = archive.namelist()
+    models = [n for n in files if n.startswith('assets/models/') and n.endswith(('.tzf', '.onnx', '.gguf', '.bin'))]
+    if sorted(models) != sorted(n for n in assets if n.startswith('assets/models/')):
+        raise ValueError('Unexpected TinyASR model files')
+    for path, digest in assets.items():
+        if files.count(path) != 1:
+            raise ValueError('Missing or duplicated TinyASR asset: ' + path)
+        with archive.open(path) as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                raise ValueError('TinyASR asset checksum mismatch: ' + path)
+    if b'per-row INT8' not in archive.read('assets/licenses/tinyasr.txt'):
+        raise ValueError('Missing TinyASR Medium export attribution')
+    libraries = [n for n in files if n.startswith('lib/') and n.endswith('/libgolos_tinyasr.so')]
+    if sorted(libraries) != sorted(f'lib/{abi}/libgolos_tinyasr.so' for abi in abis):
+        raise ValueError('Unexpected TinyASR ABI set')
+    if any(n.startswith('lib/') and '/librecorder_transcribe' in n for n in files):
+        raise ValueError('GGUF runtime in TinyASR APK')
+
+
 def verify_speech_assets(archive, root, model, abis):
-    if model:
+    if model == 'tinyasr':
+        verify_tinyasr(archive, root, abis)
+    elif model:
         libraries = [name for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')]
+        if any(name.endswith('/libgolos_tinyasr.so') for name in libraries):
+            raise ValueError('TinyASR runtime in GGUF APK')
         values = bi.constants(source_tool(root, 'fetch-' + model + '-model.py'))
         filename = values['NAME'] if model == 'gigaam' else 'parakeet-ultra-Q8_0.gguf'
         models = [name for name in archive.namelist() if name.startswith('assets/models/')
@@ -697,7 +732,7 @@ def build_from_info(root, mode):
             if not apk.is_relative_to(directory.resolve()):
                 raise ValueError('Debug APK path escapes build output')
             model = chosen['flavors'].get('speechModel')
-            if model and (root / 'tools/lib/runtime_licenses.py').is_file():
+            if model == 'tinyasr' or (model and (root / 'tools/lib/runtime_licenses.py').is_file()):
                 with zipfile.ZipFile(apk) as archive:
                     verify_speech_assets(archive, root, model, {'arm64-v8a'})
             destination = (artifacts_root(root) if PROJECT == 'reader404' else ARTIFACTS_ROOT) / ('qa' if chosen['applicationId'].endswith('.qa') else 'debug') / bi.bundle_name(info['versionName'])
@@ -812,6 +847,8 @@ def verify_runtime_licenses(archive, root, model):
             expected.add(path)
         elif notice['scope'] == 'model':
             expected.add('assets/' + path.split('/assets/', 1)[1])
+    if model.startswith('tinyasr'):
+        expected.add('assets/licenses/tinyasr.txt')
     packaged = [name for name in archive.namelist() if name.startswith(('assets/licenses/', 'assets/models/'))]
     if len(set(packaged)) != len(packaged):
         raise ValueError(f'Duplicate model or license asset in {model} APK')

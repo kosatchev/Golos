@@ -4,6 +4,10 @@
 
 For version **3.0.0**, the release tag is `v3.0.0` and versionCode is **958**. Stable tags have no prerelease suffix. Use [the bilingual 3.0.0 notes](releases/3.0.0.md) for the release body. Preparing these sources does not create a tag or publish packages; publication follows the existing verified workflow.
 
+Current sources include [TinyASR Medium](BUILDING.md#tinyasr-medium) as the
+regular `tinyasr` flavor. Use `--variant tinyasr` to build it alone.
+The existing `v3.0.0` tag retains its original two APKs.
+
 ## Key and secrets
 
 In **Settings → Secrets and variables → Actions**, configure:
@@ -35,7 +39,7 @@ branch. In **Actions → Release → Run workflow**, select that branch and a fu
 tag such as `v3.0.0`. Pushing a tag containing the workflow is also supported.
 Such a tag starts publication after successful verification.
 
-For a manual run, set `publish=false` to build and verify both required APKs,
+For a manual run, set `publish=false` to build and verify the selected APKs,
 sources and metadata without creating a tag or GitHub Release. The signed bundle
 stays in the Actions artifact; reports remain separate. The default is `true`.
 Tag-push runs retain their existing publication policy. The public build summary
@@ -51,7 +55,9 @@ Published releases are never overwritten; a draft for the same source SHA can re
 Before restoring the key, the controller runs unit tests, debug lint and the
 source snapshot's license verifier when present. Release lint, compilation, R8
 and packaging use separate bounded JVMs. It verifies app/version, signature,
-ABIs, model, ARM64 Vulkan, APK/64-bit ELF alignment and assets. A separate job
+ABIs, model, APK/64-bit ELF alignment and assets. For GigaAM and Parakeet it
+checks ARM64 Vulkan. For TinyASR it checks the INT8 export, TinyLID, Silero VAD,
+licenses and CPU runtime for each ABI. A separate job
 verifies checksums and the tag before publication, then verifies the remote
 asset set and checksums after upload. Investigate failures rather
 than disabling a gate to release. Device checks remain separate.
@@ -59,8 +65,9 @@ than disabling a gate to release. Device checks remain separate.
 ## Files and notes
 
 Historical alphas contain one `Golos-<version>.apk` without speech models.
-Current flavor sources produce `golos-<version>-gigaam-universal.apk` and
-`golos-<version>-parakeet-universal.apk`, each with four ABIs and one model.
+Current sources produce `golos-<version>-gigaam-universal.apk`,
+`golos-<version>-parakeet-universal.apk` and `golos-<version>-tinyasr-universal.apk`,
+each with four ABIs and one speech recognition model.
 Preserve each APK and R8 mapping in `artifacts/<version>/` before
 building the next model.
 
@@ -112,7 +119,7 @@ artifact names; current model APKs use versioned filenames. See
 Manual runs accept `variant=all` (the default) or one flavor/full variant name.
 The signed subset and its metadata live in `artifacts/<version>-<selection>/`;
 the release notes identify the selected set. Pushes of tags always build all.
-A subset is not evidence that the other variant was built. Existing published
+A subset verifies only the selected variants. Existing published
 releases are not replaced or incrementally extended by this workflow.
 
 For the transcript-search/folder-queue changes, verify the 8→9 Room migration, inline search navigation, background queue transitions/counter and both selection-sharing actions. No-selection actions must remain disabled; editor exports must match the draft timeline. Android chooser compatibility needs a real receiver check; successful compilation alone does not establish it.

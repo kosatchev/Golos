@@ -652,30 +652,107 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class TinyAsrPackageTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.files = {
+            'assets/models/en-ru-uk.tzf': b'medium',
+            'assets/models/silero_vad.onnx': b'vad',
+            'assets/models/tinylid.bin': b'lid',
+            'assets/licenses/tinyasr-model.txt': b'model license',
+            'assets/licenses/tinyasr-engine.txt': b'engine license',
+            'assets/licenses/tinyasr-silero-vad.txt': b'silero license',
+            'assets/licenses/tinyasr.txt': b'per-row INT8',
+            **{f'lib/{abi}/libgolos_tinyasr.so': b'jni' for abi in ci.ABIS},
+        }
+        license_file = self.root / 'third_party/transcribe.cpp/src/third_party/silero_vad/LICENSE'
+        license_file.parent.mkdir(parents=True)
+        license_file.write_bytes(b'silero license')
+        pins = self.root / 'tools/tinyasr/prepare.py'
+        pins.parent.mkdir(parents=True)
+        pins.write_text(''.join(f'{key} = "{hashlib.sha256(value).hexdigest()}"\n' for key, value in [
+            ('MEDIUM_SHA256', b'medium'), ('VAD_SHA256', b'vad'), ('LICENSE_HASH', b'model license'),
+            ('LID_SHA256', b'lid'),
+            ('ENGINE_LICENSE_HASH', b'engine license')]))
+
+    def verify(self, files, abis=ci.ABIS):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, 'w') as archive:
+            for name, value in files.items():
+                archive.writestr(name, value)
+        with zipfile.ZipFile(data) as archive:
+            ci.verify_tinyasr(archive, self.root, abis)
+
+    def test_medium_accepts_only_the_expected_runtime_and_assets(self):
+        self.verify(self.files)
+        for path, replacement in [
+            ('assets/models/en-ru-uk.tzf', b'small'), ('assets/models/silero_vad.onnx', b'invalid'),
+            ('assets/models/tinylid.bin', b'invalid'), ('assets/models/other.bin', b'unknown'),
+            ('assets/models/other.gguf', b'gguf'), ('assets/licenses/tinyasr-engine.txt', b''),
+            ('lib/x86/librecorder_transcribe.so', b'other engine')]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.verify({**self.files, path: replacement})
+
+    def test_tinylid_required_only_for_sources_that_pin_it(self):
+        without_lid = {key: value for key, value in self.files.items() if key != 'assets/models/tinylid.bin'}
+        with self.assertRaisesRegex(ValueError, 'model files'):
+            self.verify(without_lid)
+        pins = self.root / 'tools/tinyasr/prepare.py'
+        pins.write_text(''.join(line for line in pins.read_text().splitlines(True) if not line.startswith('LID_SHA256')))
+        self.verify(without_lid)
+        with self.assertRaisesRegex(ValueError, 'model files'):
+            self.verify(self.files)
+
+    def test_arm64_only_is_valid_for_debug_only(self):
+        debug = {k:v for k,v in self.files.items() if not k.startswith('lib/') or k.startswith('lib/arm64-v8a/')}
+        self.verify(debug, {'arm64-v8a'})
+        with self.assertRaisesRegex(ValueError, 'ABI'):
+            self.verify(debug)
+
+
 class RuntimeNoticesTest(unittest.TestCase):
     """Use retained licenses and synthetic weights. No model downloads are necessary."""
     root = ci.CONTROL_ROOT
 
+    def test_gguf_package_rejects_the_tinyasr_runtime(self):
+        with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
+            archive.writestr('lib/arm64-v8a/libgolos_tinyasr.so', b'foreign')
+            for model in ('gigaam', 'parakeet'):
+                with self.subTest(model=model), self.assertRaisesRegex(ValueError, 'TinyASR runtime'):
+                    ci.verify_speech_assets(archive, self.root, model, {'arm64-v8a'})
+
     def test_only_the_selected_model_and_engine_are_listed(self):
-        for variant in ('gigaam', 'parakeet'):
+        for variant in ('gigaam', 'parakeet', 'tinyasr'):
             with self.subTest(variant=variant):
                 assets = ci.runtime_assets(self.root, variant)
                 manifest = json.loads(assets['licenses/manifest.json'])
                 model, = manifest['models']
                 self.assertEqual(variant.split('-')[0], model['component'])
                 self.assertTrue(all('runtime' in c['scopes'] for c in manifest['components']))
-                native = assets['models/NATIVE_LICENSES.txt']
-                self.assertIn(f"Golos {manifest['versionName']} (versionCode {manifest['versionCode']})".encode(), native)
-                notices = manifest['native_and_model_notices']
-                self.assertEqual(2, sum(n['scope'] == 'model' for n in notices))
-                for notice in notices + [manifest['native_inline_notices']]:
-                    if notice.get('scope') == 'model':
-                        self.assertTrue(notice['path'].startswith(f'app/src/{variant}/assets/models/'))
-                    else:
-                        self.assertIn((self.root / notice['path']).read_bytes(), native)
+                if variant.startswith('tinyasr'):
+                    self.assertNotIn('models/NATIVE_LICENSES.txt', assets)
+                    self.assertNotIn('native_inline_notices', manifest)
+                    self.assertNotIn('gguf', json.dumps(manifest).lower())
+                    self.assertTrue(all(n['path'].startswith('assets/licenses/tinyasr-')
+                                        for n in manifest['native_and_model_notices']))
+                    auxiliary = {m['file'] for m in manifest['auxiliary_models']}
+                    self.assertEqual({'silero_vad.onnx', 'tinylid.bin'} if variant == 'tinyasr'
+                                     else {'silero_vad.onnx'}, auxiliary)
+                else:
+                    native = assets['models/NATIVE_LICENSES.txt']
+                    self.assertIn(f"Golos {manifest['versionName']} (versionCode {manifest['versionCode']})".encode(), native)
+                    notices = manifest['native_and_model_notices']
+                    self.assertEqual(2, sum(n['scope'] == 'model' for n in notices))
+                    for notice in notices + [manifest['native_inline_notices']]:
+                        if notice.get('scope') == 'model':
+                            self.assertTrue(notice['path'].startswith(f'app/src/{variant}/assets/models/'))
+                        else:
+                            self.assertIn((self.root / notice['path']).read_bytes(), native)
 
     def test_identical_runtime_texts_keep_each_attribution(self):
-        assets = ci.runtime_assets(self.root, 'gigaam')
+        assets = ci.runtime_assets(self.root, 'tinyasr')
         text = assets['licenses/THIRD_PARTY_NOTICES.txt']
         self.assertIn((self.root / 'LICENCE').read_bytes(), text)
         self.assertNotIn(b'===== third_party/', text)
@@ -686,6 +763,32 @@ class RuntimeNoticesTest(unittest.TestCase):
             headers = '\n'.join(f'===== {path} =====' for path in paths)
             self.assertEqual(1, text.count(headers.encode() + b'\n' + (self.root / paths[0]).read_bytes()))
 
+    def test_packaging_rejects_foreign_missing_and_stale_notices(self):
+        assets = ci.runtime_assets(self.root, 'tinyasr')
+        assets.update(dict.fromkeys(('models/en-ru-uk.tzf', 'models/silero_vad.onnx', 'models/tinylid.bin',
+                                      'licenses/tinyasr-engine.txt', 'licenses/tinyasr-model.txt',
+                                      'licenses/tinyasr-silero-vad.txt', 'licenses/tinyasr.txt'), b'fixture'))
+
+        def verify(files, duplicate=None):
+            with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
+                for name, data in files.items():
+                    archive.writestr('assets/' + name, data)
+                if duplicate:
+                    with self.assertWarns(UserWarning):
+                        archive.writestr('assets/' + duplicate, files[duplicate])
+                ci.verify_runtime_licenses(archive, self.root, 'tinyasr')
+
+        verify(assets)
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            verify(assets, duplicate='licenses/manifest.json')
+        for extra in ('models/MODEL_NOTICE.txt', 'models/NATIVE_LICENSES.txt', 'models/PARAKEET_MODEL_LICENSE'):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, 'inventory'):
+                verify(assets | {extra: b'foreign'})
+        with self.assertRaisesRegex(ValueError, 'mismatch'):
+            verify(assets | {'licenses/manifest.json': ci.runtime_assets(self.root, 'parakeet')['licenses/manifest.json']})
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            verify({name: data for name, data in assets.items() if name != 'licenses/tinyasr-model.txt'})
+
 
 class SelectedBuildTest(unittest.TestCase):
     """The controller must not invoke or export an unrequested variant."""
@@ -695,7 +798,7 @@ class SelectedBuildTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.enterContext(patch.dict(os.environ, ANDROID_BUILD_VARIANT='parakeet'))
         rows = []
-        for flavor in ['gigaam', 'parakeet']:
+        for flavor in ['gigaam', 'parakeet', 'tinyasr']:
             for mode in ['debug', 'release']:
                 name = flavor + mode.title()
                 title = name[0].upper() + name[1:]
@@ -724,9 +827,9 @@ class SelectedBuildTest(unittest.TestCase):
     def test_all_releases_build_and_collect_each_variant_once(self):
         with patch.dict(os.environ, ANDROID_BUILD_VARIANT='all'):
             ci.build_from_info(self.root, 'release')
-        self.assertEqual(['gigaamRelease', 'parakeetRelease'],
+        self.assertEqual(['gigaamRelease', 'parakeetRelease', 'tinyasrRelease'],
                          [call.kwargs['chosen']['name'] for call in self.collect.call_args_list])
-        self.assertEqual(2, sum('assemble' in call.args[1][0] for call in self.gradle.call_args_list))
+        self.assertEqual(3, sum('assemble' in call.args[1][0] for call in self.gradle.call_args_list))
 
     def test_unknown_variant_does_not_start_a_build(self):
         with patch.dict(os.environ, ANDROID_BUILD_VARIANT='typo'), self.assertRaises(ValueError):

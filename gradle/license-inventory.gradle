@@ -24,6 +24,7 @@ gradle.projectsEvaluated {
             def app = rootProject.project(':app')
             ['gigaamReleaseRuntimeClasspath':'runtime',
              'parakeetReleaseRuntimeClasspath':'runtime',
+             'tinyasrReleaseRuntimeClasspath':'runtime',
              'gigaamDebugUnitTestRuntimeClasspath':'test',
              'gigaamDebugAndroidTestRuntimeClasspath':'instrumented-test'].each { name, scope ->
                 def configuration = app.configurations.findByName(name)

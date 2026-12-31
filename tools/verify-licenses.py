@@ -14,7 +14,7 @@ from runtime_licenses import runtime_assets
 
 def runtime_notices(root):
     if (root / 'tools/lib/runtime_licenses.py').is_file():
-        for variant in ('gigaam', 'parakeet'):
+        for variant in ('gigaam', 'parakeet', 'tinyasr'):
             assets = runtime_assets(root, variant)
             runtime = json.loads(assets['licenses/manifest.json'])
             if [m['component'] for m in runtime['models']] != [variant.split('-')[0]]:

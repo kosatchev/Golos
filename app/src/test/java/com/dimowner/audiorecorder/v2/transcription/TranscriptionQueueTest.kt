@@ -13,6 +13,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +35,8 @@ class TranscriptionQueueTest {
 
     private class FakeEngine : SpeechEngine {
         var timing = false
+        val requests = mutableListOf<SpeechLanguage>()
+        override var recognitionLanguage: SpeechLanguage? = null
         var snapshot = emptyList<SpeechToken>()
         override val supportsTimings get() = timing
         override fun timedTokens() = snapshot
@@ -43,7 +46,8 @@ class TranscriptionQueueTest {
         var run: (FloatArray, TranscriptionCancellation, (Int, String) -> Unit) -> Int = { samples, _, commit ->
             commit(samples.size, "recognized"); samples.size
         }
-        override fun open(cancellation: TranscriptionCancellation): SpeechRuntime {
+        override fun open(cancellation: TranscriptionCancellation, language: SpeechLanguage): SpeechRuntime {
+            requests += language
             val reused = loaded
             if (!loaded) loads++
             loaded = true
@@ -104,6 +108,35 @@ class TranscriptionQueueTest {
         val retained = db.recordDao().getRecordById(interrupted)!!
         assertEquals(0L, retained.duration)
         assertTrue(File(retained.path).length() > 0)
+    }
+
+    @Test fun languageChoiceIsLimitedToTheRegularBilingualBuild() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(SpeechLanguage.AUTO, SpeechLanguage.fromCode("uk"))
+        assertEquals(SpeechLanguage.AUTO, SpeechOptions.read(context).language)
+        SpeechOptions(language = SpeechLanguage.ENGLISH).save(context)
+        val expected = if (RecognitionModel.bundled.supportsLanguageChoice) SpeechLanguage.ENGLISH else SpeechLanguage.AUTO
+        assertEquals(expected, SpeechOptions.read(context).language)
+    }
+
+    @Test fun queueKeepsLanguageAtEnqueueAndSavesTheDetectedLanguage() = runBlocking {
+        assumeTrue(RecognitionModel.bundled.supportsLanguageChoice)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val automatic = recording("automatic")
+        val manual = recording("manual")
+        engine.timing = true
+        engine.snapshot = listOf(SpeechToken(1, "▁recognized", 200, 240))
+        assertTrue(repository.enqueue(automatic))
+        SpeechOptions(language = SpeechLanguage.ENGLISH).save(context)
+        assertTrue(repository.enqueue(manual))
+        SpeechOptions(language = SpeechLanguage.RUSSIAN).save(context)
+        assertEquals("auto", db.transcriptDao().get(automatic)!!.language)
+        assertEquals("en", db.transcriptDao().get(manual)!!.language)
+        engine.recognitionLanguage = SpeechLanguage.ENGLISH
+        repository.processQueue()
+        assertEquals(listOf(SpeechLanguage.AUTO, SpeechLanguage.ENGLISH), engine.requests)
+        assertEquals("en", db.transcriptDao().get(automatic)!!.language)
+        assertEquals("en", db.transcriptDao().get(manual)!!.language)
     }
 
     @Test fun recognizingABookmarkOnlyFileUpgradesItsDocumentAndKeepsTheBookmarks() = runBlocking {

@@ -135,6 +135,11 @@ android {
     // Models are ordinary Android variants, with independent APKs and caches.
     flavorDimensions += "speechModel"
     productFlavors {
+        if (!fdroidBuild) create("tinyasr") {
+            dimension = "speechModel"
+            externalNativeBuild.cmake.arguments += "-DGOLOS_TINYASR=ON"
+            buildConfigField("String", "SPEECH_MODEL", "\"tinyasr-medium\"")
+        }
         create("gigaam") {
             dimension = "speechModel"
             buildConfigField("String", "SPEECH_MODEL", "\"gigaam\"")
@@ -188,6 +193,17 @@ abstract class GenerateSpeechAssets : Exec() {
         workingDir(project.rootDir)
         commandLine("python3", "-B", script, variant)
         argumentProviders.add(CommandLineArgumentProvider { listOf(assets.get().asFile.absolutePath) })
+    }
+}
+
+abstract class TinyAsrFixture : DefaultTask() {
+    @get:InputFile abstract val sample: RegularFileProperty
+    @get:InputFile abstract val englishSample: RegularFileProperty
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction fun copySample() {
+        sample.get().asFile.copyTo(assets.file("fleurs-ru.wav").get().asFile, overwrite = true)
+        englishSample.get().asFile.copyTo(assets.file("fleurs-en.wav").get().asFile, overwrite = true)
     }
 }
 
@@ -444,22 +460,44 @@ androidComponents.beforeVariants { variant ->
     }
 }
 
+val tinyAsrFixture = tasks.register<TinyAsrFixture>("prepareTinyAsrFixture") {
+    sample.set(rootProject.file("third_party/transcribe.cpp/samples/fleurs-ru.wav"))
+    englishSample.set(rootProject.file("third_party/transcribe.cpp/samples/fleurs-en.wav"))
+}
+
 androidComponents.onVariants { variant ->
-    val mode = requireNotNull(variant.buildType)
     val title = variant.name.replaceFirstChar { it.uppercase() }
+    val mode = requireNotNull(variant.buildType)
     val flavor = variant.productFlavors.joinToString("-") { it.second }
+    val tinyasr = variant.productFlavors.any { it.second == "tinyasr" }
     val assetSources = requireNotNull(variant.sources.assets)
     val licenses = tasks.register<GenerateSpeechAssets>("generate${title}Licenses") {
         inputs.property("flavor", flavor)
         inputs.files(rootProject.file("LICENCE"), rootProject.file("licenses"),
             rootProject.file("tools/lib/runtime_licenses.py"), rootProject.file("tools/lib/build_info.py"))
-        inputs.files(rootProject.fileTree("third_party") {
-            include("**/LICENSE", "**/LICENSE.*", "**/LICENSES/**", "**/THIRD-PARTY-LICENSES.md")
-        })
+        if (tinyasr) {
+            inputs.file(rootProject.file("tools/tinyasr/prepare.py"))
+        } else {
+            inputs.files(rootProject.fileTree("third_party") {
+                include("**/LICENSE", "**/LICENSE.*", "**/LICENSES/**", "**/THIRD-PARTY-LICENSES.md")
+            })
+        }
         generate("tools/lib/runtime_licenses.py", flavor)
     }
     assetSources.addGeneratedSourceDirectory(licenses, GenerateSpeechAssets::assets)
-    variant.androidTest?.sources?.kotlin?.addStaticSourceDirectory("src/androidTestGguf/java")
+    if (tinyasr) {
+        val size = "bilingual"
+        val prepare = tasks.register<GenerateSpeechAssets>("prepare${title}Model") {
+            inputs.property("precision", size)
+            inputs.files(rootProject.file("tools/tinyasr/prepare.py"), rootProject.file("tools/tinyasr/export_model.py"),
+                rootProject.file("third_party/transcribe.cpp/src/third_party/silero_vad/LICENSE"))
+            generate("tools/tinyasr/prepare.py", size)
+        }
+        assetSources.addGeneratedSourceDirectory(prepare, GenerateSpeechAssets::assets)
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(tinyAsrFixture, TinyAsrFixture::assets)
+    } else {
+        variant.androidTest?.sources?.kotlin?.addStaticSourceDirectory("src/androidTestGguf/java")
+    }
     val suffix = providers.gradleProperty("app.${mode}FileSuffix").getOrElse("")
     val edition = if (fdroidBuild) "fdroid-unsigned" else if (unsignedRelease && mode == "release") "unsigned" else ""
     val stem = listOf(appSlug, appVersion, flavor, edition, if (mode == "debug") "debug" else "", suffix)

@@ -12,11 +12,12 @@ The current source version is **3.0.0**, Android versionCode **958**. Gradle rem
 
 Set `ANDROID_HOME` or `sdk.dir` in ignored `local.properties`.
 Run `./gradlew` from the repository root; system Gradle is unnecessary.
-The first build downloads model weights from the network, about 1 GB combined.
+The first build downloads the selected weights. TinyASR also downloads the
+original checkpoint and the pinned Rust source before building offline.
 
 ## Models and debug
 
-The `gigaam` and `parakeet` product flavors combine with `debug` and `release`.
+The `gigaam`, `parakeet` and `tinyasr` product flavors combine with `debug` and `release`.
 For example:
 
 ```sh
@@ -33,8 +34,42 @@ python3 tools/fetch-parakeet-model.py
 ```
 
 Debug APKs are in `app/build/outputs/apk/<flavor>/debug/`, ARM64 only, with the
-existing `com.dimowner.audiorecorder.debug` application ID. Both model sources
-remain in the repository; each APK packages only its flavor's model.
+existing `com.dimowner.audiorecorder.debug` application ID. Each APK packages
+only its flavor's speech model.
+
+## TinyASR Medium
+
+The regular `tinyasr` flavor uses the INT8 export and Silero VAD on CPU.
+The transcription settings offer Automatic (default), Russian and English.
+TinyLID selects one language for the recording from the first speech window.
+Golos limits both detection and decoding to Russian and English even though
+the upstream weights share the filename `en-ru-uk.tzf`.
+
+The ASR model and Silero VAD take 66.8 MB in addition to the APK after first use.
+TinyLID (4.4 MB uncompressed) loads directly from the APK in automatic mode.
+The test APK includes English and Russian [FLEURS samples](../third_party/transcribe.cpp/samples/README.md)
+to check language selection, silence, timestamps and model reuse.
+CMake builds the Rust runtime and JNI bridge for the selected
+ABIs. ARMv7 requires NEON. GigaAM and Parakeet keep their GGUF engine and
+can be built independently without Rust or NumPy.
+
+On Linux x86_64 use Python 3.11 or 3.12 with NumPy 1.26.4 and Rust 1.99.1.
+For example, run these commands from the repository root with rustup installed.
+
+```sh
+python3 -m venv .cache/tinyasr-venv
+. .cache/tinyasr-venv/bin/activate
+python3 -m pip install numpy==1.26.4
+export RUSTUP_TOOLCHAIN=1.99.1
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+python3 tools/release_ci.py debug --variant tinyasr
+```
+
+For debug alone, only the `aarch64-linux-android` target is required.
+Use `python3 tools/release_ci.py release --variant tinyasr` with release
+signing configured. The Gradle export tasks are `:app:exportTinyasrDebug`
+and `:app:exportTinyasrRelease`.
+This flavor shares the normal Golos installation ID for each build type.
 
 ## Release signing
 
@@ -48,19 +83,21 @@ Alternatively use `-PreleaseSigningProperties=/absolute/private/directory/releas
 
 Use the existing Golos key. Preserving the package ID alone does not ensure update compatibility: the signing lineage must match. Never add keys, passwords or their Base64 encoding to Git.
 
-## Two universal release APKs
+## Three universal release APKs
 
-By default a release includes both APKs with four ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. ARM64 also includes the Vulkan runtime. On a memory-constrained host, compile, run R8 and assemble sequentially in separate JVMs:
+The default release from current sources includes all three APKs. Each supports
+`arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`. GigaAM and Parakeet include
+the ARM64 Vulkan runtime. On memory-constrained hosts use the bounded controller.
 
 ```sh
 python3 tools/release_ci.py release
 ```
 
 This command uses the same bounded Gradle invocations as GitHub: compilation,
-release lint, R8 and assembly run sequentially for both models. Each APK is
+release lint, R8 and assembly run sequentially for each model. Each APK is
 verified before the next build. The ready bundle is `artifacts/<version>/`;
 reports are `artifacts/reports/<version>/<model>/`.
-Individual APKs use `:app:assembleGigaamRelease` and `:app:assembleParakeetRelease`.
+Individual APKs use `:app:assembleGigaamRelease`, `:app:assembleParakeetRelease` and `:app:assembleTinyasrRelease`.
 The shared tool exports the actual `output-metadata.json` entry rather than
 collecting arbitrary old APKs.
 For a historical checkout, set `GOLOS_SOURCE_DIRECTORY`; the controller exports
@@ -119,7 +156,8 @@ Gradle runs `tools/lib/runtime_licenses.py` for each variant. The APK contains t
 runtime inventory in `assets/licenses/manifest.json` and the application and Maven
 notices in `assets/licenses/THIRD_PARTY_NOTICES.txt`. Identical texts share a
 single copy with all source paths listed. GigaAM and Parakeet include
-`assets/models/NATIVE_LICENSES.txt` and their own model notices. The controller checks these files before export.
+`assets/models/NATIVE_LICENSES.txt` and their own model notices. TinyASR includes
+`assets/licenses/tinyasr*.txt`. The controller checks these files before export.
 
 ```sh
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle --init-script gradle/license-inventory.gradle golosLicenseInventory
@@ -204,7 +242,7 @@ before Gradle starts. Neither file contains signing credentials.
 
 ### All variants or one
 
-Golos has `gigaam` and `parakeet` flavors. For example:
+Golos has `gigaam`, `parakeet` and `tinyasr` flavors. Example commands follow.
 
 ```sh
 # All debug variants / one debug variant
@@ -254,7 +292,7 @@ loaded, including when the CI signing init script is present.
 Output: `app/build/outputs/apk/parakeet/release/app-parakeet-release-unsigned.apk`.
 Use separate compile, R8 and assemble invocations with the same flags on small
 hosts. `-PunsignedRelease=true` alone retains ordinary application IDs and flavors.
-Without either flag, the normal signed two-model release contract applies.
+Without either flag, the normal signed three-model release contract applies.
 Unsigned APKs require signing before installation. See the
 [F-Droid recipe and submission instructions](../tools/fdroid/README.md).
 

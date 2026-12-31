@@ -120,8 +120,8 @@ interface TranscriptDao {
         } while (chunk.text?.size == TRANSCRIPT_CHUNK_BYTES || chunk.alignmentJson?.size == TRANSCRIPT_CHUNK_BYTES)
         return row.copy(text = text.toString("UTF-8"), alignmentJson = alignment.toString("UTF-8"))
     }
-    @Query("UPDATE transcripts SET alignmentJson = :json WHERE recordId = :id AND state = 'running'")
-    fun alignment(id: Long, json: String): Int
+    @Query("UPDATE transcripts SET alignmentJson = :json, language = COALESCE(:language, language) WHERE recordId = :id AND state = 'running'")
+    fun alignment(id: Long, json: String, language: String? = null): Int
     @Query("SELECT $TRANSCRIPT_HEADER FROM transcripts WHERE state IN ('done', 'document')")
     fun finishedHeaders(): List<Transcript>
     @Transaction fun finished(): List<Transcript> = finishedHeaders().map(::withPayload)

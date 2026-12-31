@@ -23,7 +23,7 @@ class GgufSpeechEngine @Inject constructor(@ApplicationContext private val conte
     private val model = RecognitionModel.bundled
     private val asr = BundledSpeechModel(File(context.noBackupFilesDir, "speech-models"), model)
 
-    override fun open(cancellation: TranscriptionCancellation): SpeechRuntime {
+    override fun open(cancellation: TranscriptionCancellation, language: SpeechLanguage): SpeechRuntime {
         val requested = SpeechOptions.read(context)
         cancellation.check()
         synchronized(lock) {

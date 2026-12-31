@@ -138,4 +138,5 @@ __pycache__/
 /third_party/transcribe.cpp/samples/*
 !/third_party/transcribe.cpp/samples/README.md
 !/third_party/transcribe.cpp/samples/jfk.wav
+!/third_party/transcribe.cpp/samples/fleurs-en.wav
 !/third_party/transcribe.cpp/samples/fleurs-ru.wav

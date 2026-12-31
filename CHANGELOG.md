@@ -6,6 +6,7 @@ Dates below identify source snapshots, not publication dates.
 
 ## Unreleased
 
+- Add TinyASR Medium as a third regular Golos build alongside GigaAM and Parakeet. The `tinyasr` flavor recognises Russian and English offline on CPU with INT8 weights and Silero VAD. TinyLID selects one language per recording by default. You can also choose the language manually. Debug targets ARM64 and release includes all four Android ABIs.
 - Prepare an unsigned Parakeet F-Droid edition with a distinct application ID, a pinned build recipe and complete English/Russian listings. Ordinary GitHub release IDs and signing remain unchanged.
 
 ## 3.0.0

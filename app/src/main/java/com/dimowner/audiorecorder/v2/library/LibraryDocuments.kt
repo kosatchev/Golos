@@ -29,6 +29,8 @@ import java.security.MessageDigest
 import com.dimowner.audiorecorder.v2.transcription.onTimeline
 import com.dimowner.audiorecorder.v2.transcription.numberedOrder
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFiles
+import com.dimowner.audiorecorder.v2.transcription.SpeechLanguage
+import com.dimowner.audiorecorder.v2.transcription.SpeechOptions
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFileConflict
 import com.dimowner.audiorecorder.v2.transcription.TranscriptFileSaveResult
 import javax.inject.Inject
@@ -98,11 +100,15 @@ internal class LibraryDocuments(private val context: Context, private val databa
             database.bookmarkDao().replace(id, document.bookmarks)
         }
         val before = existing ?: com.dimowner.audiorecorder.v2.transcription.Transcript(id)
-        val resume = !force && existing != null && existing.engineId == engineId
+        val language = SpeechOptions.read(context).language
+        // A manual language change must not append a different decoder to an old prefix.
+        val resume = !force && existing != null && existing.engineId == engineId &&
+            (language == SpeechLanguage.AUTO || existing.language == language.code)
         database.runInTransaction {
         if (force) database.transcriptDao().deleteTokens(id)
         database.transcriptDao().save(before.copy(state = com.dimowner.audiorecorder.v2.transcription.Transcript.QUEUED,
             error = "", batch = batch, phase = "preparing", audioDurationMs = record.duration, engineId = engineId,
+            language = if (resume) before.language else language.code,
             text = if (resume) before.text else "", progress = if (resume) before.progress else 0,
             completedSamples = if (resume) before.completedSamples else 0,
             alignmentJson = if (!force && (resume || before.state == com.dimowner.audiorecorder.v2.transcription.Transcript.DOCUMENT)) before.alignmentJson else ""))

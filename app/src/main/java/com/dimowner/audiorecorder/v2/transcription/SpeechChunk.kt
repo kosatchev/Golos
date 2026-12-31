@@ -5,7 +5,7 @@ internal class PreparedSpeechChunk(
     val sampleCount: Int,
     val complete: Boolean,
 ) {
-    // GGUF expects an exact-sized array.
+    // GGUF expects an exact-sized array. TinyASR accepts the original buffer and a count.
     val pcm: FloatArray get() = if (sampleCount == samples.size) samples else samples.copyOf(sampleCount)
 }
 

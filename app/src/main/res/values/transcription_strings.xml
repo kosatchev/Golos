@@ -1,5 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="speech_settings">Recognition settings</string>
+    <string name="speech_language">Spoken language</string>
+    <string name="speech_language_auto">Automatic</string>
+    <string name="speech_language_ru">Russian</string>
+    <string name="speech_language_en">English</string>
+    <string name="speech_language_hint">Golos chooses Russian or English from the first speech it hears and uses it for the whole recording.</string>
     <string name="speech_gigaam_hint">Russian speech recognition.</string>
     <string name="speech_parakeet_hint">The language is detected automatically.</string>
     <string name="speech_model_hint">Model: %1$s</string>

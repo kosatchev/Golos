@@ -5,9 +5,22 @@ Android versionCode: 958. Upstream application: Dmytro Ponomarenko, Apache-2.0 (
 The runtime graph includes dependency metadata platforms; build and test scopes describe development tooling.
 License texts and available artifact/source notices are retained verbatim. Model licenses are separate from the application license.
 
+The TinyASR flavor includes the [TinyASR runtime](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84)
+and [Telegram's en-ru-uk and TinyLID models](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239)
+under Apache-2.0. Golos exports the Medium weights to TZF3 with per-row INT8
+quantization and uses the supplied dequantized end-of-turn head. Silero VAD is
+distributed under the [MIT license](third_party/transcribe.cpp/src/third_party/silero_vad/LICENSE).
+The [TinyASR preparation script](tools/tinyasr/prepare.py) pins the source revisions
+and checksums. The APK includes the notices and license texts in `assets/licenses/tinyasr*.txt`.
+
 Each APK lists the selected model and runtime dependencies in `assets/licenses/manifest.json`.
 GigaAM and Parakeet include their own model notices and the combined native library
 notices in `assets/models/`.
+
+The TinyASR instrumentation test APK uses two [Google FLEURS](https://huggingface.co/datasets/google/fleurs)
+clips under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [sample inventory](third_party/transcribe.cpp/samples/README.md) lists
+the English and Russian utterances. The application APK omits test recordings.
 
 | Component | Scopes | License |
 | --- | --- | --- |

@@ -3,7 +3,7 @@ package com.dimowner.audiorecorder.v2.transcription
 import kotlin.math.abs
 
 /**
- * GigaAM decodes complete utterances. Keep five seconds of look-ahead, and finish a
+ * GigaAM and TinyASR decode complete utterances. Keep five seconds of look-ahead, and finish a
  * bounded chunk in a quiet gap near 30 seconds. Every PCM sample belongs to exactly
  * one chunk; an uninterrupted/noisy passage uses the quietest 200 ms interval.
  */

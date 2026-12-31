@@ -1,5 +1,10 @@
 <resources>
     <string name="speech_settings">Настройки распознавания</string>
+    <string name="speech_language">Язык речи</string>
+    <string name="speech_language_auto">Автоматически</string>
+    <string name="speech_language_ru">Русский</string>
+    <string name="speech_language_en">Английский</string>
+    <string name="speech_language_hint">По первым репликам Golos выбирает русский или английский для всей записи.</string>
     <string name="speech_gigaam_hint">Распознавание русской речи.</string>
     <string name="speech_parakeet_hint">Язык определяется автоматически.</string>
     <string name="speech_model_hint">Модель: %1$s</string>

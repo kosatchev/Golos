@@ -23,3 +23,15 @@ runs:
         sdkmanager "platforms;android-$sdk_platform" 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
         echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+    - name: Set up Rust and NumPy for TinyASR Medium
+      if: env.ANDROID_BUILD_VARIANT == 'all' || env.ANDROID_BUILD_VARIANT == 'tinyasr' || env.ANDROID_BUILD_VARIANT == 'tinyasrDebug' || env.ANDROID_BUILD_VARIANT == 'tinyasrRelease'
+      shell: bash
+      run: |
+        source_root="${CI_SOURCE_DIRECTORY:-$GITHUB_WORKSPACE}"
+        if [[ ! -f "$source_root/tools/tinyasr/prepare.py" ]]; then exit 0; fi
+        rustup toolchain install 1.99.1 --profile minimal \
+          --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+        echo "RUSTUP_TOOLCHAIN=1.99.1" >> "$GITHUB_ENV"
+        python3 -m venv "$RUNNER_TEMP/golos-tinyasr"
+        "$RUNNER_TEMP/golos-tinyasr/bin/python" -m pip install --only-binary=:all: numpy==1.26.4
+        echo "$RUNNER_TEMP/golos-tinyasr/bin" >> "$GITHUB_PATH"

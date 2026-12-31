@@ -28,7 +28,7 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 - Organize recordings in folders, add bookmarks and work with several selected files.
 - Search recording names, descriptions and folders, or find words and phrases across transcripts. Previous/next arrows open the matching transcript and highlight the result.
 - Play all recordings in a folder in the current filtered and sorted order. The mini-player shows the file counter; notification controls switch tracks. Opening the full player keeps the current file and position.
-- Transcribe audio offline with the GigaAM or Parakeet model bundled in the chosen APK. Read timed text and follow the current word during playback.
+- Transcribe audio offline with the model bundled in your APK. Read timed text and follow the current word during playback.
 - Trim, cut and split audio in the editor, preview changes and undo them before saving. Saving updates transcript timing and bookmarks.
 - Skip pauses during playback, or shorten them in the editor within a selection or the whole recording. Timed transcript words are protected from pause cuts.
 - Calculate a fixed automatic gain in the editor’s Level dialog.
@@ -46,7 +46,15 @@ Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version
 | `golos-3.0.0-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
 | `golos-3.0.0-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
 
-Sizes above describe model weights, not total APK sizes. The model is selected at build time; there is no in-app selector. Both APKs install the same app and replace each other. Universal release APKs include `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`.
+The [current sources](docs/BUILDING.md#tinyasr-medium) also build
+`golos-<version>-tinyasr-universal.apk` with TinyASR Medium (INT8) and TinyLID
+(Apache 2.0) for Russian and English, plus Silero VAD (MIT). This option was
+added after the 3.0.0 tag.
+
+The table gives model sizes. The APK also includes the application. Each build
+contains one speech recognition model. Installing a different model APK replaces
+the current Golos app. Universal APKs support `arm64-v8a`, `armeabi-v7a`,
+`x86_64` and `x86`.
 
 Allow APK installation for the browser or file manager you use, then open the file. To update, install over your existing Golos installation: the application ID and signing lineage must match. This also applies when changing model APKs. Upstream Audio Recorder uses the same ID but may have a different signature. Export important recordings before switching builds; do not uninstall the app to bypass a signature error.
 
@@ -71,14 +79,25 @@ Golos 3.0.0 uses Room schema 10. Updating preserves the current library, transcr
 
 ## Roadmap
 
-Possible next steps, roughly ordered from smaller to larger work. Priorities may change; no release dates are set.
+**[TinyASR Medium](docs/BUILDING.md#tinyasr-medium) is now the third build option
+in the current sources.** It recognises Russian and English offline on CPU.
+By default, Golos chooses one language from the first speech in a recording.
+You can also select Russian or English in the transcription settings before
+starting a job. The model and voice activity detector take 66.8 MB after
+extraction. TinyLID runs directly from the APK. The regular
+`tinyasr` APK replaces the other Golos variants of the same build type. The
+existing 3.0.0 tag still offers GigaAM and Parakeet.
 
-1. Optional pause controls: sensitivity, minimum pause length and retained silence, if listening feedback shows a need.
-2. Speech volume leveling: dynamic gain to reduce differences between quiet and loud passages.
-3. Pauses in the transcript: visible pause markers that can be selected, previewed and removed.
-4. Noise reduction with a preview before applying it.
-5. Offline semantic search: find transcript passages by meaning.
-6. Offline speaker separation: prototype detection of different speakers before choosing models and designing transcript labels.
+Other ideas are listed roughly in order of effort. No release dates are set.
+
+1. Add controls for sensitivity, minimum pause length and retained silence if listening tests show a need.
+2. On first launch, show how to record or import audio, transcribe it and find a phrase.
+3. Use dynamic gain to even out quiet and loud passages in speech.
+4. Show pauses in the transcript so you can select, preview and remove them.
+5. Support manual corrections to words, names and numbers while preserving word timing and bookmarks.
+6. Reduce noise and preview the result before applying it.
+7. Search all transcripts offline for passages that match the meaning of a query.
+8. Test on-device speaker diarization for interviews. Show who spoke when, let the user rename speakers and jump from each turn to the audio.
 
 ## Build
 
@@ -88,7 +107,7 @@ Use JDK 21, Android SDK 37.1, NDK 28.2.13676358, CMake 3.22.1 and Python 3.11+. 
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle :app:assembleGigaamDebug
 ```
 
-Use `:app:assembleParakeetDebug` for Parakeet or `:app:assembleDebug` for both. Gradle prepares only the requested model variants. The shared `exportDebug` / `exportRelease` tasks copy ready APKs to root `artifacts/`; flavored export tasks select one variant.
+Use `:app:assembleParakeetDebug` for Parakeet, `:app:assembleTinyasrDebug` for TinyASR Medium or `:app:assembleDebug` for all three. TinyASR requires [Rust and NumPy](docs/BUILDING.md#tinyasr-medium). The shared `exportDebug` and `exportRelease` tasks copy ready APKs to the root `artifacts/` directory. Flavored export tasks select one variant.
 
 [Build, signing and checks](docs/BUILDING.md) · [Publishing](docs/RELEASING.md).
 

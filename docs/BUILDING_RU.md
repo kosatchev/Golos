@@ -12,11 +12,12 @@
 
 Задайте `ANDROID_HOME` или `sdk.dir` в игнорируемом `local.properties`.
 Из корня репозитория запускайте `./gradlew`; системный Gradle не требуется.
-Модели при первой сборке загружаются из сети; вместе их веса занимают около 1 ГБ.
+При первой сборке загружаются веса выбранной модели. Для TinyASR также нужны
+исходные веса до квантования и закреплённая версия исходников на Rust.
 
 ## Модели и debug
 
-Product flavors `gigaam` и `parakeet` сочетаются с build types `debug` и `release`.
+Для моделей `gigaam`, `parakeet` и `tinyasr` доступны сборки `debug` и `release`.
 Например:
 
 ```sh
@@ -33,8 +34,44 @@ python3 tools/fetch-parakeet-model.py
 ```
 
 Debug APK лежат в `app/build/outputs/apk/<flavor>/debug/`, только ARM64, с прежним
-Android-ID `com.dimowner.audiorecorder.debug`. Исходники обеих моделей остаются
-в репозитории; каждый APK включает только модель своего flavor.
+Android-ID `com.dimowner.audiorecorder.debug`. Каждый APK включает только
+выбранную модель распознавания речи.
+
+## TinyASR Medium
+
+В обычной сборке `tinyasr` используются веса INT8 и детектор речи Silero VAD.
+Распознавание работает на CPU. В настройках расшифровки доступны «Автоматически»
+(по умолчанию), «Русский» и «Английский». По первому фрагменту с речью TinyLID
+выбирает один язык для всей записи. В общем файле весов `en-ru-uk.tzf` три
+языка, но Golos использует только русский и английский.
+
+При первом запуске распознавания веса и Silero VAD занимают ещё 66,8 МБ
+дополнительно к APK. В автоматическом режиме TinyLID (4,4 МБ без сжатия)
+читается прямо из APK. В тестовый APK входят русская и английская
+[записи FLEURS](../third_party/transcribe.cpp/samples/README.md) для проверки
+выбора языка, тишины, меток слов и повторного использования модели.
+CMake собирает движок
+на Rust и мост JNI для выбранных ABI. На ARMv7 требуется NEON. Варианты GigaAM
+и Parakeet сохраняют движок GGUF и собираются отдельно без Rust и NumPy.
+
+В Linux x86_64 используйте Python 3.11 или 3.12 с NumPy 1.26.4 и Rust 1.99.1.
+Если установлен rustup, выполните команды из корня репозитория.
+
+```sh
+python3 -m venv .cache/tinyasr-venv
+. .cache/tinyasr-venv/bin/activate
+python3 -m pip install numpy==1.26.4
+export RUSTUP_TOOLCHAIN=1.99.1
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+python3 tools/release_ci.py debug --variant tinyasr
+```
+
+Для одной отладочной сборки достаточно цели `aarch64-linux-android`.
+После настройки подписи соберите релиз командой
+`python3 tools/release_ci.py release --variant tinyasr`. Для экспорта через
+Gradle доступны `:app:exportTinyasrDebug` и `:app:exportTinyasrRelease`.
+Для каждого типа сборки используется
+обычный идентификатор Golos.
 
 ## Подпись релиза
 
@@ -48,20 +85,22 @@ export GOLOS_RELEASE_PROPERTIES="/absolute/private/directory/release.properties"
 
 Используйте существующий ключ Golos. Сохранение package ID само по себе не обеспечивает совместимость обновления: нужна прежняя подпись. Не добавляйте ключ, пароли или их Base64 в Git.
 
-## Два универсальных release APK
+## Три универсальных релизных APK
 
-Релиз включает оба APK с четырьмя ABI: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. ARM64 также содержит Vulkan runtime. На хосте с ограниченной памятью компилируйте, запускайте R8 и собирайте последовательно в отдельных JVM:
+По умолчанию из текущих исходников собираются три APK. Каждый поддерживает
+`arm64-v8a`, `armeabi-v7a`, `x86_64` и `x86`. Для GigaAM и Parakeet на ARM64
+также доступен Vulkan. На компьютере с ограниченной памятью используйте контроллер.
 
 ```sh
 python3 tools/release_ci.py release
 ```
 
 Эта команда использует те же ограниченные по памяти Gradle-вызовы, что и GitHub:
-компиляция, release Lint, R8 и сборка выполняются последовательно для обеих моделей.
+компиляция, release Lint, R8 и сборка выполняются последовательно для каждой модели.
 Каждый APK проверяется до следующей сборки. Готовый комплект находится в
 `artifacts/<version>/`; отчёты — в `artifacts/reports/<version>/<model>/`.
-Отдельные APK собираются задачами `:app:assembleGigaamRelease` и
-`:app:assembleParakeetRelease`. Общий инструмент экспортирует фактический элемент
+Отдельные APK собираются задачами `:app:assembleGigaamRelease`,
+`:app:assembleParakeetRelease` и `:app:assembleTinyasrRelease`. Общий инструмент экспортирует фактический элемент
 `output-metadata.json`, а не случайные старые APK.
 Для исторического checkout задайте `GOLOS_SOURCE_DIRECTORY`; контроллер экспортирует
 комплект в свой корневой `artifacts/`. `GOLOS_ARTIFACTS_DIR` позволяет явно выбрать
@@ -120,7 +159,7 @@ Gradle запускает `tools/lib/runtime_licenses.py` для каждого 
 приложения и библиотек Maven — в `assets/licenses/THIRD_PARTY_NOTICES.txt`.
 У одинаковых текстов перечислены все пути к источникам. Сборки GigaAM и
 Parakeet содержат `assets/models/NATIVE_LICENSES.txt` и уведомления выбранной
-модели. Контроллер
+модели. В TinyASR они находятся в `assets/licenses/tinyasr*.txt`. Контроллер
 проверяет эти файлы перед экспортом.
 
 ```sh
@@ -206,7 +245,7 @@ release — в `artifacts/<version>/`. `-Papp.artifactsDir=/absolute/path` вы�
 
 ### Все варианты или один
 
-У Golos есть flavors `gigaam` и `parakeet`. Например:
+Для Golos доступны `gigaam`, `parakeet` и `tinyasr`. Примеры команд приведены ниже.
 
 ```sh
 # Все debug-варианты / один debug-вариант
@@ -257,7 +296,7 @@ F-Droid подписывает неподписанный APK своим клю�
 Результат: `app/build/outputs/apk/parakeet/release/app-parakeet-release-unsigned.apk`.
 На маломощном хосте разделяйте компиляцию, R8 и assemble с одинаковыми флагами.
 Один `-PunsignedRelease=true` сохраняет обычные Android-ID и набор моделей.
-Без этих флагов действует обычный договор подписанного выпуска с двумя моделями.
+Без этих флагов по умолчанию собираются три подписанных APK.
 Для установки неподписанный APK требуется подписать. См.
 [рецепт F-Droid и инструкции подачи](../tools/fdroid/README_RU.md).
 
