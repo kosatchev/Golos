@@ -268,6 +268,11 @@ This checks the host CPU path, not GPU support or all Android ABIs.
 
 ## License inventory
 
+The Compose BOM in `gradle/libs.versions.toml` selects the Compose versions.
+The `constraints` block in `app/build.gradle.kts` sets minimum versions for
+transitive AndroidX and Guava modules. After a dependency update, compare the
+resolved graph with `licenses/manifest.json` using the commands below.
+
 Gradle runs `tools/lib/runtime_licenses.py` for each variant. The APK contains the
 runtime inventory in `assets/licenses/manifest.json` and the application and Maven
 notices in `assets/licenses/THIRD_PARTY_NOTICES.txt`. Identical texts share a

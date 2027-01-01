@@ -443,6 +443,15 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     implementation(libs.androidx.compose.material.icons.extended)
 
+    // Keep version floors for transitive modules without adding them as direct dependencies.
+    constraints {
+        implementation(libs.androidx.annotation.jvm)
+        implementation(libs.androidx.appcompat.resources)
+        implementation(libs.androidx.fragment)
+        implementation(libs.androidx.vectordrawable.animated)
+        implementation(libs.guava)
+    }
+
     testImplementation(libs.junit)
     testImplementation(libs.androidx.junit.ktx)
     testImplementation(libs.kotlinx.coroutines.test)

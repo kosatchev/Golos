@@ -28,23 +28,23 @@ the English and Russian utterances. The application APK omits test recordings.
 | androidx.activity:activity-ktx:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.activity:activity:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.annotation:annotation-experimental:1.5.1 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.annotation:annotation-jvm:1.10.0 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.annotation:annotation-jvm:1.11.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.annotation:annotation:1.10.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.appcompat:appcompat-resources:1.7.0 | runtime, test | Apache-2.0 |
+| androidx.appcompat:appcompat-resources:1.7.1 | runtime, test | Apache-2.0 |
 | androidx.arch.core:core-common:2.2.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.arch.core:core-runtime:2.2.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.autofill:autofill:1.0.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.collection:collection-jvm:1.6.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.collection:collection-ktx:1.6.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.collection:collection:1.6.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.animation:animation-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.animation:animation-core-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.animation:animation-core:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.animation:animation:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.foundation:foundation-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.foundation:foundation-layout-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.foundation:foundation-layout:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.foundation:foundation:1.13.0 | runtime, test | Apache-2.0 |
+| androidx.compose.animation:animation-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.animation:animation-core-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.animation:animation-core:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.animation:animation:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.foundation:foundation-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.foundation:foundation-layout-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.foundation:foundation-layout:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.foundation:foundation:1.13.1 | runtime, test | Apache-2.0 |
 | androidx.compose.material3.adaptive:adaptive-android:1.3.0 | runtime, test | Apache-2.0 |
 | androidx.compose.material3.adaptive:adaptive:1.3.0 | runtime, test | Apache-2.0 |
 | androidx.compose.material3:material3-android:1.5.0 | runtime, test | Apache-2.0 |
@@ -55,40 +55,40 @@ the English and Russian utterances. The application APK omits test recordings.
 | androidx.compose.material:material-icons-core:1.7.8 | runtime, test | Apache-2.0 |
 | androidx.compose.material:material-icons-extended-android:1.7.8 | runtime, test | Apache-2.0 |
 | androidx.compose.material:material-icons-extended:1.7.8 | runtime, test | Apache-2.0 |
-| androidx.compose.material:material-ripple-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.material:material-ripple:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-annotation-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-annotation:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-retain-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-retain:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-saveable-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime-saveable:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.runtime:runtime:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-geometry-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-geometry:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-graphics-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-graphics:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-test-android:1.13.0 | instrumented-test | Apache-2.0 |
-| androidx.compose.ui:ui-test-junit4-android:1.13.0 | instrumented-test | Apache-2.0 |
-| androidx.compose.ui:ui-test-junit4:1.13.0 | instrumented-test | Apache-2.0 |
-| androidx.compose.ui:ui-test-manifest:1.13.0 | test | Apache-2.0 |
-| androidx.compose.ui:ui-test:1.13.0 | instrumented-test | Apache-2.0 |
-| androidx.compose.ui:ui-text-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-text:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-tooling-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-tooling-data-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-tooling-data:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-tooling-preview-android:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-tooling-preview:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-tooling:1.13.0 | runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-unit-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-unit:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-util-android:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui-util:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose.ui:ui:1.13.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.compose:compose-bom:2026.11.01 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.material:material-ripple-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.material:material-ripple:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-annotation-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-annotation:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-retain-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-retain:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-saveable-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime-saveable:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.runtime:runtime:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-geometry-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-geometry:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-graphics-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-graphics:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-test-android:1.13.1 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-test-junit4-android:1.13.1 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-test-junit4:1.13.1 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-test-manifest:1.13.1 | test | Apache-2.0 |
+| androidx.compose.ui:ui-test:1.13.1 | instrumented-test | Apache-2.0 |
+| androidx.compose.ui:ui-text-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-text:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-tooling-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-tooling-data-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-tooling-data:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-tooling-preview-android:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-tooling-preview:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-tooling:1.13.1 | runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-unit-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-unit:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-util-android:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui-util:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose.ui:ui:1.13.1 | instrumented-test, runtime, test | Apache-2.0 |
+| androidx.compose:compose-bom:2026.12.00 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.concurrent:concurrent-futures-ktx:1.2.0 | instrumented-test, test | Apache-2.0 |
 | androidx.concurrent:concurrent-futures:1.1.0 | instrumented-test, runtime | Apache-2.0 |
 | androidx.concurrent:concurrent-futures:1.2.0 | test | Apache-2.0 |
@@ -106,7 +106,7 @@ the English and Russian utterances. The application APK omits test recordings.
 | androidx.documentfile:documentfile:1.1.0 | runtime, test | Apache-2.0 |
 | androidx.emoji2:emoji2:1.7.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.exifinterface:exifinterface:1.3.6 | runtime, test | Apache-2.0 |
-| androidx.fragment:fragment:1.5.1 | runtime, test | Apache-2.0 |
+| androidx.fragment:fragment:1.5.4 | runtime, test | Apache-2.0 |
 | androidx.graphics:graphics-path:1.1.0 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.graphics:graphics-shapes-android:1.0.1 | runtime, test | Apache-2.0 |
 | androidx.graphics:graphics-shapes:1.0.1 | runtime, test | Apache-2.0 |
@@ -178,8 +178,8 @@ the English and Russian utterances. The application APK omits test recordings.
 | androidx.test:monitor:1.8.0 | instrumented-test, test | Apache-2.0 |
 | androidx.test:runner:1.7.0 | instrumented-test | Apache-2.0 |
 | androidx.tracing:tracing:1.2.0 | instrumented-test, runtime, test | Apache-2.0 |
-| androidx.vectordrawable:vectordrawable-animated:1.1.0 | runtime, test | Apache-2.0 |
-| androidx.vectordrawable:vectordrawable:1.1.0 | runtime, test | Apache-2.0 |
+| androidx.vectordrawable:vectordrawable-animated:1.2.0 | runtime, test | Apache-2.0 |
+| androidx.vectordrawable:vectordrawable:1.2.0 | runtime, test | Apache-2.0 |
 | androidx.versionedparcelable:versionedparcelable:1.1.1 | instrumented-test, runtime, test | Apache-2.0 |
 | androidx.viewpager:viewpager:1.0.0 | runtime, test | Apache-2.0 |
 | androidx.window:window-core-android:1.5.0 | instrumented-test, runtime, test | Apache-2.0 |
@@ -241,10 +241,10 @@ the English and Russian utterances. The application APK omits test recordings.
 | com.google.errorprone:error_prone_annotations:2.36.0 | build | Apache-2.0 |
 | com.google.errorprone:error_prone_annotations:2.50.0 | instrumented-test, runtime, test | Apache-2.0 |
 | com.google.flatbuffers:flatbuffers-java:1.12.0 | build | Apache-2.0 |
-| com.google.guava:failureaccess:1.0.2 | build, runtime | Apache-2.0 |
-| com.google.guava:failureaccess:1.0.3 | test | Apache-2.0 |
-| com.google.guava:guava:33.3.1-android | runtime | Apache-2.0 |
+| com.google.guava:failureaccess:1.0.2 | build | Apache-2.0 |
+| com.google.guava:failureaccess:1.0.3 | runtime, test | Apache-2.0 |
 | com.google.guava:guava:33.4.0-jre | build | Apache-2.0 |
+| com.google.guava:guava:33.6.0-android | runtime | Apache-2.0 |
 | com.google.guava:guava:33.7.2-jre | test | Apache-2.0 |
 | com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava | build, instrumented-test, runtime, test | Apache-2.0 |
 | com.google.j2objc:j2objc-annotations:3.0.0 | build | Apache-2.0 |

@@ -273,6 +273,11 @@ cmake --build .cache/native/parakeet-host --target transcribe-cli recorder-nativ
 
 ## Учёт лицензий
 
+Версии компонентов Compose задаёт BOM в `gradle/libs.versions.toml`.
+Блок `constraints` в `app/build.gradle.kts` задаёт минимальные версии
+транзитивных зависимостей AndroidX и Guava. После обновления зависимостей
+сверьте граф Gradle с `licenses/manifest.json` командами ниже.
+
 Gradle запускает `tools/lib/runtime_licenses.py` для каждого варианта. В APK
 список зависимостей находится в `assets/licenses/manifest.json`, лицензии
 приложения и библиотек Maven — в `assets/licenses/THIRD_PARTY_NOTICES.txt`.
