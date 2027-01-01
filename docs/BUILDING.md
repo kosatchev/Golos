@@ -2,7 +2,7 @@
 
 # Building Golos
 
-The current source version is **3.0.0**, Android versionCode **958**. Gradle remains the version authority. Release output is `artifacts/3.0.0/` with one universal APK per model; debug builds remain separate and ARM64 only.
+The current source version is **3.1.0**, Android versionCode **959**. Gradle remains the version authority. Release output is `artifacts/3.1.0/` with one universal APK per model; debug builds remain separate and ARM64 only.
 
 ## Requirements
 
@@ -98,7 +98,7 @@ rustup target add aarch64-linux-android
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -PtinyAsrPrototype=true :app:exportDebug
 ```
 
-The APKs are in `artifacts/tinyasr/debug/3.0.0/`. To build one size,
+The APKs are in `artifacts/tinyasr/debug/3.1.0/`. To build one size,
 replace `:app:exportDebug` with `:app:exportTinyasrSmallDebug`,
 `:app:exportTinyasrMediumDebug` or `:app:exportTinyasrLargeDebug`.
 
@@ -120,7 +120,7 @@ and rerunning recognition for an A–B fragment. It removes its temporary record
 
 ```sh
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -PtinyAsrPrototype=true :app:assembleTinyasrSmallDebugAndroidTest
-adb -s "$SERIAL" install -t artifacts/tinyasr/debug/3.0.0/golos-3.0.0-tinyasr-small-debug-arm64.apk
+adb -s "$SERIAL" install -t artifacts/tinyasr/debug/3.1.0/golos-3.1.0-tinyasr-small-debug-arm64.apk
 adb -s "$SERIAL" install -t app/build/outputs/apk/androidTest/tinyasrSmall/debug/app-tinyasr-small-debug-androidTest.apk
 adb -s "$SERIAL" shell am instrument -w -e class com.dimowner.audiorecorder.v2.transcription.TinyAsrSmokeTest com.dimowner.audiorecorder.tinyasr.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
@@ -396,7 +396,7 @@ Application/device tests are separate commands; building APKs does not run devic
 tests. Small-memory hosts can still use the documented controller to split
 compilation, lint, R8 and packaging into bounded Gradle processes.
 
-Golos 3.0.0 uses Room schema 10. Updating from RC1 applies migrations 8→9→10: the transcript search index, fragment-recognition jobs and alignment revisions are added while retaining records, documents, bookmarks and edit journals. Binaries using schema 9 or below cannot reopen the upgraded database; keep an independent backup before testing an older binary.
+Golos 3.1.0 keeps Room schema 10 from 3.0.0. Updating from RC1 applies migrations 8→9→10: the transcript search index, fragment-recognition jobs and alignment revisions are added while retaining records, documents, bookmarks and edit journals. Binaries using schema 9 or below cannot reopen the upgraded database; keep an independent backup before testing an older binary.
 
 ## F-Droid edition
 

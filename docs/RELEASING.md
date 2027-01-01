@@ -2,13 +2,13 @@
 
 # Publishing Golos on GitHub
 
-For version **3.0.0**, the release tag is `v3.0.0` and versionCode is **958**. Stable tags have no prerelease suffix. Use [the bilingual 3.0.0 notes](releases/3.0.0.md) for the release body. Preparing these sources does not create a tag or publish packages; publication follows the existing verified workflow.
+Golos **3.1.0** uses versionCode **959** and the stable tag `v3.1.0`.
+Use the [English and Russian release notes for 3.1.0](releases/3.1.0.md) as the release body.
 
-Current sources include [TinyASR Medium](BUILDING.md#tinyasr-medium) as the
-regular `tinyasr` flavor. Use `--variant tinyasr` to build it alone.
-Leave `-PtinyAsrPrototype=true` out of release and F-Droid jobs. That flag
-selects three separate debug applications for precision comparisons.
-The existing `v3.0.0` tag retains its original two APKs.
+The full release includes GigaAM, Parakeet and [TinyASR Medium](BUILDING.md#tinyasr-medium).
+Use `--variant tinyasr` for TinyASR alone. Leave `-PtinyAsrPrototype=true` out of
+release and F-Droid builds. It selects three separate debug applications for
+precision comparisons. The existing `v3.0.0` tag retains its original two APKs.
 
 ## Key and secrets
 
@@ -38,7 +38,7 @@ preparation and building, then removes them, including on failure.
 
 The [Release workflow](../.github/workflows/release.yml) is loaded from the default
 branch. In **Actions → Release → Run workflow**, select that branch and a full
-tag such as `v3.0.0`. Pushing a tag containing the workflow is also supported.
+tag such as `v3.1.0`. Pushing a tag containing the workflow is also supported.
 Such a tag starts publication after successful verification.
 
 For a manual run, set `publish=false` to build and verify the selected APKs,
@@ -112,17 +112,26 @@ ARM64 debug assembly. CI has no release secrets. Reports and debug APKs are reta
 in separate Actions artifacts. Signed release preparation and publication remain
 the separate tag-triggered or manually dispatched Release workflow.
 
+Push and pull request runs check `gigaam` by default. Before pushing a release
+tag, run **Actions → CI → Run workflow** on the intended `master` commit with
+`variant=all`. Check the unit tests, Lint and debug APKs for all three models.
+Verify that the successful run covers the exact commit you plan to tag.
+
 Immutable older tag workflows use the compatibility entry `scripts/release_ci.py`. It delegates all logic to `tools/` and aliases the legacy output path to the same `artifacts/<version>/`; there is no separate build implementation or APK copy.
 
 Current sources use Gradle model flavors. Historical tags keep their original
 artifact names; current model APKs use versioned filenames. See
 [direct Gradle commands](BUILDING.md#direct-gradle-commands).
 
-Manual runs accept `variant=all` (the default) or one flavor/full variant name.
+Manual Release runs accept `variant=all` (the default) or one flavor/full variant name.
 The signed subset and its metadata live in `artifacts/<version>-<selection>/`;
 the release notes identify the selected set. Pushes of tags always build all.
 A subset verifies only the selected variants. Existing published
 releases are not replaced or incrementally extended by this workflow.
+
+For TinyASR, check Russian and English recordings in automatic and manual modes,
+silence, and recognition of a selected fragment. Check that the selected language
+stays with the recording when a job resumes. Record the device and ABI used.
 
 For the transcript-search/folder-queue changes, verify the 8→9 Room migration, inline search navigation, background queue transitions/counter and both selection-sharing actions. No-selection actions must remain disabled; editor exports must match the draft timeline. Android chooser compatibility needs a real receiver check; successful compilation alone does not establish it.
 

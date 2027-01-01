@@ -6,7 +6,7 @@
 
 Record, edit and transcribe audio on Android.
 
-**3.0.0** · Android 8.0 or later (API 26).
+**3.1.0** · Android 8.0 or later (API 26).
 
 Golos is a fork of [Audio Recorder](https://github.com/Dimowner/AudioRecorder)
 by Dmytro Ponomarenko.
@@ -39,17 +39,18 @@ Sample recordings: [Aesop’s Fables, read by LibriVox volunteers](https://libri
 
 ## Installation and upgrade
 
-Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version and expand **Assets**. Preview versions are marked **Pre-release**. Install one of the two APKs:
+Open [Releases](https://github.com/kosatchev/Golos/releases), choose the version and expand **Assets**. Preview versions are marked **Pre-release**. For 3.1.0, choose one of the three APKs below.
 
 | APK | Model | Model weights | Model license |
 | --- | --- | --- | --- |
-| `golos-3.0.0-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
-| `golos-3.0.0-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
+| `golos-3.1.0-gigaam-universal.apk` | GigaAM v3 E2E-RNN-T Q8_0, Russian | about 274 MB | MIT |
+| `golos-3.1.0-parakeet-universal.apk` | Parakeet Ultra Q8_0, multilingual | about 740 MB | CC BY 4.0 |
+| `golos-3.1.0-tinyasr-universal.apk` | [TinyASR Medium](docs/BUILDING.md#tinyasr-medium) INT8, Russian and English | about 65 MB | Apache 2.0 |
 
-The [current sources](docs/BUILDING.md#tinyasr-medium) also build
-`golos-<version>-tinyasr-universal.apk` with TinyASR Medium (INT8) and TinyLID
-(Apache 2.0) for Russian and English, plus Silero VAD (MIT). This option was
-added after the 3.0.0 tag.
+TinyASR runs on the CPU. TinyLID (Apache 2.0) selects one language for the whole
+recording from the first speech it detects. You can choose Russian or English
+manually in the transcription settings before starting. The APK also includes
+Silero VAD (MIT) for speech detection. ARMv7 devices need NEON for TinyASR.
 
 The table gives model sizes. The APK also includes the application. Each build
 contains one speech recognition model. Installing a different model APK replaces
@@ -57,6 +58,8 @@ the current Golos app. Universal APKs support `arm64-v8a`, `armeabi-v7a`,
 `x86_64` and `x86`.
 
 Allow APK installation for the browser or file manager you use, then open the file. To update, install over your existing Golos installation: the application ID and signing lineage must match. This also applies when changing model APKs. Upstream Audio Recorder uses the same ID but may have a different signature. Export important recordings before switching builds; do not uninstall the app to bypass a signature error.
+
+Golos 3.1.0 keeps Room schema 10 from 3.0.0. Updating preserves the current library, transcripts and bookmarks; older builds using schema 9 or below cannot reopen the upgraded database.
 
 Legacy V1 screens and their SQLite migration were removed. This version does not import the old V1 database.
 
@@ -75,18 +78,7 @@ To share a fragment, set A–B in the player or select a range in the editor, th
 - System-audio capture requires Android 10 or later and the playback app allowing capture.
 - Debug builds support ARM64 only.
 
-Golos 3.0.0 uses Room schema 10. Updating preserves the current library, transcripts and bookmarks; older builds using schema 9 or below cannot reopen the upgraded database.
-
-## Roadmap
-
-**[TinyASR Medium](docs/BUILDING.md#tinyasr-medium) is now the third build option
-in the current sources.** It recognises Russian and English offline on CPU.
-By default, Golos chooses one language from the first speech in a recording.
-You can also select Russian or English in the transcription settings before
-starting a job. The model and voice activity detector take 66.8 MB after
-extraction. TinyLID runs directly from the APK. The regular
-`tinyasr` APK replaces the other Golos variants of the same build type. The
-existing 3.0.0 tag still offers GigaAM and Parakeet.
+## TinyASR model comparison
 
 The [three ARM64 prototypes](docs/BUILDING.md#tinyasr-prototype) of
 [Telegram’s TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) remain available. Small (INT4),
@@ -99,7 +91,9 @@ Medium finished first and Small used the least memory. The word error rates
 were too close to pick a clear winner. Next we’ll test long recordings and
 noisy conversations.
 
-Other ideas are listed roughly in order of effort. No release dates are set.
+## Roadmap
+
+Ideas are listed roughly in order of effort. No release dates are set.
 
 1. Add controls for sensitivity, minimum pause length and retained silence if listening tests show a need.
 2. On first launch, show how to record or import audio, transcribe it and find a phrase.
@@ -124,13 +118,13 @@ Use `:app:assembleParakeetDebug` for Parakeet, `:app:assembleTinyasrDebug` for T
 
 ## Feedback
 
-Report bugs and suggestions in [Issues](https://github.com/kosatchev/Golos/issues). Include the version, model, Android version and reproduction steps; avoid attaching private recordings unnecessarily.
+Send bug reports and suggestions to [kosatchev@yandex.com](mailto:kosatchev@yandex.com). Include the version, model, Android version and reproduction steps; avoid attaching private recordings unnecessarily.
 
 ## License and authors
 
 Copyright 2019 Dmytro Ponomarenko. Golos retains upstream attribution; the app is licensed under [Apache 2.0](LICENCE). Native components and models retain their own licenses. See [third-party notices and attribution](THIRD_PARTY_NOTICES.md).
 
-[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.0.0.md)
+[Changelog](CHANGELOG.md) · [Release notes](docs/releases/3.1.0.md)
 
 ## F-Droid build profile
 

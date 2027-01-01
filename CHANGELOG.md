@@ -4,10 +4,11 @@
 
 Dates below identify source snapshots, not publication dates.
 
-## Unreleased
+## 3.1.0
 
-- Update Compose UI, Foundation and Runtime to 1.13.1 and refresh AndroidX and Guava dependencies. The minimum Android version remains 8.0 (API 26).
 - Add TinyASR Medium as a third regular Golos build alongside GigaAM and Parakeet. The `tinyasr` flavor recognises Russian and English offline on CPU with INT8 weights and Silero VAD. TinyLID selects one language per recording by default. You can also choose the language manually. Debug targets ARM64 and release includes all four Android ABIs.
+- Each APK now includes the notices for its own recognition model and runtime.
+- Update Compose UI, Foundation and Runtime to 1.13.1 and refresh AndroidX and Guava dependencies. The minimum Android version remains 8.0 (API 26).
 - Add three optional ARM64 debug builds for offline Russian recognition with Telegram TinyASR. Small (INT4), Medium (INT8) and Large (FP32) install side by side. Small can update the original prototype.
 - Prepare an unsigned Parakeet F-Droid edition with a distinct application ID, a pinned build recipe and complete English/Russian listings. Ordinary GitHub release IDs and signing remain unchanged.
 

@@ -2,7 +2,7 @@
 
 # Repository layout
 
-Golos **3.0.0** uses Room schema **10**. The library search index was introduced in schema 9; schema 10 adds independent fragment-recognition jobs and alignment revisions while preserving existing records and documents.
+Golos **3.1.0** uses Room schema **10**. The library search index was introduced in schema 9; schema 10 adds independent fragment-recognition jobs and alignment revisions while preserving existing records and documents.
 
 | Path | Purpose |
 | --- | --- |

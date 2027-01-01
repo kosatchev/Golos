@@ -2,7 +2,7 @@
 
 # Сборка Golos
 
-Текущая версия исходников — **3.0.0**, Android versionCode **958**. Источником версии остаётся Gradle. Релизный комплект находится в `artifacts/3.0.0/`: по одному универсальному APK на модель; debug-сборки отдельные и только ARM64.
+Текущая версия исходников — **3.1.0**, Android versionCode **959**. Источником версии остаётся Gradle. Релизный комплект находится в `artifacts/3.1.0/`: по одному универсальному APK на модель; debug-сборки отдельные и только ARM64.
 
 ## Требования
 
@@ -101,7 +101,7 @@ rustup target add aarch64-linux-android
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -PtinyAsrPrototype=true :app:exportDebug
 ```
 
-Готовые APK находятся в `artifacts/tinyasr/debug/3.0.0/`. Для одного размера
+Готовые APK находятся в `artifacts/tinyasr/debug/3.1.0/`. Для одного размера
 замените `:app:exportDebug` на `:app:exportTinyasrSmallDebug`,
 `:app:exportTinyasrMediumDebug` или `:app:exportTinyasrLargeDebug`.
 
@@ -123,7 +123,7 @@ rustup target add aarch64-linux-android
 
 ```sh
 ./gradlew --init-script tools/gradle/repositories.init.gradle --init-script tools/gradle/lint-policy.init.gradle -PtinyAsrPrototype=true :app:assembleTinyasrSmallDebugAndroidTest
-adb -s "$SERIAL" install -t artifacts/tinyasr/debug/3.0.0/golos-3.0.0-tinyasr-small-debug-arm64.apk
+adb -s "$SERIAL" install -t artifacts/tinyasr/debug/3.1.0/golos-3.1.0-tinyasr-small-debug-arm64.apk
 adb -s "$SERIAL" install -t app/build/outputs/apk/androidTest/tinyasrSmall/debug/app-tinyasr-small-debug-androidTest.apk
 adb -s "$SERIAL" shell am instrument -w -e class com.dimowner.audiorecorder.v2.transcription.TinyAsrSmokeTest com.dimowner.audiorecorder.tinyasr.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
@@ -403,7 +403,7 @@ debug/release-пара. Неизвестное имя останавливает
 запуск телефонных тестов. На маломощном хосте контроллер по-прежнему разделяет
 компиляцию, lint, R8 и упаковку по Gradle-процессам с ограничением памяти.
 
-Golos 3.0.0 использует схему Room 10. Обновление с RC1 применяет миграции 8→9→10: добавляются поисковый индекс расшифровок, задания распознавания фрагментов и ревизии привязки, а записи, документы, закладки и журналы монтажа сохраняются. Бинарники со схемой 9 и ниже не откроют обновлённую базу; перед проверкой старого бинарника нужна независимая резервная копия.
+В Golos 3.1.0 сохранена схема Room 10 из версии 3.0.0. Обновление с RC1 применяет миграции 8→9→10: добавляются поисковый индекс расшифровок, задания распознавания фрагментов и ревизии привязки, а записи, документы, закладки и журналы монтажа сохраняются. Бинарники со схемой 9 и ниже не откроют обновлённую базу; перед проверкой старого бинарника нужна независимая резервная копия.
 
 ## Редакция F-Droid
 

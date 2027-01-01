@@ -114,7 +114,7 @@ Submit the reviewed recipe as a merge request to fdroiddata. Follow the
 [submission guide](https://f-droid.org/en/docs/Submitting_to_F-Droid_Quick_Start_Guide/)
 and [inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/): maintainers
 check unique fork identity, licenses, source availability, buildability and
-public maturity (normally three months of active public development, with the
+public maturity (normally at least six months of active public development, with the
 documented exceptions). Git author dates alone do not establish public maturity.
 
 Preparing or pushing this repository does not submit the app or start an
